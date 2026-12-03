@@ -646,7 +646,7 @@ jQuery(document).ready(function ($) {
             stateSave: false, // CHANGED: Set to false to prevent filter caching issues
             processing: true,
             serverSide: true,
-            searchDelay: 500,
+            searchDelay: 800,
             pagingType: 'simple_numbers',
             dom: "<'dt_len_change'l>f<'dt_buttons'B>trip",
             language: {
@@ -672,15 +672,57 @@ jQuery(document).ready(function ($) {
                         updateCsrfHash(json.csrf_hash);
                     }
 
+                    $(selector).removeData('csrfRetried');
                     $(selector + '_ajax_error').fadeOut('fast');
                     return json && json.data ? json.data : [];
                 },
-                error: function (xhr) {
+                error: function (xhr, textStatus) {
+                    // A newer search replaced this request: not an error.
+                    if (textStatus === 'abort') {
+                        return;
+                    }
+
+                    var table = $(selector);
+                    // Stale security token: fetch a fresh one and retry once, silently.
+                    if (xhr && xhr.status === 403 && !table.data('csrfRetried')) {
+                        table.data('csrfRetried', true);
+                        $.getJSON(base_url + 'admin/csrf_token')
+                            .done(function (res) {
+                                updateCsrfHash(res && res.csrf_hash);
+                                table.DataTable().ajax.reload(null, false);
+                            })
+                            .fail(function () {
+                                showDataTableAjaxError(selector, getDataTableAjaxErrorMessage(xhr));
+                            });
+                        return;
+                    }
+
                     showDataTableAjaxError(
                         selector,
                         getDataTableAjaxErrorMessage(xhr)
                     );
                 },
+            },
+            initComplete: function () {
+                // Search after a pause, and only from 2 characters (or when cleared),
+                // so large tables are not queried on every keystroke.
+                var api = this.api();
+                var timer = null;
+                $(api.table().container())
+                    .find('div.dataTables_filter input')
+                    .off('.DT')
+                    .on('input.smbSearch', function () {
+                        var value = this.value.trim();
+                        clearTimeout(timer);
+                        if (value.length === 1) {
+                            return;
+                        }
+                        timer = setTimeout(function () {
+                            if (api.search() !== value) {
+                                api.search(value).draw();
+                            }
+                        }, 800);
+                    });
             },
             columnDefs: [{ targets: [0, 1], orderable: false }],
             buttons: [

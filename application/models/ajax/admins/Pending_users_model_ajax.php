@@ -13,7 +13,7 @@ class Pending_users_model_ajax extends CI_Model
 
     var $table = 'users';
     var $column_order = array(null, 'selfie', 'id_card', 'firstname', 'number', 'email', 'country', 'account_status', 'last_login', 'date_registered'); //set column field database for datatable orderable
-    var $column_search = array('selfie', 'id_card', 'firstname', 'number', 'email', 'country', 'account_status', 'last_login', 'date_registered'); //set column field database for datatable searchable
+    var $column_search = array('firstname', 'number', 'email', 'country', 'account_status', 'last_login', 'date_registered'); //set column field database for datatable searchable
     var $order = array('date_registered' => 'desc');
 
 
@@ -64,8 +64,7 @@ class Pending_users_model_ajax extends CI_Model
     {
         $this->the_query();
         $this->db->where('is_verified', VERIFY_PENDING);
-        $query = $this->db->get();
-        return $query->num_rows();
+        return $this->db->count_all_results();
     }
 
 

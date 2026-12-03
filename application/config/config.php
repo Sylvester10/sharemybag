@@ -490,7 +490,8 @@ $config['csrf_protection'] = TRUE;
 $config['csrf_token_name'] = 'q2r_secure';
 $config['csrf_cookie_name'] = 'q2r_csrf_cookie';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = TRUE;
+// One token per session: rotating on every POST breaks concurrent/aborted DataTables requests.
+$config['csrf_regenerate'] = FALSE;
 $config['csrf_exclude_uris'] = array(
 	// Signed gateway webhooks validate their raw payload before any financial mutation.
 	'booking_webhooks/stripe',

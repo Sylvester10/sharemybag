@@ -11,7 +11,7 @@ class Completed_bookings_ajax extends CI_Model
 
     var $table = 'bookings';
     var $column_order = array(null, 'bookings.date_added', 'bookings.traveller_name', 'bookings.selected_space', 'bookings.user_fullname', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
-    var $column_search = array('bookings.date_added', 'bookings.traveller_name', 'bookings.currency', 'bookings.selected_space', 'bookings.user_fullname', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
+    var $column_search = array('bookings.date_added', 'bookings.traveller_name', 'bookings.currency', 'bookings.tracking_id', 'bookings.user_fullname', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
     var $order = array('bookings.date_added' => 'desc');
 
 
@@ -71,8 +71,7 @@ class Completed_bookings_ajax extends CI_Model
         $where = "bookings.payment_status = 'completed' ";
 
         $this->db->where($where);
-        $query = $this->db->get();
-        return $query->num_rows();
+        return $this->db->count_all_results();
     }
 
 

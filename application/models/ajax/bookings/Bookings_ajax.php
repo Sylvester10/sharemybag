@@ -11,7 +11,7 @@ class Bookings_ajax extends CI_Model
 
 	var $table = 'bookings';
 	var $column_order = array(null, 'bookings.date_added', 'bookings.traveller_name', 'bookings.traveller_commission', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
-	var $column_search = array('bookings.date_added', 'bookings.traveller_name', 'bookings.currency', 'bookings.traveller_commission', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
+	var $column_search = array('bookings.date_added', 'bookings.traveller_name', 'bookings.currency', 'bookings.tracking_id', 'bookings.user_fullname', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
 	var $order = array('bookings.date_added' => 'desc');
 
 
@@ -63,8 +63,7 @@ class Bookings_ajax extends CI_Model
 	function count_filtered_records()
 	{
 		$this->the_query();
-		$query = $this->db->get();
-		return $query->num_rows();
+		return $this->db->count_all_results();
 	}
 
 
