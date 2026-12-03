@@ -22,6 +22,8 @@ if (!isset($support_url)) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="<?= html_escape(business_description) ?>">
+    <meta name="keywords" content="<?= html_escape(business_keywords) ?>">
     <title><?= html_escape($title) ?> · <?= html_escape(business_name) ?></title>
     <link rel="icon" href="<?= business_favicon ?>">
     <link rel="stylesheet" href="<?= base_url('assets/users/css/styles.css') ?>">

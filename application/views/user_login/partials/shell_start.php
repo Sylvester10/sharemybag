@@ -6,6 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
+    <meta name="description" content="<?= html_escape(business_description) ?>">
+    <link rel="canonical" href="<?= html_escape(current_url()) ?>">
+    <!-- Open Graph -->
+    <meta property="og:title" content="<?= html_escape($title) ?>">
+    <meta property="og:description" content="<?= html_escape(business_description) ?>">
+    <meta property="og:image" content="<?= base_url('assets/website/img/home.png') ?>">
+    <meta property="og:url" content="<?= html_escape(current_url()) ?>">
+    <meta property="og:type" content="website">
+    <!-- Twitter card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="<?= html_escape($title) ?>">
+    <meta name="twitter:description" content="<?= html_escape(business_description) ?>">
+    <meta name="twitter:image" content="<?= base_url('assets/website/img/home.png') ?>">
+    <meta name="twitter:url" content="<?= html_escape(current_url()) ?>">
+    <!-- Microsoft sign-in window -->
+    <meta name="mswebdialog-title" content="<?= html_escape($title) ?>">
+    <meta name="mswebdialog-logo" content="<?= business_logo ?>">
+    <meta name="mswebdialog-header-color" content="#FFF">
+    <meta name="mswebdialog-newwindowurl" content="*">
     <title><?= html_escape($title) ?> · <?= html_escape(business_name) ?></title>
     <link rel="icon" href="<?= business_favicon ?>">
     <link rel="stylesheet" href="<?= base_url('assets/login/css/main.css') ?>">
