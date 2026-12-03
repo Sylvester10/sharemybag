@@ -22,13 +22,20 @@ class Profile extends MY_Controller
 
     public function index()
     {
-        $user_details = $this->user_read_model->get_user_details($this->session->email);
-        $this->dashboard_header('Profile');
-        $data['user_details'] = $user_details;
-        // Referral feature suspended.
-        // $data['referral_link'] = $this->user_details->referral_link;
+        $this->load->helper('sender');
+        $user = $this->user_read_model->get_user_details($this->session->email);
+        $data = [
+            'title' => 'Profile',
+            'current_page' => 'profile',
+            'user_details' => $user,
+            'support_url' => sender_support_url(),
+            'phone_verified' => !empty($user->phone_verified_at) && !empty($user->verified_phone_e164),
+            'address_missing' => trim((string) $user->address) === '' || trim((string) $user->state) === '' || trim((string) $user->post_code) === '',
+            'signin_methods' => signin_code_enabled_methods($user),
+        ];
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/profile', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 
 

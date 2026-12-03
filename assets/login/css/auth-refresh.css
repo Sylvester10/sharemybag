@@ -100,7 +100,7 @@
 }
 
 .smb-auth-page .pricing-action-info h1 {
-    font-size: clamp(25px, 2.5vw, 34px);
+    font-size: clamp(24px, 2.5vw, 26px);
     line-height: 1.2;
     text-align: center;
     margin-bottom: 14px;
@@ -124,12 +124,12 @@
 
 .smb-auth-page .register-form .form-control,
 .smb-auth-page .register-form .nice-select {
-    min-height: 48px;
-    padding: 12px 14px;
+    min-height: 46px;
+    padding: 10px 12px;
     border: 1px solid #eceeef;
     border-radius: 10px;
     background-color: #f7f8f9;
-    font-size: 14px;
+    font-size: 15px;
     color: #121d24;
 }
 
@@ -167,7 +167,7 @@
 
 .smb-auth-page .smb-phone-input .nice-select.smb-phone-input__country {
     width: 90px;
-    height: 50px;
+    height: 46px;
     flex-shrink: 0;
 }
 
@@ -187,11 +187,11 @@
 }
 
 .smb-auth-page .main-btn {
-    height: 40px;
+    height: 46px;
     padding: 0 15px;
-    border-radius: 7px;
-    font-size: 14px;
-    font-weight: 600;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 400;
     letter-spacing: 0;
 }
 
@@ -254,4 +254,12 @@
     .smb-auth-page #signup_form .col-6 {
         width: 100%;
     }
+}
+
+/* Mobile: buttons and fields step down to 44px */
+@media (max-width: 767px) {
+    .smb-auth-page .register-form .form-control,
+    .smb-auth-page .register-form .nice-select { min-height: 44px; }
+    .smb-auth-page .smb-phone-input .nice-select.smb-phone-input__country,
+    .smb-auth-page .main-btn { height: 44px; }
 }

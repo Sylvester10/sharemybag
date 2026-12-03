@@ -28,7 +28,7 @@ function flow_fixture()
     global $root;
     $db=DB(['dbdriver'=>'sqlite3','database'=>':memory:','db_debug'=>false],true);
     $db->query('CREATE TABLE users(id INTEGER PRIMARY KEY,firstname TEXT,lastname TEXT,email TEXT,account_status INTEGER,deleted_at TEXT,hash TEXT)');
-    $db->query('CREATE TABLE travellers(id INTEGER PRIMARY KEY,fullname TEXT,email TEXT,phone TEXT,hash TEXT,location TEXT,destination TEXT,status TEXT,travel_date TEXT,arrival_date TEXT,original_bag_space REAL,used_space REAL,available_space REAL,bag_locked INTEGER,deleted_at TEXT)');
+    $db->query('CREATE TABLE travellers(id INTEGER PRIMARY KEY,fullname TEXT,email TEXT,phone TEXT,hash TEXT,location TEXT,destination TEXT,status TEXT,travel_date TEXT,arrival_date TEXT,drop_address1 TEXT,drop_date1 TEXT,drop_address2 TEXT,drop_date2 TEXT,original_bag_space REAL,used_space REAL,available_space REAL,bag_locked INTEGER,deleted_at TEXT)');
     // Match the real writer's field names, keeping the test independent of the hosted schema.
     $source=file_get_contents(APPPATH.'models/Users_model.php');$start=strpos($source,'// ── EXPLICIT FIELD ALLOWLIST');$end=strpos($source,'if ($existing)',$start);
     preg_match_all("/'([a-z_0-9]+)'\\s*=>/",substr($source,$start,$end-$start),$matches);
@@ -41,6 +41,7 @@ function flow_fixture()
     $user=(object)['id'=>1,'firstname'=>'Ada','lastname'=>'Example','email'=>'ada@example.invalid','account_status'=>1];$db->insert('users',(array)$user);
     $traveller=(object)['id'=>7,'fullname'=>'Traveller','email'=>'traveller@example.invalid','phone'=>'+447911123456','hash'=>'trip7','location'=>'Nigeria','destination'=>'United Kingdom',
         'status'=>'Approved','travel_date'=>gmdate('Y-m-d',time()+86400*10),'arrival_date'=>gmdate('Y-m-d',time()+86400*12),
+        'drop_address1'=>'14 Brixton Road','drop_date1'=>gmdate('Y-m-d',time()+86400*8),'drop_address2'=>'80 Rye Lane','drop_date2'=>gmdate('Y-m-d',time()+86400*9),
         'original_bag_space'=>10,'used_space'=>0,'available_space'=>10,'bag_locked'=>0];$db->insert('travellers',(array)$traveller);
     $ci=(object)['db'=>$db];$GLOBALS['flow_ci']=$ci;$GLOBALS['flow_mail']=0;
     $ci->session=new class {
@@ -80,6 +81,9 @@ flow_check(!empty($changed['quote_changed']) && $ci->db->count_all('bookings')==
 $first=$flow->submit($post,$user);flow_check($first['status'] && $ci->booking_payment_gateway->starts===1,'First submit opens one recorded gateway attempt');
 $booking=$ci->db->get('bookings')->row();$original_id=$booking->id;$tracking=$booking->tracking_id;
 flow_check($ci->db->count_all('bookings')===1 && $ci->db->count_all('booking_payment_attempts')===1,'One booking and attempt');
+flow_check(!isset($post['traveller_name']) && $booking->traveller_name==='Traveller' && $booking->traveller_email==='traveller@example.invalid' && $booking->traveller_contact==='+447911123456'
+    && $booking->traveller_drop_address1==='14 Brixton Road' && $booking->traveller_drop_address2==='80 Rye Lane' && $booking->traveller_drop_date1!=='' && $booking->traveller_departure_date!=='' && $booking->traveller_destination==='United Kingdom',
+    'Traveller name, contact, drop-offs and dates are saved from the traveller record when the form sends none');
 flow_check((float)$booking->total_amount>0.01 && (float)$booking->selected_space===6.0,'Forged per-item prices are ignored by real writer');
 $again=$flow->submit($post,$user);flow_check($again['status'] && $again['redirect']===$first['redirect'] && $ci->booking_payment_gateway->starts===1,'Repeated initial POST reuses gateway instead of another booking/charge');
 flow_check(!$flow->resume(['booking_checkout_token'=>$flow->intent(),'booking_hash'=>$booking->hash],(object)['id'=>2])['status'],'Cross-account recovery denied');

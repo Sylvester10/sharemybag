@@ -66,12 +66,24 @@ class Booking_presenter
             'total_commission' => 0.0,
         ];
         $has_premium_items = false;
+        $item_charge = 0.0;
+        $special_fee = 0.0;
+        $legacy_documents_fee = 0.0;
 
         foreach ($items as $item) {
             $category = isset($item->category) ? $item->category : '';
             $price_type = booking_category_price_type($category);
             $size = max(0, isset($item->size) ? (float) $item->size : 0.0);
             $amount = isset($item->price) && is_numeric($item->price) ? (float) $item->price : 0.0;
+            $item_charge += $amount;
+            if ($price_type === 'special') {
+                $special_fee += 10.00;
+            }
+            // Bookings made before October 2025 (items without a unit) charged a one-off £15
+            // fee for Documents/Electronics and paid part of it to the traveller.
+            if ($category === 'Documents/Electronics' && !isset($item->unit)) {
+                $legacy_documents_fee = 15.00;
+            }
 
             if ($price_type === 'premium_small' || $price_type === 'premium_laptop') {
                 $metrics['premium_item_amount'] += $amount;
@@ -87,8 +99,11 @@ class Booking_presenter
             $metrics['total_kg'] = (float) $selected_space;
         }
 
-        // Use the immutable item charge and traveller payout stored on the booking.
-        $metrics['total_commission'] = round((float) $selected_price - (float) $traveller_commission, 2);
+        // Charge = every item on the booking (admin-added items included) plus special-category fees,
+        // so it covers the same things the stored traveller payout covers. Bookings without item
+        // JSON fall back to the stored selected_price.
+        $charge = $item_charge > 0 ? $item_charge : (float) $selected_price;
+        $metrics['total_commission'] = round($charge + $special_fee + $legacy_documents_fee - (float) $traveller_commission, 2);
         if (!$has_premium_items && $metrics['total_kg'] > 0) {
             $metrics['commission_per_kg'] = round($metrics['total_commission'] / $metrics['total_kg'], 2);
         }

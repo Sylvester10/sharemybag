@@ -87,7 +87,7 @@ jQuery(document).ready(function ($) {
         }
 
         $wrapper.data('cooldown-active', '1');
-        $link.addClass('text-muted').css('pointer-events', 'none');
+        $link.prop('disabled', true).addClass('d-none');
         $countdown.removeClass('d-none').text('Resend in ' + remaining + 's');
 
         resendCooldownTimer = setInterval(function () {
@@ -97,7 +97,7 @@ jQuery(document).ready(function ($) {
                 clearInterval(resendCooldownTimer);
                 resendCooldownTimer = null;
                 $wrapper.data('cooldown-active', '0');
-                $link.removeClass('text-muted').css('pointer-events', '');
+                $link.prop('disabled', false).removeClass('d-none');
                 $countdown.addClass('d-none').text('');
                 return;
             }
@@ -256,7 +256,7 @@ jQuery(document).ready(function ($) {
         );
     });
 
-    document.querySelectorAll('#signup_form, #verify_email_form, #recover_password_form, #change_pass_form, #user_login_form, #passwordless_code_form')
+    document.querySelectorAll('#signup_form, #verify_email_form, #recover_password_form, #change_pass_form, #user_login_form, #passwordless_code_form, #registration_recovery_form')
         .forEach(function (form) {
             form.addEventListener('invalid', function (event) {
                 var group = event.target.closest('.otp-input-container');
@@ -272,31 +272,54 @@ jQuery(document).ready(function ($) {
             }, true);
         });
 
-    $('#signup_form, #verify_email_form, #recover_password_form, #change_pass_form, #user_login_form')
+    $('#signup_form, #verify_email_form, #recover_password_form, #change_pass_form, #user_login_form, #registration_recovery_form')
         .on('input change', 'input, select', function () {
             clearAuthFieldError(this.form);
             $(this.form).find('#status_msg').empty();
         });
 
-    //Sign up
+    function animateAuthStep($panel, backwards) {
+        $panel.removeClass('auth-step-enter auth-step-back');
+        if ($panel.length) void $panel[0].offsetWidth;
+        $panel.toggleClass('auth-step-back', !!backwards).addClass('auth-step-enter');
+    }
+
+    function updateSignupProgress(step) {
+        $('[data-auth-progress]').attr({'data-auth-progress': step, 'aria-valuenow': step});
+        $('[data-auth-step-label]').text('Step ' + step + ' of 4');
+    }
+
+    // Sign up keeps the email in the form when switching to the details step.
     var signupResumeToken = '';
     var signupReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function showSignupDetails(show) {
+        var $form = $('#signup_form');
+        var $email = $form.find('[data-signup-email]');
+        var $details = $form.find('[data-signup-details]');
+        $email.toggleClass('d-none', show).find('input').prop('readonly', show);
+        $details.toggleClass('d-none', !show).prop('disabled', !show);
+        $('#signup_change_email').toggleClass('d-none', !show);
+        $('[data-signup-legal]').toggleClass('d-none', show);
+        $('[data-signup-title]').text(show ? 'Your details' : 'Create your account');
+        updateSignupProgress(show ? 2 : 1);
+        var $panel = show ? $details : $email;
+        animateAuthStep($panel, !show);
+        $panel.find('input').first().trigger('focus');
+    }
+
     $('#signup_change_email').on('click', function () {
         signupResumeToken = '';
-        $('#signup_form #submit').prop('disabled', true);
         $('#signup_form [data-signup-submit-label]').text('Continue');
-        $(this).addClass('d-none');
+        $('#signup_form #status_msg').empty();
         clearAuthFieldError($('#signup_form'));
-        $('#signup_form [data-signup-details]').stop(true, true).prop('disabled', true)
-            .slideUp(signupReducedMotion ? 0 : 250, function () {
-                $(this).addClass('d-none');
-                $('#signup_form [name="email"]').prop('readonly', false).trigger('focus');
-                $('#signup_form #submit').prop('disabled', false);
-            });
+        showSignupDetails(false);
     });
     $('#signup_form').submit(function (e) {
         e.preventDefault();
+        if ($(this).find('#submit').prop('disabled')) return;
         var $details = $(this).find('[data-signup-details]');
+        var $email = $(this).find('[name="email"]');
+        var submittedEmail = $email.val();
         var emailStep = !signupResumeToken && $details.prop('disabled');
         submitInlineAjax(this, {
             url: base_url + (signupResumeToken ? 'registration/resend_verification_email_ajax' : emailStep ? 'registration/start_ajax' : 'registration/signup'),
@@ -305,12 +328,8 @@ jQuery(document).ready(function ($) {
             suppressSuccess: true,
             onSuccess: function (res) {
                 if (!res.new_registration) return;
-                $details.stop(true, true).prop('disabled', false).removeClass('d-none').css('display', 'flex').hide();
-                $('#signup_form [name="email"]').prop('readonly', true);
-                $('#signup_change_email').removeClass('d-none');
-                $details.slideDown(signupReducedMotion ? 0 : 250, function () {
-                    $details.find('input').first().trigger('focus');
-                });
+                $email.val(submittedEmail);
+                showSignupDetails(true);
                 return false;
             },
             onError: function (res) {
@@ -324,11 +343,9 @@ jQuery(document).ready(function ($) {
                 $('#signup_form [data-signup-submit-label]').text('Retry sending code');
             },
             inlineErrorField: function (res) {
-                if (res.field) return res.field;
-                var message = (res.msg || '').toLowerCase();
-                if (message.indexOf('captcha') !== -1) return 'c_captcha_code';
-                if (message.indexOf('email') !== -1) return 'email';
-                return 'email';
+                if (emailStep) return res.field || 'email';
+                if (!res.field || res.field === 'email' || signupResumeToken) return null;
+                return res.field;
             },
             redirectDelay: 0,
             resetOnSuccess: false,
@@ -337,6 +354,7 @@ jQuery(document).ready(function ($) {
 
     $('#registration_recovery_form').on('submit', function (e) {
         e.preventDefault();
+        if ($(this).find('#submit').prop('disabled')) return;
         var hasToken = !!$(this).find('[name="resume_token"]').val();
         submitInlineAjax(this, {
             url: base_url + (hasToken ? 'registration/resend_verification_email_ajax' : 'registration/start_ajax'),
@@ -351,39 +369,55 @@ jQuery(document).ready(function ($) {
 
     // Verify the code before revealing password creation; final POST rechecks the proof.
     var $registrationVerification = $('#verify_email_form');
-    var registrationIntro = $('#verification_intro').html();
     function registrationPasswordStep(show) {
         var $codePanel = $registrationVerification.find('[data-registration-code-panel]');
         var $passwordPanel = $registrationVerification.find('[data-registration-password-panel]');
+        $registrationVerification.attr('data-auth-verification-step', show ? 'password' : 'code');
         $registrationVerification.find('[name="verification_step"]').val(show ? 'password' : 'code');
         $codePanel.toggleClass('d-none', show).find('.otp-input').prop('disabled', show);
-        $('#resend_verification_email, #verification_expiry').toggleClass('d-none', show);
-        $('[data-registration-verification-title]').text(show ? 'Enter your password' : 'Verify your email');
-        $('[data-registration-verification-icon]').attr('class', show ? 'fas fa-lock fa-2x' : 'fas fa-envelope-open-text fa-2x');
+        $codePanel.find('.otp-input-container').removeAttr('data-verified aria-busy');
+        $passwordPanel.toggleClass('d-none', !show).prop('disabled', !show);
+        $registrationVerification.find('#submit').toggleClass('auth-code-submit', !show);
+        $('#resend_verification_email, #verification_intro').toggleClass('d-none', show);
+        $('[data-registration-verification-title]').text(show ? 'Create a password' : 'Check your email');
+        updateSignupProgress(show ? 4 : 3);
+        animateAuthStep(show ? $passwordPanel : $codePanel, !show);
         if (show) {
-            $('#verification_intro').text('Choose a password for your account.');
+            $registrationVerification.find('#status_msg').empty();
             clearAuthFieldError($registrationVerification);
-            $passwordPanel.stop(true, true).prop('disabled', false).removeClass('d-none').css('display', 'flex').hide()
-                .slideDown(signupReducedMotion ? 0 : 250, function () { $(this).find('[name="password"]').trigger('focus'); });
+            $passwordPanel.find('[name="password"]').trigger('focus');
         } else {
-            $('#verification_intro').html(registrationIntro);
-            $passwordPanel.stop(true, true).hide().prop('disabled', true).addClass('d-none').find('input').val('');
+            if ($('#resend_verification_email').data('cooldown-active') !== '1') {
+                $('#resend_verification_email .resend-link').prop('disabled', false);
+            }
+            $passwordPanel.find('input').val('').trigger('input');
             $codePanel.find('.otp-input').first().trigger('focus');
         }
     }
     $registrationVerification.on('otp-complete', function () {
-        if ($(this).find('[name="verification_step"]').val() === 'code' && !$(this).find('#submit').prop('disabled')) {
+        if ($(this).attr('data-auth-verification-step') === 'code' && !$(this).find('#submit').prop('disabled')) {
             this.requestSubmit();
         }
     });
     $('#verify_email_form').submit(function (e) {
         e.preventDefault();
-        if ($(this).find('#submit').prop('disabled')) return;
+        if ($(this).find('#submit').prop('disabled') || $(this).attr('data-auth-verification-step') === 'verified') return;
         submitInlineAjax(this, {
             url: base_url + 'registration/verify_email_ajax',
             suppressSuccess: true,
             onSuccess: function (res) {
-                if (res.code_verified) { registrationPasswordStep(true); return false; }
+                if (res.code_verified) {
+                    $registrationVerification.attr('data-auth-verification-step', 'verified');
+                    $('#resend_verification_email .resend-link').prop('disabled', true);
+                    $registrationVerification.find('.otp-input-container').attr('data-verified', 'true');
+                    $registrationVerification.find('.otp-input').prop('readonly', true);
+                    $registrationVerification.find('#status_msg').text('Email verified');
+                    window.setTimeout(function () {
+                        $registrationVerification.find('.otp-input').prop('readonly', false);
+                        registrationPasswordStep(true);
+                    }, signupReducedMotion ? 0 : 240);
+                    return false;
+                }
             },
             onError: function (res) {
                 if (res && (res.field === 'verification_code' || res.field === 'resume_token')) registrationPasswordStep(false);
@@ -402,8 +436,10 @@ jQuery(document).ready(function ($) {
     });
 
     // Resend Verification email
-    $('#resend_verification_email').click(function () {
-        if ($(this).data('cooldown-active') === '1') {
+    $('#resend_verification_email').on('click', '.resend-link', function () {
+        var $resend = $(this);
+        if ($resend.prop('disabled') || $registrationVerification.find('#submit').prop('disabled')
+            || $registrationVerification.attr('data-auth-verification-step') !== 'code') {
             return;
         }
 
@@ -412,6 +448,7 @@ jQuery(document).ready(function ($) {
         let resumeToken = $('#resume_token').val() || '';
 
         $spinner.removeClass('d-none');
+        $resend.prop('disabled', true);
 
         let formData = new FormData();
         formData.append('resume_token', resumeToken);
@@ -425,7 +462,6 @@ jQuery(document).ready(function ($) {
             processData: false,
             contentType: false,
             success: function (res) {
-                $spinner.addClass('d-none');
                 if (res && res.csrf_hash) {
                     updateGlobalCsrfHash(res.csrf_hash);
                 }
@@ -440,10 +476,9 @@ jQuery(document).ready(function ($) {
                     startResendCooldown((res && res.cooldown_seconds) || parseInt($('#resend_verification_email').data('cooldown'), 10) || 30);
                 }
                 clearAuthFieldError($('#verify_email_form'));
-                $status.stop(true, true).empty();
+                $status.stop(true, true).text('Code sent').show();
             },
             error: function (xhr) {
-                $spinner.addClass('d-none');
 
                 let responseJson = null;
                 try {
@@ -467,36 +502,62 @@ jQuery(document).ready(function ($) {
                 let ajaxError = getAjaxErrorMessage(xhr, fallback);
                 showAuthFieldError($('#verify_email_form'), 'verification_code', ajaxError.message);
             },
+            complete: function () {
+                $spinner.addClass('d-none');
+                if ($('#resend_verification_email').data('cooldown-active') !== '1') $resend.prop('disabled', false);
+            },
         });
     });
 
-    //Recover Password
     $('#recover_password_form').submit(function (e) {
         e.preventDefault();
+        var $form = $(this);
+        if ($form.find('#submit').prop('disabled')) return;
+        var email = $form.find('[name="email"]').val();
         submitInlineAjax(this, {
             url: base_url + 'recover_password/password_recovery_ajax',
             inlineErrorField: 'email',
-            redirect: base_url + 'signin',
-            redirectDelay: 1500,
-            resetOnSuccess: true,
+            onSuccess: function () {
+                $form.addClass('d-none');
+                $('[data-reset-request-intro]').addClass('d-none');
+                $('#recoveryTitle').text('Check your email').trigger('focus');
+                var $sent = $('[data-reset-request-sent]').removeClass('d-none');
+                $sent.find('strong').text(email);
+                animateAuthStep($sent, false);
+                return false;
+            },
         });
     });
 
-    //Change Password
-    $('#change_pass_form').submit(function (e) {
+    var $resetForm = $('#change_pass_form');
+    function resetPasswordStep(show) {
+        var $code = $resetForm.find('[data-reset-code-panel]');
+        var $password = $resetForm.find('[data-reset-password-panel]');
+        $code.toggleClass('d-none', show).find('.otp-input').prop('disabled', show);
+        $password.toggleClass('d-none', !show).prop('disabled', !show);
+        $resetForm.find('[data-reset-back]').toggleClass('d-none', !show);
+        $resetForm.find('#submit').toggleClass('auth-code-submit', !show);
+        $('#resetCodeIcon').toggleClass('d-none', show);
+        $('#resetTitle').text(show ? 'New password' : 'Reset password');
+        animateAuthStep(show ? $password : $code, !show);
+        (show ? $password.find('input') : $code.find('.otp-input')).first().trigger('focus');
+    }
+    $resetForm.on('otp-complete', function () { resetPasswordStep(true); });
+    $resetForm.on('click', '[data-reset-back]', function () {
+        if (!$resetForm.find('#submit').prop('disabled')) resetPasswordStep(false);
+    });
+    $resetForm.submit(function (e) {
         e.preventDefault();
+        if ($(this).find('#submit').prop('disabled') || $(this).find('[data-reset-password-panel]').prop('disabled')) return;
         submitInlineAjax(this, {
             url: base_url + 'recover_password/change_password_ajax',
-            inlineErrorField: function (res) {
-                if (res.field) return res.field;
-                var message = (res.msg || '').toLowerCase();
-                if (message.indexOf('confirm') !== -1 || message.indexOf('match') !== -1) return 'confirm_password';
-                if (message.indexOf('password') !== -1) return 'password';
-                return 'pass_reset_code';
+            onError: function (res) {
+                if (res && res.field === 'pass_reset_code') resetPasswordStep(false);
             },
+            inlineErrorField: function (res) { return res.field || null; },
             redirect: base_url + 'signin',
             redirectDelay: 1500,
-            resetOnSuccess: true,
+            resetOnSuccess: false,
         });
     });
 
@@ -511,38 +572,44 @@ jQuery(document).ready(function ($) {
         var passwordMode = false;
         var phoneMode = false;
         var $loginSubtitle = $('#loginSubtitle');
-        var defaultLoginSubtitle = $loginSubtitle.text();
+        var $loginTitle = $('#loginTitle');
+        var $loginFooter = $('[data-login-footer]');
         var $emailInput = $('#login_email');
         var $phoneInputs = $loginForm.find('[data-login-phone-panel] input, [data-login-phone-panel] select');
         var $identifierToggle = $loginForm.find('[data-login-identifier-toggle]');
         var $passwordPanel = $loginForm.find('[data-password-panel]');
         var $passwordInput = $loginForm.find('input[name="password"]');
         var $submitLabel = $loginForm.find('[data-login-submit-label]');
-        var $forgotLink = $loginForm.find('[data-forgot-password-link]');
 		var $resendWrapper = $codeForm.find('[data-passwordless-resend]');
 		var $resendButton = $codeForm.find('[data-passwordless-resend-button]');
 		var $resendLabel = $codeForm.find('[data-passwordless-resend-label]');
 		var $resendSpinner = $('#passwordless-resend-spinner');
 		var passwordlessResendTimer = null;
 		var passwordlessResendSentTimer = null;
-        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		var verifyingCode = false;
 		function identifierField() { return phoneMode ? 'phone' : 'email'; }
 
+        function updateLoginLabels() {
+            $submitLabel.text(passwordMode ? 'Sign in' : (phoneMode ? 'Send me a code' : 'Email me a code'));
+        }
         $identifierToggle.on('click', function () {
-            phoneMode = !phoneMode;
-            $loginForm.find('[data-login-email-panel]').toggleClass('d-none', phoneMode);
-            $loginForm.find('[data-login-phone-panel]').toggleClass('d-none', !phoneMode);
+            var nextMode = this.dataset.loginIdentifierToggle === 'phone';
+            if (phoneMode === nextMode || $loginForm.find('#submit').prop('disabled')) return;
+            phoneMode = nextMode;
+            var $emailPanel = $loginForm.find('[data-login-email-panel]').toggleClass('d-none', phoneMode);
+            var $phonePanel = $loginForm.find('[data-login-phone-panel]').toggleClass('d-none', !phoneMode);
             $emailInput.prop('disabled', phoneMode);
             $phoneInputs.prop('disabled', !phoneMode);
             $('#login_identifier_type').val(phoneMode ? 'phone' : 'email');
-            $identifierToggle.text(phoneMode ? 'Use email instead' : 'Use phone number instead');
-            $codeForm.find('[data-change-identifier]').html(
-                '<i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Change ' + (phoneMode ? 'phone number' : 'email')
-            );
+            $loginForm.find('[data-identifier-tabs]').attr('data-identifier-tabs', identifierField());
+            $identifierToggle.each(function () {
+                this.setAttribute('aria-pressed', String(this.dataset.loginIdentifierToggle === identifierField()));
+            });
+            $codeForm.find('[data-change-identifier]').text('Use a different ' + (phoneMode ? 'phone number' : 'email'));
             clearAuthFieldError($loginForm);
             $('#status_msg').empty();
-            (phoneMode ? $('#login_phone_number') : $emailInput).trigger('focus');
+            updateLoginLabels();
+            animateAuthStep(phoneMode ? $phonePanel : $emailPanel, !phoneMode);
         });
 
 		function clearPasswordlessResendTimer() {
@@ -620,43 +687,32 @@ jQuery(document).ready(function ($) {
         }
 
         function setPasswordMode(enabled) {
-            passwordMode = !!enabled;
-			$passwordPanel.stop(true, true);
-			if (passwordMode) {
-				$passwordPanel.removeClass('d-none');
-				if (reduceMotion) {
-					$passwordPanel.show();
-				} else {
-					$passwordPanel.hide().slideDown(200);
-				}
-			} else if (reduceMotion || $passwordPanel.hasClass('d-none')) {
-				$passwordPanel.hide().addClass('d-none');
-			} else {
-				$passwordPanel.slideUp(200, function () {
-					$passwordPanel.addClass('d-none');
-				});
-			}
-            $forgotLink.toggleClass('d-none', !passwordMode);
-            // Pending registrations may resume with email alone; completed accounts are validated by the server.
-            $passwordInput.prop('required', false);
-            $submitLabel.text(passwordMode ? 'Login' : 'Get One-Time Code');
-            $loginForm.find('[data-password-mode-toggle]').text(
-                passwordMode ? 'Use One-Time Code Instead' : 'Use Password Instead'
-            );
-            if (passwordMode) {
-				window.setTimeout(function () {
-					$passwordInput.trigger('focus');
-				}, reduceMotion ? 0 : 200);
+            passwordMode = enabled;
+            // Pending registrations can resume with their email alone.
+            $passwordInput.prop('disabled', !enabled);
+            $passwordPanel.stop(true, false).attr('aria-hidden', String(!enabled)).prop('inert', !enabled);
+            updateLoginLabels();
+            $loginForm.find('[data-password-mode-toggle]')
+                .attr('aria-expanded', String(enabled))
+                .text(enabled ? 'Use one-time code instead' : 'Sign in with password');
+            var duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
+            if (enabled) {
+                if ($passwordPanel.hasClass('d-none')) $passwordPanel.hide().removeClass('d-none');
+                $passwordPanel.slideDown(duration, function () { $passwordInput.trigger('focus'); });
+            } else if (!$passwordPanel.hasClass('d-none')) {
+                $passwordPanel.slideUp(duration, function () { $passwordPanel.addClass('d-none'); });
             }
         }
 
         $loginForm.on('click', '[data-password-mode-toggle]', function () {
+            if ($loginForm.find('#submit').prop('disabled')) return;
             clearAuthFieldError($loginForm);
             setPasswordMode(!passwordMode);
         });
 
         $loginForm.on('submit', function (e) {
             e.preventDefault();
+            if ($loginForm.find('#submit').prop('disabled')) return;
 
             if (passwordMode) {
                 submitInlineAjax(this, {
@@ -675,7 +731,10 @@ jQuery(document).ready(function ($) {
             var $submit = $loginForm.find('#submit');
             var $spinner = $loginForm.find('#search-spinner');
             var formData = appendCsrf($loginForm.serialize());
+            var $credentials = $loginForm.find('[data-login-credentials-panel]');
+            $credentials.find('[data-login-email-panel], [data-login-phone-panel]').attr('inert', '');
             $submit.prop('disabled', true).addClass('disabled');
+            $loginForm.attr('aria-busy', 'true');
             $spinner.removeClass('d-none');
             $('#status_msg').empty();
             clearAuthFieldError($loginForm);
@@ -700,11 +759,13 @@ jQuery(document).ready(function ($) {
                     }
 
                     $codeForm.find('[data-challenge-token]').val(res.challenge_token || '');
-                    $loginSubtitle.text(
-                        'Code sent to ' + (res.destination_hint || 'your registered contact') + '.'
-                    );
+                    $loginTitle.text(phoneMode ? 'Check your phone' : 'Check your email');
+                    $loginSubtitle.text('Enter the code sent to ' + (res.destination_hint || 'your registered contact') + '.')
+                        .removeClass('d-none');
                     $loginForm.addClass('d-none');
+                    $loginFooter.addClass('d-none');
                     $codeForm.removeClass('d-none');
+                    animateAuthStep($codeForm, false);
                     resetPasswordlessCode();
 					startPasswordlessResendCooldown(res.resend_after || 30);
                 },
@@ -714,22 +775,28 @@ jQuery(document).ready(function ($) {
                 },
                 complete: function () {
                     $submit.prop('disabled', false).removeClass('disabled');
+                    $loginForm.removeAttr('aria-busy');
+                    $credentials.find('[data-login-email-panel], [data-login-phone-panel]').removeAttr('inert');
                     $spinner.addClass('d-none');
                 },
             });
         });
 
         $codeForm.on('click', '[data-change-identifier]', function () {
+            if (verifyingCode || !$resendSpinner.hasClass('d-none')) return;
             resetPasswordlessCode();
 			resetPasswordlessResend();
             $codeForm.addClass('d-none');
             $loginForm.removeClass('d-none');
-            $loginSubtitle.text(defaultLoginSubtitle);
+            $loginSubtitle.empty().addClass('d-none');
+            $loginTitle.text('Sign in to your account');
+            $loginFooter.removeClass('d-none');
+            animateAuthStep($loginForm, true);
             (phoneMode ? $('#login_phone_number') : $emailInput).trigger('focus');
         });
 
 		$codeForm.on('click', '[data-passwordless-resend-button]', function () {
-			if ($resendButton.prop('disabled') || $resendWrapper.data('cooldown-active') === '1') {
+			if (verifyingCode || $resendButton.prop('disabled') || $resendWrapper.data('cooldown-active') === '1') {
 				return;
 			}
 
@@ -772,11 +839,11 @@ jQuery(document).ready(function ($) {
 
         $codeForm.on('submit', function (e) {
             e.preventDefault();
-            if (verifyingCode) return;
+            if (verifyingCode || !$resendSpinner.hasClass('d-none')) return;
             verifyingCode = true;
             var $status = $('#passwordless_code_status');
             $status.removeClass('d-none');
-            $codeForm.find('.otp-input-container').attr('aria-busy', 'true');
+            $codeForm.find('.otp-input-container').attr('aria-busy', 'true').find('.otp-input').prop('readonly', true);
             clearAuthFieldError($codeForm);
 
             $.ajax({
@@ -800,7 +867,7 @@ jQuery(document).ready(function ($) {
                 },
                 complete: function () {
                     verifyingCode = false;
-                    $codeForm.find('.otp-input-container').removeAttr('aria-busy');
+                    $codeForm.find('.otp-input-container').removeAttr('aria-busy').find('.otp-input').prop('readonly', false);
                     $status.addClass('d-none');
                 },
             });

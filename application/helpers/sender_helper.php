@@ -1,0 +1,310 @@
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+
+function sender_support_url()
+{
+    $number = preg_replace('/\D+/', '', (string) ($_ENV['SUPPORT_WHATSAPP_NUMBER'] ?? business_phone_number));
+    return $number === '' ? '' : 'https://wa.me/' . $number;
+}
+
+function sender_quote()
+{
+    $quotes = [
+        'Believe in yourself and all that you are. You are stronger than you know.',
+        'Every small step forward is progress. Keep going!',
+        'You bring light and warmth to those around you—never forget that.',
+        'The best is yet to come. Keep pushing forward with hope!',
+        'You are capable of amazing things, just as you are.',
+        'Your kindness leaves a mark on everyone you meet.',
+        'Embrace today with an open heart; great things are on their way.',
+        'Even the smallest effort can make the biggest difference.',
+        'Trust in the magic of beginnings, and start where you are.',
+        'You’re stronger than you think and loved more than you know.',
+        'Every day is a chance to grow, learn, and shine.',
+        'The world is better with you in it.',
+        'Keep your heart open and your spirit strong; you’ve got this!',
+        'You deserve joy, love, and all the good that life has to offer.',
+        'Kindness is a strength, and you have it in abundance.',
+        'Don’t forget to celebrate the small wins along the way.',
+        'You’re creating something beautiful with each step forward.',
+        'May your day be filled with warmth, love, and endless possibilities.',
+        'Believe that you are worthy of all good things.',
+        'Your courage, resilience, and kindness inspire those around you.',
+    ];
+    return $quotes[array_rand($quotes)];
+}
+
+function sender_route($from, $to)
+{
+    $countries = countries();
+    if ($from === $to || !in_array($from, $countries, true) || !in_array($to, $countries, true)) {
+        return null;
+    }
+    return ['from' => $from, 'to' => $to];
+}
+
+function sender_recent_routes($userId)
+{
+    $CI =& get_instance();
+    $routes = $CI->session->userdata('sender_routes_' . (int) $userId) ?: [];
+    $ids = $CI->booking_read_model->get_recent_traveller_ids_by_user_id($userId);
+    $trips = $CI->traveller_read_model->get_routes_by_ids($ids);
+    foreach ($ids as $id) {
+        if (isset($trips[$id])) {
+            $routes[] = sender_route($trips[$id]->location, $trips[$id]->destination);
+        }
+    }
+
+    $distinct = [];
+    foreach (array_filter($routes) as $route) {
+        $key = $route['from'] . '|' . $route['to'];
+        $distinct[$key] = $route;
+    }
+    return array_slice(array_values($distinct), 0, 4);
+}
+
+function sender_date($value, DateTimeZone $timezone)
+{
+    $value = substr(trim((string) $value), 0, 10);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
+        return null;
+    }
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $timezone);
+    return $date && $date->format('Y-m-d') === $value ? $date : null;
+}
+
+function sender_parcel_size($parcel)
+{
+    $kg = 0.0;
+    $pieces = 0.0;
+    foreach ((array) json_decode((string) $parcel->items) as $item) {
+        $size = max(0, (float) ($item->size ?? 0));
+        if (in_array(strtolower(trim((string) ($item->unit ?? ''))), ['pc', 'pcs', 'piece', 'pieces'], true)) {
+            $pieces += $size;
+        } else {
+            $kg += $size;
+        }
+    }
+    if (!$kg && !$pieces) {
+        $kg = (float) $parcel->selected_space;
+    }
+    return implode(' · ', array_filter([$kg > 0 ? $kg . ' KG' : '', $pieces > 0 ? $pieces . ' pc' : '']));
+}
+
+function sender_home_parcels(array $parcels, array $routes, array $manifested, DateTimeImmutable $today)
+{
+    $cards = [];
+    $next = null;
+    $timezone = $today->getTimezone();
+    foreach ($parcels as $parcel) {
+        $route = $routes[(int) $parcel->traveller_id] ?? null;
+        $from = trim((string) ($route->current_state ?? $parcel->traveller_current_state)) ?: ($route->location ?? '');
+        $to = trim((string) ($route->arrival_state ?? $parcel->traveller_arrival_state)) ?: ($route->destination ?? $parcel->traveller_destination);
+        $card = [
+            'route' => $from && $to ? "$from → $to" : 'Route unavailable',
+            'href' => base_url('history?booking=' . (int) $parcel->id),
+            'size' => sender_parcel_size($parcel),
+            'status' => 'Paid',
+            'country' => (string) ($route->destination ?? $parcel->traveller_destination),
+        ];
+
+        $names = preg_split('/\s+/u', trim((string) $parcel->traveller_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $card['traveller'] = $names[0] ?? '';
+        if (count($names) > 1) {
+            $card['traveller'] .= ' ' . mb_substr(end($names), 0, 1) . '.';
+        }
+
+        $dropoffs = [];
+        $in_transit = isset($manifested[(int) $parcel->id]);
+        $departure = sender_date($parcel->traveller_departure_date, $timezone);
+        $arrival = sender_date($parcel->traveller_arrival_date, $timezone);
+        if (!$in_transit) {
+            foreach ([1, 2] as $slot) {
+                $date = sender_date($parcel->{'traveller_drop_date' . $slot}, $timezone);
+                $address = trim((string) $parcel->{'traveller_drop_address' . $slot});
+                if ($date && $date >= $today && (!$departure || $date <= $departure)
+                    && $address !== '' && strcasecmp($address, 'N/A') !== 0) {
+                    $dropoffs[] = ['date' => $date, 'address' => $address];
+                }
+            }
+            usort($dropoffs, static function ($a, $b) { return $a['date'] <=> $b['date']; });
+        }
+
+        $event = null;
+        if ($dropoffs) {
+            $dropoff = $dropoffs[0];
+            $date = $dropoff['date'];
+            $card['status'] = $date == $today ? 'Drop off today' : 'Drop off';
+            $with = $card['traveller'] !== '' ? ' with ' . $card['traveller'] : '';
+            $when = $date == $today ? ' today' : ' on ' . $date->format('l');
+            $event = $dropoff + ['title' => 'Drop off' . $with . $when];
+        } elseif ($arrival && $arrival >= $today) {
+            $arrival_title = $to ? 'Arrives in ' . $to . ' on ' . $arrival->format('l') : 'Scheduled arrival';
+            $event = ['date' => $arrival, 'title' => $arrival_title, 'address' => ''];
+        }
+        if ($in_transit) {
+            $card['status'] = 'In transit';
+        }
+        $card['schedule'] = $in_transit && $arrival ? 'Arrives ' . $arrival->format('D j M')
+            : ($departure ? 'Departs ' . $departure->format('D j M') : '');
+        $cards[] = $card;
+
+        if ($event && (!$next || $event['date'] < $next['date'])) {
+            $next = $event + $card;
+        }
+    }
+    return ['cards' => array_slice($cards, 0, 2), 'next' => $next];
+}
+
+function sender_short_name($name)
+{
+    $names = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $short = $names[0] ?? '';
+    return count($names) > 1 ? $short . ' ' . mb_strtoupper(mb_substr(end($names), 0, 1)) . '.' : $short;
+}
+
+// One display row per booking for the Bookings page: list cells plus the detail drawer.
+function sender_bookings(array $bookings, array $routes, array $manifested, array $checkouts, DateTimeImmutable $today)
+{
+    $rows = [];
+    $timezone = $today->getTimezone();
+    foreach ($bookings as $booking) {
+        $id = (int) $booking->id;
+        $route = $routes[(int) ($booking->traveller_id ?? 0)] ?? null;
+        $from = trim((string) ($route->current_state ?? '')) ?: trim((string) ($route->location ?? '')) ?: trim((string) ($booking->traveller_current_state ?? ''));
+        $to = trim((string) ($route->arrival_state ?? '')) ?: trim((string) ($route->destination ?? '')) ?: trim((string) ($booking->traveller_destination ?? ''));
+        // Rows and details name countries (with flags); areas stay searchable.
+        $from_country = trim((string) ($route->location ?? '')) ?: trim((string) ($booking->traveller_current_state ?? ''));
+        $to_country = trim((string) ($route->destination ?? '')) ?: trim((string) ($booking->traveller_destination ?? ''));
+        $symbol = html_entity_decode(currency_symbol($booking->currency ?? ''), ENT_QUOTES, 'UTF-8');
+        $payment = payment_status_normalize($booking->payment_status ?? '');
+        $cancelled = in_array(strtolower(trim((string) ($booking->status ?? ''))), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
+            || !empty($booking->cancelled_at);
+        $delivered = delivery_status_normalize($booking->delivery_status ?? '') === 'Completed';
+        $recovery = $payment !== 'completed' && isset($checkouts[$id]) && is_array($checkouts[$id]) ? $checkouts[$id] : null;
+        $departure = sender_date($booking->traveller_departure_date ?? '', $timezone);
+        $arrival = sender_date($booking->traveller_arrival_date ?? '', $timezone);
+        $in_transit = isset($manifested[$id]);
+
+        $items = [];
+        $space = 0.0;
+        foreach ((array) json_decode((string) ($booking->items ?? '')) as $item) {
+            if (!is_object($item)) { continue; }
+            $unit = strtolower(trim((string) ($item->unit ?? '')));
+            $unit = in_array($unit, ['pc', 'pcs', 'piece', 'pieces'], true) ? 'pc' : 'KG';
+            $size = max(0, (float) ($item->size ?? 0));
+            $space += (float) ($item->unit_price ?? 0) * $size;
+            $items[] = [
+                'name' => trim((string) ($item->item_name ?? '')) ?: 'Item',
+                'category' => trim((string) ($item->category ?? '')),
+                'size' => rtrim(rtrim(number_format($size, 3, '.', ''), '0'), '.') . ' ' . $unit,
+            ];
+        }
+
+        $dropoffs = [];
+        foreach ([1, 2] as $slot) {
+            $address = trim((string) ($booking->{'traveller_drop_address' . $slot} ?? ''));
+            if ($address !== '' && strcasecmp($address, 'N/A') !== 0) {
+                $dropoffs[] = ['address' => $address, 'date' => sender_date($booking->{'traveller_drop_date' . $slot} ?? '', $timezone)];
+            }
+        }
+        $upcoming = array_values(array_filter($dropoffs, static function ($drop) use ($today) {
+            return $drop['date'] && $drop['date'] >= $today;
+        }));
+        usort($upcoming, static function ($a, $b) { return $a['date'] <=> $b['date']; });
+
+        // Stage: 0 paid, 1 drop off, 2 in transit, 3 delivered.
+        $stage = null;
+        $tone = 'gray';
+        $group = 'past';
+        if ($payment === 'completed' && !$cancelled) {
+            if ($delivered) {
+                [$stage, $status, $tone] = [3, 'Delivered', 'green'];
+            } elseif ($in_transit) {
+                [$stage, $status, $tone, $group] = [2, 'In transit', 'orange', 'active'];
+            } elseif ($upcoming && (!$departure || $upcoming[0]['date'] <= $departure)) {
+                $stage = 1;
+                $status = $upcoming[0]['date'] == $today ? 'Drop off today' : 'Drop off';
+                $group = 'active';
+            } else {
+                [$stage, $status, $group] = [$departure && $departure < $today ? 2 : 1, $departure && $departure < $today ? 'In transit' : 'Paid', 'active'];
+                $tone = $stage === 2 ? 'orange' : 'green';
+            }
+        } elseif ($recovery && !empty($recovery['review_required'])) {
+            [$status, $tone, $group] = ['Payment needs review', 'warning', 'active'];
+        } elseif ($recovery && empty($recovery['recovery_expired']) && (!empty($recovery['checking_payment']) || !empty($recovery['resume_available']))) {
+            [$status, $tone, $group] = [!empty($recovery['checking_payment']) ? 'Checking payment' : 'Unpaid', 'warning', 'active'];
+        } elseif ($recovery && !empty($recovery['checking_payment'])) {
+            [$status, $tone] = ['Checking payment', 'warning'];
+        } else {
+            [$status, $tone] = ['Canceled', 'red'];
+        }
+
+        $schedule = $arrival && $arrival < $today ? 'Arrived ' . $arrival->format('D j M')
+            : ($stage === 2 && $arrival ? 'Arrives ' . $arrival->format('D j M')
+            : ($departure ? ($departure < $today ? 'Departed ' : 'Departs ') . $departure->format('D j M') : ''));
+
+        $rows[] = [
+            'id' => $id,
+            'reference' => trim((string) ($booking->tracking_id ?? '')) ?: 'Booking #' . $id,
+            'route' => $from_country !== '' && $to_country !== '' ? $from_country . ' → ' . $to_country : 'Route unavailable',
+            'from' => $from_country,
+            'to' => $to_country,
+            'schedule' => $schedule,
+            'booked' => date('j M Y', strtotime((string) $booking->date_added)),
+            'traveller' => $stage !== null ? sender_short_name($booking->traveller_name ?? '') : '',
+            'size' => sender_parcel_size($booking) ?: '—',
+            'total' => $symbol . number_format((float) $booking->total_amount, 2),
+            'status' => $status,
+            'tone' => $tone,
+            'group' => $group,
+            'stage' => $stage,
+            'paid' => $stage !== null,
+            'recovery' => $recovery && empty($recovery['recovery_expired']) ? $recovery : null,
+            'hash' => (string) ($booking->hash ?? ''),
+            'dropoffs' => $stage !== null && $stage < 2 ? $dropoffs : [],
+            'due' => $stage === 1 && $upcoming ? ($upcoming[0]['date'] == $today ? 'today, ' : '') . $upcoming[0]['date']->format('D j M') : '',
+            'items' => $items,
+            'pickup' => trim(implode(' · ', array_filter([sender_short_name($booking->agent_name ?? ''), trim((string) ($booking->agent_phone ?? ''))]))),
+            'receiver' => trim(implode(' · ', array_filter([sender_short_name($booking->receiver_name ?? ''), trim((string) ($booking->receiver_locality ?? ''))]))),
+            'payment' => array_filter([
+                'Space' => $space > 0 ? $symbol . number_format($space, 2) : '',
+                'Service charge' => (float) ($booking->service_charge ?? 0) > 0 ? $symbol . number_format((float) $booking->service_charge, 2) : '',
+                'Protection' => (float) ($booking->insurance ?? 0) > 0 ? $symbol . number_format((float) $booking->insurance, 2) : '',
+                'VAT' => (float) ($booking->vat ?? 0) > 0 ? $symbol . number_format((float) $booking->vat, 2) : '',
+            ]),
+            'invoice' => $stage !== null ? base_url('invoice/' . $id) : '',
+            'help' => $stage !== null ? booking_support_whatsapp_url($booking) : '',
+            'search' => '',
+        ];
+        $row = &$rows[count($rows) - 1];
+        $row['search'] = mb_strtolower(implode(' ', [$row['reference'], $row['route'], $from, $to, $route->location ?? '', $route->destination ?? '', $row['traveller'], $row['size'], $row['total'], $row['status']]));
+        unset($row);
+    }
+    return $rows;
+}
+
+
+/**
+ * What is missing before a sender can book: phone, address or both. Null when complete.
+ * Mirrors Users_model::is_profile_incomplete().
+ */
+function sender_profile_gap($user)
+{
+    $phone = empty($user->number);
+    $address = empty($user->address) || empty($user->state) || empty($user->post_code);
+    if (!$phone && !$address) {
+        return null;
+    }
+    if ($phone && $address) {
+        return ['step' => 'Add phone and address', 'action' => 'Complete profile', 'title' => 'Complete your profile first',
+            'copy' => 'Add your phone number and address to book a traveller.', 'path' => 'profile?add=phone', 'illustration' => 'address'];
+    }
+    if ($phone) {
+        return ['step' => 'Add your phone', 'action' => 'Add phone', 'title' => 'Add your phone number first',
+            'copy' => 'We need your phone number before you book a traveller.', 'path' => 'profile?add=phone', 'illustration' => 'address'];
+    }
+    return ['step' => 'Add your address', 'action' => 'Add address', 'title' => 'Add your address first',
+        'copy' => 'Add your address to book a traveller.', 'path' => 'profile', 'illustration' => 'address'];
+}
+

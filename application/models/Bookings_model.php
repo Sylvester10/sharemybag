@@ -484,6 +484,7 @@ class Bookings_model extends \MY_Model
 			'items'                => $new_items_json,
 			'total_amount'         => $new_total,
 			'selected_space'       => (float) $booking->selected_space + $item_size,
+			'selected_price'       => round((float) $booking->selected_price + $item_price, 2),
 			'traveller_commission' => $new_commission,
 		]);
 
@@ -561,6 +562,7 @@ class Bookings_model extends \MY_Model
 			'items'                => $new_items_json,
 			'total_amount'         => $new_total,
 			'selected_space'       => $new_selected_space,
+			'selected_price'       => max(0, round((float) $booking->selected_price - $removed_price, 2)),
 			'traveller_commission' => $new_commission,
 		]);
 

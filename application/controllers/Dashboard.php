@@ -20,35 +20,36 @@ class Dashboard extends MY_Controller
 
     public function index()
     {
-        $this->dashboard_header('Dashboard');
+        $this->load->helper('sender');
+        $this->load->model('shipping_read_model');
         $id = $this->user_details->id;
-        $data['firstname'] = $this->user_details->firstname;
-        $data['account_status'] = $this->user_details->account_status;
-        $data['is_verified'] = $this->user_details->is_verified;
-        $data['is_profile_incomplete'] = $this->users_model->is_profile_incomplete($id);
-        $data['phone_signin_enabled'] = !empty($this->user_details->phone_signin_enabled);
-        $data['phone_is_verified'] = !empty($this->user_details->phone_verified_at) && !empty($this->user_details->verified_phone_e164);
-        $data['approved_travellers'] = $this->traveller_read_model->count_active_approved_travellers();
-        $data['active_bookings'] = $this->booking_read_model->count_active_bookings_by_user_id($id);
+        $held = (int) $this->user_details->account_status === 0;
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
+        $parcels = $held ? [] : $this->booking_read_model->get_active_parcels_by_user_id($id);
+        $routes = $this->traveller_read_model->get_routes_by_ids(array_column($parcels, 'traveller_id'));
+        $manifested = $this->shipping_read_model->get_manifested_booking_ids(array_column($parcels, 'id'));
+        $data = [
+            'title' => 'Home',
+            'current_page' => 'home',
+            'user_details' => $this->user_details,
+            'support_url' => sender_support_url(),
+            'account_on_hold' => $held,
+            'profile_incomplete' => $this->users_model->is_profile_incomplete($id),
+            'now' => $now,
+            'active_bookings' => count($parcels),
+            'available_travellers' => $this->traveller_read_model->count_active_approved_travellers(),
+            'parcels' => sender_home_parcels($parcels, $routes, $manifested, $now->setTime(0, 0)),
+            'recent_routes' => !$held && !$parcels ? sender_recent_routes($id) : [],
+        ];
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/dashboard', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 
 
     public function kyc()
     {
-        if ($this->users_model->is_profile_incomplete($this->user_details->id)) {
-            $this->session->set_flashdata('status_msg_error', 'Complete your profile before verifying your identity.');
-            redirect(base_url('profile'));
-        }
-
-        $this->dashboard_header('KYC Verification');
-        $data['firstname'] = $this->user_details->firstname;
-        $data['account_status'] = $this->user_details->account_status;
-        $data['has_uploaded'] = $this->user_details->has_uploaded;
-        $data['user_details'] = $this->user_details;
-        $this->load->view('users/kyc', $data);
-        $this->dashboard_footer();
+        redirect(base_url('kyc'));
     }
 
 

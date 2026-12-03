@@ -60,6 +60,15 @@ class Shipping_read_model extends \MY_Model
         return $this->db->get('shipping_records')->row();
     }
 
+    public function get_manifested_booking_ids(array $bookingIds)
+    {
+        if (!$bookingIds || !$this->db->table_exists($this->table)) {
+            return [];
+        }
+        $rows = $this->db->select('booking_id')->where_in('booking_id', $bookingIds)->get($this->table)->result();
+        return array_fill_keys(array_column($rows, 'booking_id'), true);
+    }
+
     public function get_shipping_record_by_tracking_id($trackingId)
     {
         $this->db->where('tracking_id', $trackingId);

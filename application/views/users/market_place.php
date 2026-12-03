@@ -1,16 +1,11 @@
-<div class="container-fluid">
-
-    <div class="card">
-        <div class="card-body">
-            <div class="text-center">
-                <img src="<?php echo base_url(); ?>assets/users/images/illustrations/4133820.jpg" alt="flexy-img" class="img-fluid" width="300">
-
-                <!-- <img src="<?php echo base_url(); ?>assets/users/images/backgrounds/school.png" alt="flexy-img" class="img-fluid" width="500"> -->
-
-            </div>
-            <div class="text-center mt-3">
-                <p class="card-title fs-5">Coming Soon</p>
-            </div>
-        </div>
-    </div>
+<?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
+<div class="mk">
+    <header class="mk-head">
+        <h1>Traveller’s Market</h1>
+    </header>
+    <section class="sender-card mk-soon" aria-labelledby="mk-soon-title">
+        <span class="mk-art" aria-hidden="true"><i class="ti ti-basket"></i></span>
+        <h2 id="mk-soon-title">Coming soon</h2>
+        <a class="sender-button" href="<?= base_url('user_bookings') ?>">Send a parcel</a>
+    </section>
 </div>

@@ -225,6 +225,7 @@ function submitFormAjax(form) {
 				if (res.status) {
 					clearWizardStepErrors(form);
 					if (isBookingCheckout && res.redirect) {
+						form.dataset.bookingRedirecting = "1";
 						window.location.assign(res.redirect);
 						return;
 					}
@@ -260,7 +261,8 @@ function submitFormAjax(form) {
 						hideFormLoader();
 					}, 700);
 				} else {
-					if (isBookingCheckout && res.quote_changed && typeof window.applyBookingCheckoutQuote === "function") {
+					if (isBookingCheckout) $(form).trigger('booking:payment-error', [res.msg]);
+				if (isBookingCheckout && res.quote_changed && typeof window.applyBookingCheckoutQuote === "function") {
 						window.applyBookingCheckoutQuote(form, res);
 					}
 					if (res && res.error_steps) {
@@ -281,6 +283,7 @@ function submitFormAjax(form) {
 					hideFormLoader();
 				}, 700);
 				let ajaxError = getAjaxErrorMessage(xhr);
+				if (isBookingCheckout) $(form).trigger('booking:payment-error', [ajaxError.message]);
 				let responseJson = xhr && xhr.responseJSON ? xhr.responseJSON : null;
 				if (responseJson && responseJson.error_steps) {
 					applyWizardStepErrors(form, responseJson.error_steps);
@@ -410,11 +413,13 @@ function submitInlineAjax(form, opts) {
 	}
 
 	function showLoading() {
+		$form.attr("aria-busy", "true");
 		spinnerEl.removeClass("d-none");
 		submitEl.addClass("disabled").attr("disabled", true);
 	}
 
 	function hideLoading() {
+		$form.attr("aria-busy", "false");
 		spinnerEl.addClass("d-none");
 		submitEl.removeClass("disabled").attr("disabled", false);
 	}
@@ -556,6 +561,7 @@ function bookingAgentAndReceiverMatch(form) {
 $(".form-wizard-ajax").each(function () {
 	let advanced_form = $(this).show();
 	let isKycWizard = advanced_form.hasClass("kyc-wizard-form");
+	let isBookingFlow = advanced_form.is("#booking_form");
 	let kycTransitionTimer = null;
 	let reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -595,7 +601,7 @@ $(".form-wizard-ajax").each(function () {
 		.steps({
 			headerTag: "h3",
 			bodyTag: "fieldset",
-			transitionEffect: isKycWizard ? "none" : "slideLeft",
+			transitionEffect: isKycWizard || isBookingFlow ? "none" : "slideLeft",
 			onStepChanging: function (event, currentIndex, newIndex) {
 				if (isKycWizard && advanced_form.hasClass("kyc-step-transitioning")) {
 					return false;
@@ -615,7 +621,7 @@ $(".form-wizard-ajax").each(function () {
 						// Check if any items have been added by checking the hidden input.
 						if ($("#items_input").val().trim() === "") {
 							// If no items are added, show an error and stop the user from proceeding.
-							toastr.error("You must click the 'Add' button to add at least one item.", "No Items Added", {
+							toastr.error("Add at least one item before continuing.", "No Items Added", {
 								progressBar: true,
 								timeOut: 4000,
 							});
@@ -662,7 +668,9 @@ $(".form-wizard-ajax").each(function () {
 			},
 			onStepChanged: function (event, currentIndex, priorIndex) {
 				if (advanced_form.hasClass("booking-wizard-form")) {
-					advanced_form.find("[name='_booking_step']").val(currentIndex);
+					// Stored checkouts use step 4 for payment. The revised view combines protection and pay.
+					advanced_form.find("[name='_booking_step']").val(isBookingFlow && currentIndex === 3 ? 4 : currentIndex);
+					advanced_form.trigger("booking:step");
 				}
 				autoLoadPageHelpers();
 				revealKycStep();
@@ -706,6 +714,10 @@ $(".form-wizard-ajax").each(function () {
 		})
 		.validate({
 			errorPlacement: function errorPlacement(error, element) {
+				if (isBookingFlow) {
+					element.closest(".book-field").append(error);
+					return;
+				}
 				if (
 					advanced_form.hasClass("booking-wizard-form") ||
 					advanced_form.hasClass("kyc-wizard-form")
@@ -752,7 +764,13 @@ toggleButtons.forEach(button => {
         const input = document.getElementById(targetId);
         const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
         input.setAttribute('type', type);
-        this.querySelector('i').classList.toggle('fa-eye');
-        this.querySelector('i').classList.toggle('fa-eye-slash');
+        const icon = this.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('fa-eye');
+            icon.classList.toggle('fa-eye-slash');
+        }
+        if (this.hasAttribute('aria-pressed')) {
+            this.setAttribute('aria-pressed', String(type === 'text'));
+        }
     });
 });

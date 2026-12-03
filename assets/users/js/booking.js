@@ -40,21 +40,32 @@ function createBookingParcelNode(item, currencySymbol) {
         price: price, unitPrice: unitPrice, unit: unit}).forEach(function (entry) {
         parcel.setAttribute(entry[0], String(entry[1] == null ? '' : entry[1]));
     });
-    const values = {category: item.category, name: item.item_name,
-        size: size + unit, price: currencySymbol + price.toFixed(2)};
-    Object.keys(values).forEach(function (name) {
-        const span = document.createElement('span');
-        span.className = name;
-        span.textContent = String(values[name] == null ? '' : values[name]);
-        parcel.appendChild(span);
-    });
+    const details = document.createElement('div');
+    details.className = 'book-item-copy';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = item.item_name || '';
+    const meta = document.createElement('div');
+    meta.className = 'book-item-meta';
+    const sizeLabel = document.createElement('span');
+    sizeLabel.className = 'size';
+    sizeLabel.textContent = size + ' ' + unit.toUpperCase();
+    meta.textContent = (item.category || '') + ' · ';
+    meta.appendChild(sizeLabel);
+    details.appendChild(name);
+    details.appendChild(meta);
+    parcel.appendChild(details);
+    const priceLabel = document.createElement('span');
+    priceLabel.className = 'price';
+    priceLabel.textContent = currencySymbol + price.toFixed(2);
+    parcel.appendChild(priceLabel);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'delete btn btn-link p-0';
     remove.title = 'Delete item';
     remove.setAttribute('aria-label', 'Remove ' + String(item.item_name || 'parcel'));
     const icon = document.createElement('i');
-    icon.className = 'ti ti-trash fs-4 text-danger';
+    icon.className = 'ti ti-trash';
     icon.setAttribute('aria-hidden', 'true');
     remove.appendChild(icon);
     parcel.appendChild(remove);
@@ -68,113 +79,6 @@ jQuery(document).ready(function ($) {
     let totalPrice = 0;
     let totalKg = 0;
     let totalSpecialCharge = 0; // Initialize a variable to store the total special charge
-
-    function getBookingStepTitle(stepLink) {
-        let titleClone = stepLink.clone();
-        titleClone.find('.number, i, .current-info, .audible').remove();
-        return titleClone
-            .text()
-            .replace(/current step:\s*/i, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-    }
-
-    function updateBookingStepTitle(form) {
-        let currentStep = form.children('.steps').find('li.current a').first();
-        let titleTarget = form.children('.booking-current-step-title');
-
-        if (!currentStep.length || !titleTarget.length) {
-            return;
-        }
-
-        titleTarget.text(getBookingStepTitle(currentStep));
-    }
-
-    function syncBookingStepperState(form) {
-        let currentItem = form.children('.steps').find('li.current').first();
-        let currentIndex = currentItem.index();
-
-        if (currentIndex < 0) {
-            return;
-        }
-
-        form.children('.steps')
-            .find('li')
-            .each(function (index) {
-                $(this)
-                    .toggleClass('booking-step-past', index < currentIndex)
-                    .toggleClass('booking-step-future', index > currentIndex);
-            });
-    }
-
-    function markBookingStepTransition(form) {
-        clearTimeout(form.data('booking-step-transition-timeout'));
-        form.addClass('booking-step-transitioning');
-        form.data(
-            'booking-step-transition-timeout',
-            setTimeout(function () {
-                form.removeClass('booking-step-transitioning');
-            }, 420)
-        );
-    }
-
-    function initBookingStepper(attempt) {
-        let form = $('#booking_form.booking-wizard-form');
-        let steps = form.children('.steps');
-        let currentAttempt = attempt || 0;
-
-        if (!form.length) {
-            return;
-        }
-
-        if (!steps.length) {
-            if (currentAttempt < 10) {
-                setTimeout(function () {
-                    initBookingStepper(currentAttempt + 1);
-                }, 50);
-            }
-            return;
-        }
-
-        syncBookingStepperState(form);
-
-        if (!form.children('.booking-current-step-title').length) {
-            steps.after(
-                '<div class="booking-current-step-title" aria-live="polite"></div>'
-            );
-        }
-
-        updateBookingStepTitle(form);
-
-        form.off('click.bookingStepper').on(
-            'click.bookingStepper',
-            '.steps a, .actions a',
-            function () {
-                setTimeout(function () {
-                    markBookingStepTransition(form);
-                    syncBookingStepperState(form);
-                    updateBookingStepTitle(form);
-                }, 80);
-            }
-        );
-
-        if (window.MutationObserver && !form.data('booking-stepper-observer')) {
-            let observer = new MutationObserver(function () {
-                markBookingStepTransition(form);
-                syncBookingStepperState(form);
-                updateBookingStepTitle(form);
-            });
-
-            steps.find('li').each(function () {
-                observer.observe(this, {
-                    attributes: true,
-                    attributeFilter: ['class'],
-                });
-            });
-
-            form.data('booking-stepper-observer', observer);
-        }
-    }
 
     function syncKycStepperState(form) {
         let currentItem = form.children('.steps').find('li.current').first();
@@ -261,7 +165,7 @@ jQuery(document).ready(function ($) {
     }
 
     function showMobileItemAddedFeedback(itemName) {
-        if (!window.matchMedia('(max-width: 991px)').matches) {
+        if (!window.matchMedia('(max-width: 900px)').matches) {
             return;
         }
 
@@ -275,9 +179,9 @@ jQuery(document).ready(function ($) {
             $('body').append(feedback);
         }
 
-        feedback.html(
-            `<i class="ti ti-check"></i> ${itemName ? itemName : 'Item'} added. Tap View Summary to review.`
-        );
+        feedback.empty()
+            .append($('<i class="ti ti-check" aria-hidden="true"></i>'))
+            .append(document.createTextNode((itemName || 'Item') + ' added.'));
         feedback.removeClass('is-visible');
         summaryButton.removeClass('booking-summary-pulse');
 
@@ -386,18 +290,9 @@ jQuery(document).ready(function ($) {
 
     // --- NEW: Function to update weight unit in the dropdown ---
     function updateWeightUnit(unit) {
-        // Update the label text
-        $('#weight-label').text(`Weight (${unit}) *`);
-
-        // Update the options text in the dropdown
-        $('#select2 option').each(function (index) {
-            if (index > 0) {
-                let value = $(this).val();
-                // Remove old unit and append new unit
-                let text = $(this).text();
-                text = text.replace(/KG|Piece/g, '');
-                $(this).text(`${value}${unit}`);
-            }
+        $('#weight-label').text(unit === 'PC' ? 'Quantity' : 'Weight');
+        $('#select2 option').slice(1).each(function () {
+            $(this).text(this.value + ' ' + unit.toUpperCase());
         });
 
         // Store the current unit in the select element
@@ -485,7 +380,6 @@ jQuery(document).ready(function ($) {
     }
 
     // NOTE: Calling updateBooking() once immediately to fix initial currency display
-    initBookingStepper();
     initKycStepper();
     syncPaymentMethod();
     updateitems();
@@ -501,13 +395,11 @@ jQuery(document).ready(function ($) {
     });
 
     if (restoredBooking && $.fn.steps) {
-        for (let index = 0; index < restoredBooking.step; index++) {
+        for (let index = 0; index < Math.min(restoredBooking.step, $(bookingForm).children('.content').children('.body').length - 1); index++) {
             const prior = $(bookingForm).steps('getCurrentIndex');
             $(bookingForm).steps('next');
             if ($(bookingForm).steps('getCurrentIndex') === prior) break;
         }
-        syncBookingStepperState($(bookingForm));
-        updateBookingStepTitle($(bookingForm));
     }
     $(bookingForm).on('input.bookingQuote change.bookingQuote', 'input:not([type="hidden"]), select, textarea', function () {
         $(bookingForm).find('[name="booking_quote_token"]').val('');
@@ -545,286 +437,82 @@ jQuery(document).ready(function ($) {
         updateBooking();
         updateParcelGuaranteeNotice();
         if ($.fn.steps) {
-            for (let index = $(form).steps('getCurrentIndex'); index < 4; index++) {
+            for (let index = $(form).steps('getCurrentIndex'); index < $(form).children('.content').children('.body').length - 1; index++) {
                 const prior = $(form).steps('getCurrentIndex');
                 $(form).steps('next');
                 if ($(form).steps('getCurrentIndex') === prior) break;
             }
         }
         // Confirmation remains an explicit second click on the existing Finish control.
-        $(form).find('.actions a[href="#finish"]').trigger('focus');
+        $(form).closest('[data-book-layout]').find('[data-book-advance]:visible').first().trigger('focus');
         return true;
     };
 
-    function scheduleBookingRecoveryExpiry(button, timestamp) {
-        window.clearTimeout(button.data('booking-recovery-timeout'));
-        const deadline = Number(timestamp) * 1000;
-        if (!Number.isFinite(deadline) || deadline <= 0) return;
-        button.attr('data-resume-until', timestamp);
-        const expire = function () {
-            button.addClass('d-none').prop('disabled', true);
-            const container = button.closest('[data-booking-recovery]');
-            container.find('[data-booking-recovery-status]').text('');
-            if (button.attr('data-booking-mode') === 'check' || button.attr('data-expiry-checking') === 'true') {
-                container.closest('td').find('.badge').first()
-                    .removeClass('bg-danger-subtle text-danger text_danger')
-                    .addClass('bg-warning-subtle text-warning').text('Checking payment');
+    $('#item-options').on('input change', 'input, select', function () {
+        $('#book-item-error').empty();
+        $(this).removeClass('error').removeAttr('aria-invalid');
+    });
+
+    $('button#add-me').on('click', async function () {
+        const button = this;
+        const item = document.getElementById('item-name');
+        const category = document.getElementById('select1');
+        const weight = document.getElementById('select2');
+        const error = $('#book-item-error');
+        if (button.disabled) return;
+
+        function showItemError(field, message) {
+            error.text(message);
+            $(field).addClass('error').attr('aria-invalid', 'true').trigger('focus');
+        }
+
+        const itemName = item.value.trim();
+        const size = Number(weight.value);
+        if (!itemName) return showItemError(item, 'Enter the item name.');
+        if (!category.value) return showItemError(category, 'Select a category.');
+        if (size <= 0) return showItemError(weight, 'Select the weight or quantity.');
+
+        const row = { category: category.value, item_name: itemName, size,
+            unit_price: category.selectedOptions[0].getAttribute('data-price'),
+            unit: weight.getAttribute('data-unit') };
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        $(button).text('Checking space…');
+        [item, category, weight].forEach((field) => { field.disabled = true; });
+        $('#book-item-error').empty();
+        let problem = '';
+        try {
+            const response = await fetch(base_url + 'user_bookings/get_traveling_available_space/' + bookingForm.getAttribute('key'));
+            if (!response.ok) throw new Error('Availability check failed');
+            const capacity = Number(await response.text());
+            if (!Number.isFinite(capacity)) throw new Error('Invalid capacity');
+            const remaining = Math.max(0, capacity - calculateBooking().selectedSpace);
+            $('#availableSpace').attr('space', capacity);
+            if (size > remaining) {
+                problem = remaining ? 'Only ' + remaining + ' KG left on this trip.' : 'This trip has no space left.';
             } else {
-                container.closest('td').find('.badge').first()
-                    .removeClass('bg-warning-subtle text-warning text-danger')
-                    .addClass('bg-danger-subtle text_danger').text('Canceled');
-            }
-        };
-        if (deadline <= Date.now()) expire();
-        else button.data('booking-recovery-timeout', window.setTimeout(expire, Math.min(900001, deadline - Date.now() + 1)));
-    }
-    function initializeBookingRecoveryButtons(buttons) {
-        buttons.each(function () {
-            const button = $(this);
-            if (button.data('booking-recovery-initialized')) return;
-            button.data('booking-recovery-initialized', true).prop('disabled', false);
-            scheduleBookingRecoveryExpiry(button, button.attr('data-resume-until'));
-        });
-    }
-    initializeBookingRecoveryButtons($('[data-booking-resume]'));
-    if ($.fn.dataTable && $.fn.dataTable.isDataTable('#default_order')) {
-        // DataTables detaches other pages. Their controls and deadlines must start now too.
-        initializeBookingRecoveryButtons($('#default_order').DataTable().rows().nodes().to$().find('[data-booking-resume]'));
-    }
-    $('#default_order').on('draw.dt.bookingRecovery', function () {
-        initializeBookingRecoveryButtons($(this).find('[data-booking-resume]'));
-    });
-    $(document).on('click.bookingResume', '[data-booking-resume]', function () {
-        const button = $(this);
-        if (button.prop('disabled')) return;
-        const container = button.closest('[data-booking-recovery]');
-        const body = new FormData();
-        body.append('booking_hash', button.attr('data-booking-hash'));
-        body.append('mode', button.attr('data-booking-mode') === 'check' ? 'check' : 'resume');
-        body.append('booking_checkout_token', container.attr('data-checkout-token'));
-        appendGlobalCsrfToFormData(body);
-        button.prop('disabled', true).attr('aria-busy', 'true');
-        button.find('[data-booking-resume-spinner]').removeClass('d-none');
-        $.ajax({
-            url: base_url + 'user_bookings/resume_ajax',
-            type: 'POST', data: body, dataType: 'json', processData: false, contentType: false,
-            success: function (response) {
-                updateGlobalCsrfHash(response.csrf_hash);
-                if (response.status && response.redirect) {
-                    window.location.assign(response.redirect);
-                    return;
-                }
-                const message = response.msg || 'We could not resume this booking. Please try again.';
-                container.find('[data-booking-recovery-status]').text(message);
-                toastr.error(message, response.title || 'Booking unavailable', {progressBar: true, timeOut: 6000});
-                const badge = container.closest('td').find('.badge').first();
-                if (response.review_required === true || response.review === true) {
-                    window.clearTimeout(button.data('booking-recovery-timeout'));
-                    button.addClass('d-none');
-                    badge.removeClass('bg-danger-subtle text-danger text_danger').addClass('bg-warning-subtle text-warning').text('Payment needs review');
-                    return;
-                }
-                if (response.checking_payment === true) {
-                    button.removeClass('d-none').attr('data-booking-mode', 'check');
-                    button.find('[data-booking-resume-label]').text('Check payment');
-                    badge.removeClass('bg-danger-subtle text-danger text_danger').addClass('bg-warning-subtle text-warning').text('Checking payment');
-                    scheduleBookingRecoveryExpiry(button, response.resume_until || button.attr('data-resume-until'));
-                    return;
-                }
-                if (response.recovery_expired === true) {
-                    button.attr('data-booking-mode', 'resume');
-                    scheduleBookingRecoveryExpiry(button, response.resume_until || 1);
-                    return;
-                }
-                if (response.resume_available === true) {
-                    button.removeClass('d-none').attr('data-booking-mode', 'resume');
-                    button.find('[data-booking-resume-label]').text('Resume booking');
-                    badge.removeClass('bg-danger-subtle text-danger text_danger').addClass('bg-warning-subtle text-warning').text('Not completed');
-                    scheduleBookingRecoveryExpiry(button, response.resume_until);
-                    return;
-                }
-                if (response.resume_available === false && response.checking_payment !== true) button.addClass('d-none');
-            },
-            error: function (xhr) {
-                const error = getAjaxErrorMessage(xhr, 'We could not check this booking. Please try again.');
-                container.find('[data-booking-recovery-status]').text(error.message);
-                toastr.error(error.message, error.title, {progressBar: true, timeOut: 6000});
-            },
-            complete: function () {
-                button.prop('disabled', false).attr('aria-busy', 'false');
-                button.find('[data-booking-resume-spinner]').addClass('d-none');
-            },
-        });
-    });
-
-    // Add an event listener to the "add-item" button
-    $('button#add-me').click(function () {
-        // Check the available space
-        fetch(
-            `${base_url}user_bookings/get_traveling_available_space/${$(
-                'form#booking_form[key]'
-            ).attr('key')}`
-        )
-            .then((response) => {
-                return response.text();
-            })
-            .then((aSpace) => {
-                let calculations = calculateBooking();
-                let size = document.getElementById('select2').value;
-                let currentBagSpace =
-                    parseFloat(aSpace) - calculations.selectedSpace;
-
-                $('#availableSpace').text(`${currentBagSpace}KG`);
-
-                if (size > currentBagSpace) {
-                    // Display error message
-                    toastr.error(
-                        `${size}KG exceeds available bag space(${currentBagSpace}KG)`,
-                        `Not Enough Bag Space`,
-                        {
-                            progressBar: true,
-                            timeOut: 5000,
-                        }
-                    );
-                    return false;
-                }
-
-                return parseFloat(currentBagSpace);
-            })
-            .then((aSpace) => {
-                if (aSpace === false) {
-                    return false;
-                }
-                // Error message function
-                function showError(error, element) {
-                    element.addClass('error');
-                    if (element.is('select:hidden')) {
-                        element.next('.nice-select').addClass('error');
-                    }
-                }
-
-                // Get the selected category, item name, and size
-                const category = document.getElementById('select1').value;
-                const price = $(`option[value = "${category}"]`).attr(
-                    'data-price'
-                );
-                const itemName = document.getElementById('item-name').value;
-                const size = document.getElementById('select2').value;
-
-                // --- NEW: Determine unit for the new item ---
-                const unit = $('#select2').attr('data-unit'); // Get the current unit (KG or Piece)
-
-                $('.error_msg_item').html('');
-
-                if (
-                    parseFloat(size) > calculateBooking().currentAvailableSpace
-                ) {
-                    $('.error_msg_item').html(`
-                    <div class="col-lg-12 text-danger">
-                        Selected space (${parseFloat(
-                            size
-                        )}kg) cannot exceed available space (${
-                            calculateBooking().currentAvailableSpace
-                        }kg)
-                    </div>`);
-                    return;
-                }
-
-                // Error messages for add button
-                if (
-                    category.trim() == '' ||
-                    !parseFloat(size) ||
-                    itemName.trim() == ''
-                ) {
-                    if (category.trim() == '') {
-                        showError(
-                            '<span for="select1" class="text_danger">Select a category</span>',
-                            $('#select1')
-                        );
-                    } else {
-                        $("span[for='select1']").remove();
-                        $('#select1')
-                            .removeClass('error')
-                            .next('.nice-select')
-                            .removeClass('error');
-                    }
-
-                    if (itemName.trim() == '') {
-                        showError(
-                            '<span for="item-name" class="text_danger">Provide item name</span>',
-                            $('#item-name')
-                        );
-                    } else {
-                        $("span[for='#item-name']").remove();
-                        $('#item-name').removeClass('error');
-                    }
-
-                    if (!parseInt(size)) {
-                        showError(
-                            '<span for="select2" class="text_danger">Select item size</span>',
-                            $('#select2')
-                        );
-                    } else {
-                        $("span[for='select2']").remove();
-                        $('#select2')
-                            .removeClass('error')
-                            .next('.nice-select')
-                            .removeClass('error');
-                    }
-                    return;
-                } else {
-                    $('#item-options').find('span.text_danger').remove();
-                    $('#select1, #item-name, #select2').removeClass('error');
-                    $('#select1, #select2')
-                        .next('.nice-select')
-                        .removeClass('error');
-                }
-
-                // Calculate the kg based on the selected size
-                let kg = parseFloat(size);
-
-                // Define special charges for the two categories
-                let specialCharge = isSpecialCategory(category) ? 10 : 0;
-
-                // Create a new item element with the selected category, item name, size, price, special charge, and delete icon
-                let currencySymbol = $('#holdThisInfo').attr('symbol');
-                const newItem = createBookingParcelNode({category: category,
-                    item_name: itemName, size: kg, unit_price: price, unit: unit}, currencySymbol);
-
-                // Add the new item element to the list
-                document.getElementById('item-list').appendChild(newItem);
-                showMobileItemAddedFeedback(itemName);
-
-                // Clear the select and text fields
-                document.getElementById('select1').selectedIndex = 0;
-                document.getElementById('item-name').value = '';
-                document.getElementById('select2').selectedIndex = 0;
-
-                // Reset the unit display for the next item input in the form
+                $('#item-list').append(createBookingParcelNode(row, $('#holdThisInfo').attr('symbol') || ''));
+                item.value = '';
+                category.selectedIndex = 0;
+                weight.selectedIndex = 0;
                 updateWeightUnit('KG');
-
-                $("span[for='select1']").remove();
-                $("span[for='item-name']").remove();
-                $("span[for='select2']").remove();
-                $('#item-options').find('span.error').remove();
-
-                $('#availableSpace').text(`${parseFloat(aSpace) - size}KG`);
+                updateCategoryAdvisory();
+                updateWeightRoundingNotice(false);
+                $('#booking_form [name="booking_quote_token"]').val('');
                 updateitems();
-                updateBooking();
-                document.getElementById('special-charge-value').textContent =
-                    getSpecialCharge().toFixed(2); // Update special charge value
-            })
-            .catch(() => {
-                toastr.error(
-                    'We could not confirm the available bag space. Please try again.',
-                    'Booking Error',
-                    {
-                        progressBar: true,
-                        timeOut: 5000,
-                    }
-                );
-            });
-        return;
+                showMobileItemAddedFeedback(itemName);
+            }
+        } catch (requestError) {
+            error.text('We could not confirm the available bag space. Please try again.');
+        } finally {
+            [item, category, weight].forEach((field) => { field.disabled = false; });
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+            $(button).text('Add item');
+        }
+        updateBooking();
+        if (problem) showItemError(weight, problem);
+        else if (!error.text() && item.getClientRects().length) item.focus();
     });
 
     function updateParcelGuaranteeNotice() {
@@ -1502,32 +1190,14 @@ function calculateBooking() {
 
 // Update prices in summary
 function updateBooking() {
-    $('.available_space').html(`${calculateBooking().currentAvailableSpace}KG`);
-    $('#total-kg').html(`${calculateBooking().selectedSpace}`);
-    $('#total-kgs').html(`${calculateBooking().selectedSpace}`);
+    const totals = calculateBooking();
 
-    // --- NEW: Update the summary unit based on the last added item's category/unit state ---
-    let unit = $('#select2').attr('data-unit');
-    $('#total-unit').text(unit);
-
-    // Update unit for items already in the list
+    $('.available_space').text(totals.currentAvailableSpace + ' KG');
     $('#item-list .select_item').each(function () {
-        let itemCategory = $(this).attr('category');
-        let itemUnit = $(this).attr('unit'); // Use the unit attribute stored when item was added
-        $(this)
-            .find('.size')
-            .text($(this).attr('size') + itemUnit);
+        $(this).find('.size').text($(this).attr('size') + ' ' + $(this).attr('unit').toUpperCase());
     });
-    // --- END NEW: Update unit logic ---
 
-    // --- UPDATED CURRENCY DISPLAY LOGIC ---
-    let currency = calculateBooking().currency;
-    let totalAmount = calculateBooking().totalAmount;
-    let subTotal = calculateBooking().subTotal;
-    let insurance = calculateBooking().insurance;
-    let vat = calculateBooking().vat;
-    let specialCharge = getSpecialCharge();
-
+    const {currency, totalAmount, subTotal, insurance, vat, specialCharge, serviceCharge} = totals;
     let displaySymbol = $('#holdThisInfo').attr('symbol');
 
     $('#total-price').html(
@@ -1546,9 +1216,8 @@ function updateBooking() {
     $('.vat_row').toggle(vat > 0);
 
     // Explicitly update Service Charge with symbol (Fixes missing symbol on load/update)
-    let serviceChargeValue = parseFloat($('.service_charge').attr('charge'));
     $('.service_charge span span').html(
-        `${displaySymbol}${serviceChargeValue.toFixed(2)}`
+        `${displaySymbol}${serviceCharge.toFixed(2)}`
     );
 
     // Determine the correct total amount to show in the large summary area
@@ -1576,6 +1245,8 @@ function updateBooking() {
         }
     }
     $('#totalAmountDisplay').text(largeTotalDisplay);
+
+    $('#booking_form').trigger('booking:totals', [totals]);
 
     // --- END UPDATED CURRENCY DISPLAY LOGIC ---
 }

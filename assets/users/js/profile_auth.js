@@ -1,66 +1,93 @@
+// Profile: dialogs, phone verification, sign-in code methods and password guidance.
 (function ($) {
     'use strict';
+    var root = document.querySelector('[data-profile]');
+    if (!root) return;
 
-    var $requestButton = $('#requestPhoneVerification');
-    var $verifyForm = $('#verifyPhoneNumberForm');
-    if (!$verifyForm.length) {
-        return;
-    }
-
-    var $phoneField = $('#profilePhoneSignIn');
-    var $phoneInput = $('#profilePhoneNumber');
-    var $methodModal = $('#profileSignInCodesModal');
-    var $methodSwitches = $methodModal.find('.profile-code-method-switch');
-    var savedMethods = JSON.parse($methodModal.attr('data-methods') || '["email"]');
-    var phoneVerified = $methodModal.attr('data-verified') === '1';
+    var phoneVerified = root.getAttribute('data-phone-verified') === '1';
+    var savedMethods = JSON.parse(root.getAttribute('data-methods') || '["email"]');
+    var $switches = $(root).find('.pf-switch');
     var savingMethod = false;
-    var verifyingCode = false;
-    var requestingCode = false;
-    var verificationModalOpen = false;
+    var opener = null;
 
-    function updatePhoneAction() {
-        var hasNumber = /[0-9]/.test($phoneInput.val() || '');
-        $phoneField.toggleClass('has-number', hasNumber);
-        $requestButton.prop('disabled', !hasNumber || requestingCode || verifyingCode);
+    // Dialogs
+    function openDialog(dialog) {
+        opener = document.activeElement;
+        dialog.showModal();
+        var first = dialog.querySelector('input:not([type=hidden]):not([disabled]), select, button:not([data-profile-close])');
+        if (first) first.focus();
     }
-    $phoneInput.on('input change', updatePhoneAction);
-    updatePhoneAction();
+    function closeDialog(dialog) {
+        if (!dialog.open) return;
+        dialog.setAttribute('data-closing', '');
+        window.setTimeout(function () {
+            dialog.removeAttribute('data-closing');
+            dialog.close();
+        }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180);
+    }
+    $(root).on('click', '[data-profile-open]', function () {
+        openDialog(document.getElementById(this.getAttribute('data-profile-open')));
+    });
+    root.querySelectorAll('.pf-dialog').forEach(function (dialog) {
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog || event.target.closest('[data-profile-close]')) closeDialog(dialog);
+        });
+        dialog.addEventListener('cancel', function (event) { event.preventDefault(); closeDialog(dialog); });
+        dialog.addEventListener('close', function () {
+            dialog.dispatchEvent(new CustomEvent('profile-dialog-closed'));
+            if (opener && document.contains(opener)) opener.focus();
+        });
+    });
 
+    // Password: show/hide icon and live guidance
+    $(root).on('click', '.toggle-password', function () {
+        var icon = this.querySelector('i');
+        if (icon) icon.className = this.getAttribute('aria-pressed') === 'true' ? 'ti ti-eye-off' : 'ti ti-eye';
+    });
+    var $newPassword = $('#profileNewPassword');
+    $newPassword.on('input', function () {
+        var value = this.value;
+        var rules = {length: value.length >= 6, upper: /[A-Z]/.test(value), number: /[0-9]/.test(value)};
+        $(root).find('[data-password-rules] li').each(function () {
+            this.classList.toggle('is-met', !!rules[this.getAttribute('data-rule')]);
+        });
+    });
+    var passwordDialog = document.getElementById('pf-password');
+    passwordDialog.addEventListener('profile-dialog-closed', function () {
+        $(passwordDialog).find('input[type=password], input[type=text]').val('').attr('type', 'password');
+        $(passwordDialog).find('.toggle-password').attr('aria-pressed', 'false').find('i').attr('class', 'ti ti-eye');
+        $newPassword.trigger('input');
+    });
+
+    // Sign-in code methods: one or two, phone methods need a verified phone.
     function renderMethods(methods) {
-        $methodSwitches.each(function () {
-            var selected = methods.indexOf($(this).attr('data-method')) !== -1;
+        $switches.each(function () {
+            var method = this.getAttribute('data-method');
+            var selected = methods.indexOf(method) !== -1;
             this.checked = selected;
-            this.disabled = savingMethod || (!selected && methods.length === 2) || (methods.length === 1 && selected)
-                || ($(this).attr('data-method') !== 'email' && !phoneVerified);
-            $(this).closest('.profile-code-method').toggleClass('is-selected', selected)
-                .toggleClass('is-unavailable', $(this).attr('data-method') !== 'email' && !phoneVerified);
+            this.disabled = savingMethod || (method !== 'email' && !phoneVerified)
+                || (!selected && methods.length === 2) || (selected && methods.length === 1);
         });
     }
     renderMethods(savedMethods);
-    if (window.location.hash === '#pills-security' && window.bootstrap) {
-        window.bootstrap.Tab.getOrCreateInstance(document.getElementById('pills-security-tab')).show();
-    }
-    $methodSwitches.on('change', function () {
-        var selectedMethod = $(this).attr('data-method');
-        if (savingMethod || (selectedMethod !== 'email' && !phoneVerified)) { renderMethods(savedMethods); return; }
-        var nextMethods = savedMethods.filter(function (method) { return method !== selectedMethod; });
-        if (this.checked) nextMethods.push(selectedMethod);
-        if (nextMethods.length < 1 || nextMethods.length > 2) { renderMethods(savedMethods); return; }
+    $switches.on('change', function () {
+        var method = this.getAttribute('data-method');
+        if (savingMethod) { renderMethods(savedMethods); return; }
+        var next = savedMethods.filter(function (item) { return item !== method; });
+        if (this.checked) next.push(method);
+        if (next.length < 1 || next.length > 2) { renderMethods(savedMethods); return; }
         savingMethod = true;
-        renderMethods(nextMethods);
-        var $status = $('#profileCodeMethodStatus');
-        $status.text('Saving…');
-        var formData = new FormData();
-        nextMethods.forEach(function (method) { formData.append('methods[]', method); });
-        appendGlobalCsrfToFormData(formData);
+        renderMethods(next);
+        var body = new FormData();
+        next.forEach(function (item) { body.append('methods[]', item); });
+        appendGlobalCsrfToFormData(body);
         $.ajax({
             url: base_url + 'profile/set_signin_code_methods_ajax',
-            type: 'POST', data: formData, dataType: 'json', processData: false, contentType: false,
+            type: 'POST', data: body, dataType: 'json', processData: false, contentType: false,
             success: function (res) {
                 updateGlobalCsrfHash(res.csrf_hash);
                 if (!res.status) { toastr.error(res.msg || 'Could not save your sign-in method.'); return; }
                 savedMethods = res.methods;
-                $methodModal.attr('data-methods', JSON.stringify(savedMethods));
                 toastr.success('Sign-in method updated.');
             },
             error: function (xhr) {
@@ -69,184 +96,164 @@
             complete: function () {
                 savingMethod = false;
                 renderMethods(savedMethods);
-                $status.empty();
             },
         });
     });
-    $methodModal.on('hidden.bs.modal', function () { renderMethods(savedMethods); });
-    $('#profileVerifyPhoneLink').on('click', function () {
-        var el = $methodModal[0];
-        el.addEventListener('hidden.bs.modal', function focusPhone() {
-            el.removeEventListener('hidden.bs.modal', focusPhone);
-            window.bootstrap.Tab.getOrCreateInstance(document.getElementById('pills-account-tab')).show();
-            $phoneInput.trigger('focus');
-        });
-        window.bootstrap.Modal.getOrCreateInstance(el).hide();
-    });
 
-    var modalElement = document.getElementById('phoneVerificationModal');
-    var modal = modalElement && window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(modalElement) : null;
-
-    function releasePhoneInput() {
-        if (!phoneVerified && !requestingCode && !verifyingCode && !verificationModalOpen) {
-            $phoneInput.prop('readOnly', false);
-            $('#profileCountryCode').prop('disabled', false);
-            $('#phoneVerificationChallengeToken').val('');
-            resetCode();
-        }
+    // Phone verification: number → code
+    var phoneDialog = document.getElementById('pf-phone');
+    if (!phoneDialog) return;
+    // Arriving from "Add phone" opens the phone dialog straight away.
+    if (new URLSearchParams(window.location.search).get('add') === 'phone') {
+        window.setTimeout(function () { openDialog(phoneDialog); }, 250);
     }
-    if (modalElement) {
-        modalElement.addEventListener('hidden.bs.modal', function () {
-            verificationModalOpen = false;
-            releasePhoneInput();
+    var $number = $('#profilePhoneNumber');
+    var $country = $('#profileCountryCode');
+    var $request = $('#requestPhoneVerification');
+    var $form = $('#verifyPhoneNumberForm');
+    var $status = $('#phoneVerificationStatus');
+    var $resend = $form.find('[data-phone-resend]');
+    var requesting = false, verifying = false, resendTimer = null;
+
+    function hasNumber() { return /[0-9]{6,}/.test(($number.val() || '').replace(/\D/g, '')); }
+    function updateRequest() { $request.prop('disabled', !hasNumber() || requesting); }
+    $number.on('input change', updateRequest);
+    updateRequest();
+
+    function showStep(step) {
+        $(phoneDialog).find('[data-phone-step]').each(function () {
+            this.hidden = this.getAttribute('data-phone-step') !== step;
         });
     }
-    $('#profilePasswordModal').on('hidden.bs.modal', function () {
-        $(this).find('input[type="password"]').val('');
-    });
-
     function resetCode() {
-        var $group = $verifyForm.find('.otp-input-container');
+        var $group = $form.find('.otp-input-container');
         $group.removeClass('is-invalid').attr('aria-invalid', 'false');
         $group.find('.otp-input').val('');
         $('#phoneVerificationCode').val('');
-        $('#phoneVerificationModalStatus').empty();
+        $status.text('');
+    }
+    function startResendTimer() {
+        var left = 30;
+        window.clearInterval(resendTimer);
+        $resend.prop('disabled', true).text('Resend in 0:30');
+        resendTimer = window.setInterval(function () {
+            left--;
+            if (left <= 0) {
+                window.clearInterval(resendTimer);
+                $resend.prop('disabled', false).text('Resend code');
+                return;
+            }
+            $resend.text('Resend in 0:' + String(left).padStart(2, '0'));
+        }, 1000);
     }
 
-    function showVerificationError(message) {
-        $('#phoneVerificationModalStatus').empty();
-        toastr.error(message, 'Phone Verification');
-    }
-
-    $requestButton.on('click', function () {
-        var $spinner = $('#phoneVerificationRequestSpinner');
-        var formData = new FormData();
-        formData.append('country_code', $('#profileCountryCode').val() || '');
-        formData.append('number', $('#profilePhoneNumber').val() || '');
-        appendGlobalCsrfToFormData(formData);
-
-        requestingCode = true;
-        $phoneInput.prop('readOnly', true);
-        $('#profileCountryCode').prop('disabled', true);
-        $requestButton.prop('disabled', true).addClass('is-loading').attr('aria-busy', 'true');
-        $spinner.removeClass('d-none');
-
+    function requestCode() {
+        if (requesting) return;
+        requesting = true;
+        updateRequest();
+        $request.attr('aria-busy', 'true').find('[data-phone-spinner]').removeClass('d-none');
+        var body = new FormData();
+        body.append('country_code', $country.val() || '');
+        body.append('number', $number.val() || '');
+        appendGlobalCsrfToFormData(body);
         $.ajax({
             url: base_url + 'profile/request_phone_verification_ajax',
-            type: 'POST',
-            data: formData,
-            dataType: 'json',
-            processData: false,
-            contentType: false,
+            type: 'POST', data: body, dataType: 'json', processData: false, contentType: false,
             success: function (res) {
                 updateGlobalCsrfHash(res.csrf_hash);
-                if (!res.status) {
-                    showVerificationError(res.msg || 'We could not send a code.');
-                    return;
-                }
-
+                if (!res.status) { toastr.error(res.msg || 'We could not send a code.', res.title || 'Phone verification'); return; }
                 $('#phoneVerificationChallengeToken').val(res.challenge_token || '');
+                var by = res.delivery_channel === 'sms' ? 'SMS' : (res.delivery_channel === 'whatsapp' ? 'WhatsApp' : '');
+                $(phoneDialog).find('[data-phone-step-copy]').text(res.msg ? res.msg.replace(/\.$/, '') + (by ? ' by ' + by + '.' : '.') : 'Enter the code we sent you.');
                 resetCode();
-                if (modal) {
-                    verificationModalOpen = true;
-                    modal.show();
-                    modalElement.addEventListener('shown.bs.modal', function focusCode() {
-                        $verifyForm.find('.otp-input').first().trigger('focus');
-                        modalElement.removeEventListener('shown.bs.modal', focusCode);
-                    });
-                }
+                showStep('code');
+                startResendTimer();
+                $form.find('.otp-input').first().trigger('focus');
             },
             error: function (xhr) {
-                var error = getAjaxErrorMessage(xhr, 'We could not send a code. Please try again.');
-                showVerificationError(error.message);
+                toastr.error(getAjaxErrorMessage(xhr, 'We could not send a code. Please try again.').message);
             },
             complete: function () {
-                requestingCode = false;
-                updatePhoneAction();
-                releasePhoneInput();
-                $requestButton.removeClass('is-loading').removeAttr('aria-busy');
-                $spinner.addClass('d-none');
+                requesting = false;
+                updateRequest();
+                $request.removeAttr('aria-busy').find('[data-phone-spinner]').addClass('d-none');
             },
         });
+    }
+    $request.on('click', requestCode);
+    $resend.on('click', requestCode);
+    $form.find('[data-phone-change]').on('click', function () {
+        window.clearInterval(resendTimer);
+        resetCode();
+        $(phoneDialog).find('[data-phone-step-copy]').text('We’ll send you a 6-digit code.');
+        showStep('number');
+        $number.trigger('focus');
+    });
+    phoneDialog.addEventListener('profile-dialog-closed', function () {
+        window.clearInterval(resendTimer);
+        resetCode();
+        $('#phoneVerificationChallengeToken').val('');
+        $(phoneDialog).find('[data-phone-step-copy]').text('We’ll send you a 6-digit code.');
+        showStep('number');
     });
 
-    $verifyForm.on('submit', function (event) {
+    $form.on('submit', function (event) {
         event.preventDefault();
-        if (verifyingCode) return;
-        var $group = $verifyForm.find('.otp-input-container');
+        if (verifying) return;
+        var $group = $form.find('.otp-input-container');
         if ($('#phoneVerificationCode').val().length !== 6) {
             $group.addClass('is-invalid').attr('aria-invalid', 'true');
-            showVerificationError('Enter the complete verification code.');
-            $group.find('.otp-input').filter(function () { return !this.value; }).first().trigger('focus');
+            $status.text('Enter the 6-digit code.');
             return;
         }
-        var $status = $('#phoneVerificationModalStatus');
-        var formData = new FormData(this);
-        appendGlobalCsrfToFormData(formData);
-        verifyingCode = true;
+        var body = new FormData(this);
+        appendGlobalCsrfToFormData(body);
+        verifying = true;
         $group.attr('aria-busy', 'true');
-        $status.empty().append(
-            $('<div>', { class: 'text-center text-muted', role: 'status' })
-                .append($('<span>', { class: 'spinner-border spinner-border-sm me-2', 'aria-hidden': 'true' }))
-                .append(document.createTextNode('Verifying code…'))
-        );
-
+        $status.text('Checking code…');
         $.ajax({
             url: this.action,
-            type: 'POST',
-            data: formData,
-            dataType: 'json',
-            processData: false,
-            contentType: false,
+            type: 'POST', data: body, dataType: 'json', processData: false, contentType: false,
             success: function (res) {
                 updateGlobalCsrfHash(res.csrf_hash);
                 if (!res.status) {
                     $group.addClass('is-invalid').attr('aria-invalid', 'true');
-                    showVerificationError(res.msg || 'This code could not be verified.');
+                    $status.text('');
+                    toastr.error(res.msg || 'This code could not be verified.', res.title || 'Phone verification');
                     return;
                 }
-
-                $requestButton.replaceWith(
-                    '<span class="input-group-text text-bg-success profile-phone-verified" id="phoneVerificationState" aria-label="Phone number verified" title="Phone number verified">' +
-                        '<i class="ti ti-circle-check text-white" aria-hidden="true"></i>' +
-                    '</span>'
-                );
-                if (res.local_number) $phoneInput.val(res.local_number);
-                if (res.country_code) $('#profileCountryCode').val(res.country_code).trigger('change');
-                $phoneInput.prop('readOnly', true);
-                $('#profileCountryCode').prop('disabled', true);
                 phoneVerified = true;
-                $methodModal.attr('data-verified', '1');
-                $('#profileCodeMethodsVerifyNotice').addClass('d-none');
+                var row = root.querySelector('[data-profile-phone-row]');
+                var phone = (res.country_code || '') + ' ' + (res.local_number || '');
+                row.querySelector('[data-profile-phone]').textContent = phone.trim() || row.querySelector('[data-profile-phone]').textContent;
+                var action = row.querySelector('[data-profile-open]');
+                var badge = document.createElement('span');
+                badge.className = 'pf-verified';
+                badge.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Verified';
+                action.replaceWith(badge);
+                root.querySelector('[data-profile-codes-note]').textContent = 'Where we send your sign-in codes. Choose up to two.';
                 renderMethods(savedMethods);
-                if ($('[name="address"]').val().trim() && $('[name="state"]').val().trim() && $('[name="post_code"]').val().trim()) {
-                    $('#profileSubmitAction').addClass('d-none');
-                    $('#profileSupportNotice').removeClass('d-none');
-                }
-                resetCode();
-                if (modal) {
-                    modal.hide();
-                }
-                toastr.success(res.msg || 'Your phone number is now verified.', 'Phone Verified');
+                opener = null;
+                closeDialog(phoneDialog);
+                toastr.success(res.msg || 'Your phone number is now verified.', 'Phone verified');
             },
             error: function (xhr) {
-                var error = getAjaxErrorMessage(xhr, 'This code could not be verified.');
-                showVerificationError(error.message);
+                $status.text('');
+                toastr.error(getAjaxErrorMessage(xhr, 'This code could not be verified.').message);
             },
             complete: function () {
-                verifyingCode = false;
-                releasePhoneInput();
-                updatePhoneAction();
+                verifying = false;
                 $group.removeAttr('aria-busy');
             },
         });
     });
-
-    $verifyForm.on('otp-complete', '.otp-input-container', function () {
-        if (!verifyingCode) $verifyForm.trigger('submit');
+    $form.on('otp-complete', '.otp-input-container', function () {
+        if (!verifying) $form.trigger('submit');
     });
-
-    $verifyForm.on('input', '.otp-input', function () {
-        if (!verifyingCode) $('#phoneVerificationModalStatus').empty();
+    $form.on('input', '.otp-input', function () {
+        if (!verifying) {
+            $status.text('');
+            $form.find('.otp-input-container').removeClass('is-invalid').attr('aria-invalid', 'false');
+        }
     });
 })(jQuery);

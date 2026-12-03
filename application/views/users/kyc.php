@@ -1,189 +1,177 @@
 <?php
-$is_nigeria = ($user_details->country == 'Nigeria');
-$id_options = $is_nigeria
-    ? ["Driver's License", 'International Passport', 'NIN Slip']
-    : ['Biometric Card', 'Passport', "Driver's License"];
-$id_input_class = $is_nigeria ? 'visible_image_input' : 'visible_image_input2';
-$id_input_id = $is_nigeria ? 'the_image' : 'the_images';
-$id_holder_id = $is_nigeria ? 'idHolder' : 'idHolder2';
-$selfie_input_id = $is_nigeria ? 'image-input' : 'image-input2';
-$selfie_holder_id = $is_nigeria ? 'selfie_holder' : 'selfie_holder2';
+defined('BASEPATH') or exit('No direct script access allowed');
+$steps = $is_nigeria
+    ? ['id' => 'ID', 'address' => 'Address', 'social' => 'Social', 'selfie' => 'Selfie']
+    : ['id' => 'ID', 'social' => 'Social', 'selfie' => 'Selfie'];
+$platforms = [
+    'instagram' => ['Instagram', '<i class="ti ti-brand-instagram" aria-hidden="true"></i>'],
+    'facebook' => ['Facebook', '<i class="ti ti-brand-facebook" aria-hidden="true"></i>'],
+    'twitter' => ['X (Twitter)', '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43Z"/></svg>'],
+];
+$check = '<i class="ti ti-check" aria-hidden="true"></i>';
+
+$drop = function ($name, $id, $accept, $title, $sub) {
+    ob_start(); ?>
+    <div class="kyc-file" data-kyc-file>
+        <label class="kyc-drop" for="<?= $id ?>" data-kyc-drop>
+            <span class="kyc-drop-icon"><i class="ti ti-upload" aria-hidden="true"></i></span>
+            <strong><?= $title ?></strong>
+            <span class="kyc-meta"><?= $sub ?> · up to 5 MB</span>
+            <span class="sender-button sender-button-secondary kyc-choose">Choose file</span>
+        </label>
+        <input class="kyc-file-input" type="file" name="<?= $name ?>" id="<?= $id ?>" accept="<?= $accept ?>" required>
+        <div class="kyc-uploaded" data-kyc-uploaded hidden>
+            <div class="sender-card kyc-uploaded-card">
+                <span class="kyc-thumb" data-kyc-thumb></span>
+                <span class="kyc-uploaded-copy"><strong data-kyc-name></strong><span class="kyc-meta" data-kyc-size></span></span>
+                <span class="kyc-pill"><i class="ti ti-check" aria-hidden="true"></i>Uploaded</span>
+            </div>
+            <div class="kyc-file-actions">
+                <label class="kyc-text-button" for="<?= $id ?>"><i class="ti ti-refresh" aria-hidden="true"></i>Replace</label>
+                <button type="button" class="kyc-text-button kyc-remove" data-kyc-remove><i class="ti ti-trash" aria-hidden="true"></i>Remove</button>
+            </div>
+        </div>
+    </div>
+    <?php return ob_get_clean();
+};
 ?>
+<div class="kyc" data-kyc data-state="<?= $kyc_state ?>" data-steps="<?= html_escape(json_encode(array_keys($steps))) ?>">
+    <header class="kyc-bar">
+        <a class="kyc-icon-button" href="<?= base_url('profile') ?>" aria-label="Close" data-kyc-close><i class="ti ti-x" aria-hidden="true"></i></a>
+        <button type="button" class="kyc-icon-button" aria-label="Back" data-kyc-back hidden><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+        <span class="kyc-title">Verify your ID</span>
+        <?php if ($kyc_state === 'form'): ?>
+            <ol class="kyc-stepper" aria-label="Steps" data-kyc-stepper hidden>
+                <?php $n = 0; foreach ($steps as $key => $label): $n++; ?>
+                    <li data-kyc-dot="<?= $key ?>"><span class="kyc-dot"><span data-kyc-num><?= $n ?></span><?= $check ?></span><?= $label ?></li>
+                <?php endforeach; ?>
+            </ol>
+            <span class="kyc-mobile-step" data-kyc-mobile-step hidden></span>
+            <span class="kyc-progress" data-kyc-progress hidden><b></b></span>
+        <?php endif; ?>
+    </header>
 
-<div class="container-fluid kyc-verification-page">
-    <div class="row justify-content-center">
-        <div class="col-xl-8 col-lg-10">
-            <div class="card kyc-form-card">
-                <div class="card-body">
-                    <form action="<?= base_url('kyc/verify_ajax') ?>" class="form-wizard-ajax kyc-wizard-form" method="POST" enctype="multipart/form-data" target="_blank" redirect="<?= base_url('dashboard') ?>">
-                        <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
-
-
-                        <h3><i class="ti ti-user-shield"></i> Before You Start</h3>
-                        <fieldset>
-                            <div class="kyc-guide-card kyc-guide-panel">
-                                <h4 class="fw-semibold fs-7 mb-1">Before you start</h4>
-                                <p class="card-subtitle mb-4">Use clear, current documents. This helps the review team approve your verification faster.</p>
-
-                                <div class="kyc-guide-list">
-                                    <div class="kyc-guide-item">
-                                        <i class="ti ti-circle-check"></i>
-                                        <span>Take your ID and selfie in good lighting.</span>
-                                    </div>
-                                    <div class="kyc-guide-item">
-                                        <i class="ti ti-circle-check"></i>
-                                        <span>Make sure your face and ID details are not blocked.</span>
-                                    </div>
-                                    <div class="kyc-guide-item">
-                                        <i class="ti ti-circle-check"></i>
-                                        <span>Upload an accepted ID type for your country.</span>
-                                    </div>
-                                    <div class="kyc-guide-item">
-                                        <i class="ti ti-circle-check"></i>
-                                        <span>Use an ID document that has not expired.</span>
-                                    </div>
-                                    <div class="kyc-guide-item">
-                                        <i class="ti ti-circle-check"></i>
-                                        <span>Files should be JPG or PNG. Proof of address can also be PDF where required.</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </fieldset>
-
-                        <h3><i class="ti ti-id"></i> ID Card</h3>
-                        <fieldset>
-                            <div class="kyc-step-heading">
-                                <span class="kyc-step-icon"><i class="ti ti-id"></i></span>
-                                <div>
-                                    <h5>ID Card</h5>
-                                    <p>Select your ID type and upload a clear photo of the document.</p>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-lg-6">
-                                    <label class="form-label" for="kyc_id_type">ID Type *</label>
-                                    <select name="id_type" id="kyc_id_type" required class="required form-select border border-primary">
-                                        <option value="">Select</option>
-                                        <?php foreach ($id_options as $option) { ?>
-                                            <option value="<?php echo html_escape($option); ?>"><?php echo html_escape($option); ?></option>
-                                        <?php } ?>
-                                    </select>
-                                </div>
-
-                                <div class="col-lg-6">
-                                    <label class="form-label" for="<?php echo $id_input_id; ?>">Upload ID *</label>
-                                    <input class="required form-control border border-primary mb-3 <?php echo $id_input_class; ?>" type="file" name="id_photo" id="<?php echo $id_input_id; ?>" holder="<?php echo $id_holder_id; ?>" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
-                                </div>
-                            </div>
-                            <div class="col-lg-12">
-                                <div class="image_container kyc-image-preview">
-                                    <img src="<?= base_url('assets/general/id-card.png') ?>" alt="ID preview" id="<?php echo $id_holder_id; ?>">
-                                    <span class="reset_img_input inside_button">Remove ID</span>
-                                </div>
-                            </div>
-                        </fieldset>
-
-                        <?php if ($is_nigeria) { ?>
-                            <h3><i class="ti ti-file-description"></i> Proof of Address</h3>
-                            <fieldset>
-                                <div class="kyc-step-heading">
-                                    <span class="kyc-step-icon"><i class="ti ti-file-description"></i></span>
-                                    <div>
-                                        <h5>Proof of Address</h5>
-                                        <p>Upload a utility bill, bank statement, or driver's license. Utility bills and bank statements should be within the last 3 months.</p>
-                                    </div>
-                                </div>
-
-                                <div class="kyc-upload-card">
-                                    <label class="form-label" for="kyc_utility">Upload Document *</label>
-                                    <input class="required form-control border border-primary mb-3" type="file" name="utility" id="kyc_utility" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-                                    <div class="kyc-file-hint">
-                                        <i class="ti ti-file-upload"></i>
-                                        <span>Accepted formats: JPG, PNG, or PDF.</span>
-                                    </div>
-                                </div>
-                            </fieldset>
-                        <?php } ?>
-
-                        <h3><i class="ti ti-social"></i> Socials</h3>
-                        <fieldset>
-                            <div class="kyc-step-heading">
-                                <span class="kyc-step-icon"><i class="ti ti-social"></i></span>
-                                <div>
-                                    <h5>Socials</h5>
-                                    <p>Add one social media account so the review team can complete their checks.</p>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-lg-4 mb-3">
-                                    <label class="form-label" for="kyc_platform">Platform *</label>
-                                    <select name="platform" id="kyc_platform" required class="required form-select border border-primary">
-                                        <option value="">Platform</option>
-                                        <option value="facebook">Facebook</option>
-                                        <option value="instagram">Instagram</option>
-                                        <option value="twitter">Twitter (X)</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-lg-8 mb-3">
-                                    <label class="form-label" for="kyc_socials">Handle *</label>
-                                    <input class="required form-control border border-primary mb-3" type="text" name="socials" id="kyc_socials" placeholder="@johndoe">
-                                </div>
-                            </div>
-                        </fieldset>
-
-                        <h3><i class="ti ti-face-id"></i> Selfie</h3>
-                        <fieldset>
-                            <div class="kyc-step-heading">
-                                <span class="kyc-step-icon"><i class="ti ti-face-id"></i></span>
-                                <div>
-                                    <h5>Selfie</h5>
-                                    <p>Take a clear selfie so we can match your face to your ID.</p>
-                                </div>
-                            </div>
-
-                            <button type="button" class="take-selfie selfie-paragraph kyc-selfie-button mb-4" target-input="<?php echo $selfie_input_id; ?>" target-img="<?php echo $selfie_holder_id; ?>">
-                                <i class="ti ti-camera"></i>
-                                <span>Take Selfie</span>
-                            </button>
-
-                            <div class="mb-3 image_container kyc-image-preview">
-                                <img src="<?= base_url('assets/general/selfie2.png') ?>" alt="Selfie preview" id="<?php echo $selfie_holder_id; ?>">
-                                <span class="reset_img_input inside_button">Remove Selfie</span>
-                            </div>
-
-                            <input type="text" class="form-control required" name="selfie" id="<?php echo $selfie_input_id; ?>" holder="<?php echo $selfie_holder_id; ?>" hidden>
-
-                            <div id="status_msg"></div>
-                        </fieldset>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade show kyc-selfie-capture" id="capture-video" tabindex="-1" aria-labelledby="vertical-center-modal" aria-modal="true" role="dialog">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header d-flex align-items-center">
-                        <h6 class="modal-title" id="myLargeModalLabel">
-                            Face the camera. Ensure your face is within the frame.
-                        </h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="kyc-body">
+        <?php if ($kyc_state === 'form'): ?>
+            <form class="kyc-form" id="kycForm" action="<?= base_url('kyc/verify_ajax') ?>" method="post" enctype="multipart/form-data" novalidate>
+                <section class="kyc-step" data-kyc-step="intro" aria-labelledby="kyc-intro-title">
+                    <div class="kyc-head">
+                        <h1 id="kyc-intro-title">Before you start</h1>
+                        <p>Have these ready.</p>
                     </div>
-                    <div class="modal-body">
-                        <div id="video-container">
-                            <video id="video-preview" autoplay></video>
-                            <img id="image-preview" alt="Selfie Preview">
+                    <?php if ($rejection): ?>
+                        <div class="kyc-alert" role="status">
+                            <i class="ti ti-alert-circle" aria-hidden="true"></i>
+                            <span><strong>We couldn’t approve your last submission</strong><?= html_escape($rejection['reason']) ?>.<?php if ($rejection['note'] !== ''): ?> <?= html_escape($rejection['note']) ?><?php endif; ?> Please upload new documents.</span>
                         </div>
+                    <?php endif; ?>
+                    <ul class="sender-card kyc-needs" role="list">
+                        <li><span class="kyc-need-icon"><i class="ti ti-id" aria-hidden="true"></i></span><span><strong>A photo of your ID</strong><span class="kyc-meta"><?= html_escape(implode(', ', array_slice(array_values($id_options), 0, -1)) . ' or ' . end($id_options)) ?></span></span></li>
+                        <?php if ($is_nigeria): ?>
+                            <li><span class="kyc-need-icon"><i class="ti ti-map-pin" aria-hidden="true"></i></span><span><strong>Proof of address</strong><span class="kyc-meta">Utility bill or bank statement from the last 3 months</span></span></li>
+                        <?php endif; ?>
+                        <li><span class="kyc-need-icon"><i class="ti ti-user-circle" aria-hidden="true"></i></span><span><strong>One social account</strong><span class="kyc-meta">Instagram, Facebook or X</span></span></li>
+                        <li><span class="kyc-need-icon"><i class="ti ti-camera" aria-hidden="true"></i></span><span><strong>A selfie</strong><span class="kyc-meta">Taken on this device</span></span></li>
+                    </ul>
+                    <ul class="kyc-tips kyc-tips-stack" role="list">
+                        <li><?= $check ?>Good light, nothing covering your face or ID</li>
+                        <li><?= $check ?>All four corners of your ID in the photo</li>
+                        <li><?= $check ?>An ID that hasn’t expired</li>
+                        <li><?= $check ?>JPG or PNG<?= $is_nigeria ? ' (PDF for proof of address)' : '' ?></li>
+                    </ul>
+                    <button type="button" class="sender-button kyc-wide" data-kyc-next>Start</button>
+                </section>
+
+                <section class="kyc-step" data-kyc-step="id" aria-labelledby="kyc-id-title" hidden>
+                    <div class="kyc-head"><h1 id="kyc-id-title">Photo of your ID</h1></div>
+                    <fieldset class="kyc-field">
+                        <legend>ID type</legend>
+                        <div class="kyc-seg">
+                            <?php $first = true; foreach ($id_options as $value => $label): ?>
+                                <label><input type="radio" name="id_type" value="<?= html_escape($value) ?>" <?= $first ? 'checked' : '' ?>><span><?= html_escape($label) ?></span></label>
+                            <?php $first = false; endforeach; ?>
+                        </div>
+                    </fieldset>
+                    <?= $drop('id_photo', 'kyc-id-photo', '.jpg,.jpeg,.png,image/jpeg,image/png', 'Upload a photo of your ID', 'JPG or PNG') ?>
+                    <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
+                </section>
+
+                <?php if ($is_nigeria): ?>
+                    <section class="kyc-step" data-kyc-step="address" aria-labelledby="kyc-address-title" hidden>
+                        <div class="kyc-head">
+                            <h1 id="kyc-address-title">Proof of address</h1>
+                            <p>A utility bill or bank statement from the last 3 months, or a driver’s license.</p>
+                        </div>
+                        <?= $drop('utility', 'kyc-utility', '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf', 'Upload your document', 'JPG, PNG or PDF') ?>
+                        <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
+                    </section>
+                <?php endif; ?>
+
+                <section class="kyc-step" data-kyc-step="social" aria-labelledby="kyc-social-title" hidden>
+                    <div class="kyc-head">
+                        <h1 id="kyc-social-title">Add one social account</h1>
+                        <p>Pick the one you use most.</p>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn bg-success-subtle text-success waves-effect text-start" id="snap-icon">
-                            Take Selfie <i class="ti ti-camera"></i>
-                        </button>
+                    <fieldset class="kyc-platforms">
+                        <legend class="visually-hidden">Platform</legend>
+                        <?php $first = true; foreach ($platforms as $value => [$label, $icon]): ?>
+                            <label class="sender-card kyc-platform">
+                                <input type="radio" name="platform" value="<?= $value ?>" data-label="<?= html_escape($label) ?>" <?= $first ? 'checked' : '' ?>>
+                                <span class="kyc-radio" aria-hidden="true"></span><?= $icon ?><span><?= $label ?></span>
+                            </label>
+                        <?php $first = false; endforeach; ?>
+                    </fieldset>
+                    <div class="kyc-field">
+                        <label for="kyc-handle" data-kyc-handle-label>Instagram handle</label>
+                        <span class="kyc-handle"><span aria-hidden="true">@</span><input type="text" id="kyc-handle" data-kyc-handle autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" required></span>
+                        <input type="hidden" name="socials" data-kyc-socials>
                     </div>
+                    <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
+                </section>
+
+                <section class="kyc-step" data-kyc-step="selfie" aria-labelledby="kyc-selfie-title" hidden>
+                    <div class="kyc-head"><h1 id="kyc-selfie-title">Take a selfie</h1></div>
+                    <div class="kyc-camera" data-kyc-camera>
+                        <video playsinline muted data-kyc-video></video>
+                        <img alt="Your selfie" data-kyc-shot hidden>
+                        <span class="kyc-oval" aria-hidden="true"></span>
+                        <span class="kyc-camera-tag" data-kyc-camera-tag role="status">Starting camera…</span>
+                    </div>
+                    <div class="kyc-actions" data-kyc-live>
+                        <button type="button" class="sender-button kyc-wide" data-kyc-snap disabled><i class="ti ti-camera" aria-hidden="true"></i>Take photo</button>
+                    </div>
+                    <div class="kyc-actions" data-kyc-review hidden>
+                        <button type="button" class="sender-button sender-button-secondary" data-kyc-retake><i class="ti ti-refresh" aria-hidden="true"></i>Retake</button>
+                        <button type="submit" class="sender-button" data-kyc-submit>Submit</button>
+                    </div>
+                    <div class="kyc-nocam" data-kyc-nocam role="alert" hidden>
+                        <p>We need your camera to take the selfie. Allow camera access in your browser settings, then try again.</p>
+                        <button type="button" class="sender-button sender-button-secondary kyc-wide" data-kyc-retry><i class="ti ti-refresh" aria-hidden="true"></i>Try again</button>
+                    </div>
+                </section>
+            </form>
+        <?php endif; ?>
+
+        <section class="kyc-step kyc-done" data-kyc-step="done" aria-labelledby="kyc-done-title" <?= $kyc_state === 'form' ? 'hidden' : '' ?>>
+            <?php if ($kyc_state === 'approved'): ?>
+                <dotlottie-wc class="kyc-lottie" src="https://lottie.host/3f6b6bf3-6917-4f30-b234-da901f7c8f40/yFd7ZAKz3H.lottie" autoplay></dotlottie-wc>
+                <div class="kyc-head">
+                    <h1 id="kyc-done-title">Your ID is verified</h1>
+                    <p>You can book space with any traveller.</p>
                 </div>
+            <?php else: ?>
+                <dotlottie-wc class="kyc-lottie" src="https://lottie.host/6bf620d7-b72a-4a2c-876f-2e8a025a53f1/SzcSAio8JH.lottie" autoplay loop></dotlottie-wc>
+                <div class="kyc-head">
+                    <h1 id="kyc-done-title" tabindex="-1">We’re checking your ID</h1>
+                    <p>You’ll be notified by email once it’s done.</p>
+                </div>
+            <?php endif; ?>
+            <div class="kyc-done-actions">
+                <a class="sender-button kyc-wide" href="<?= base_url('dashboard') ?>">Continue</a>
+                <?php if ($kyc_state !== 'approved' && $support_url): ?>
+                    <a class="sender-button sender-button-chat kyc-wide" href="<?= html_escape($support_url) ?>" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Need it sooner? Message us</a>
+                <?php endif; ?>
             </div>
-        </div>
+        </section>
     </div>
 </div>
