@@ -1,256 +1,184 @@
-<div class="container-fluid">
-
-    <div class="traveller-search-panel overflow-hidden">
-        <div class="card-body p-4">
-            <h4 class="mb-2 text-white">Profile</h4>
-            <p class="text-white mb-1 fs-3">
-                View and update your profile details.
-            </p>
-        </div>
-    </div>
-
-    <div class="card border-0 shadow-sm">
-
-        <ul class="nav nav-pills user-profile-tab" id="pills-tab" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link position-relative rounded-0 active d-flex align-items-center justify-content-center bg-transparent fs-3 py-3" id="pills-account-tab" data-bs-toggle="pill" data-bs-target="#pills-account" type="button" role="tab" aria-controls="pills-account" aria-selected="true">
-                    <i class="ti ti-user-circle me-2 fs-6"></i>
-                    <span class="d-none d-md-block">Account</span>
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link position-relative rounded-0 d-flex align-items-center justify-content-center bg-transparent fs-3 py-3" id="pills-security-tab" data-bs-toggle="pill" data-bs-target="#pills-security" type="button" role="tab" aria-controls="pills-security" aria-selected="false">
-                    <i class="ti ti-lock me-2 fs-6"></i>
-                    <span class="d-none d-md-block">Security</span>
-                </button>
-            </li>
-        </ul>
-
-<?php /* Referral feature suspended.
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+$user = $user_details;
+$name = trim($user->firstname . ' ' . $user->lastname);
+$initials = mb_strtoupper(mb_substr(trim((string) $user->firstname), 0, 1) . mb_substr(trim((string) $user->lastname), 0, 1));
+$flag = country_to_code((string) $user->country);
+$phone = $phone_verified ? $user->verified_phone_e164 : trim((string) $user->number);
+$methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
 ?>
-        <!-- referral link -->
-        <div class="card-body border-bottom pb-3">
-            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                <div>
-                    <h5 class="mb-1">Referral Link</h5>
-                    <p class="text-muted fs-2 mb-0">Share this link with your friends and family to earn rewards.</p>
-                </div>
-                <div class="referal-link-btn">
-                    <button type="button" id="referal-link-to-us" class="copy-referral" data-bs-placement="top" data-bs-toggle="tooltip" data-bs-original-title="Click To Copy Referral Link">
-                        <span class="r-link"><?= $referral_link ?></span>
-                        <span class="r-icon"><i class="ti ti-link"></i></span>
+<div class="pf" id="profile" data-profile data-phone-verified="<?= $phone_verified ? '1' : '0' ?>" data-methods="<?= html_escape(json_encode(array_values($signin_methods))) ?>">
+    <header class="pf-head">
+        <span class="sender-avatar pf-avatar" aria-hidden="true"><?= html_escape($initials) ?></span>
+        <div class="pf-head-copy">
+            <h1><?= html_escape($name) ?></h1>
+            <p><span class="pf-email"><?= html_escape($user->email) ?></span></p>
+        </div>
+    </header>
+
+    <div class="pf-grid">
+        <div class="pf-col">
+            <section class="pf-group" aria-labelledby="pf-account">
+                <h2 id="pf-account">Account</h2>
+                <dl class="sender-card pf-rows">
+                    <div class="pf-row"><dt>Name</dt><dd><?= html_escape($name) ?></dd></div>
+                    <div class="pf-row"><dt>Email</dt><dd><?= html_escape($user->email) ?></dd></div>
+                    <div class="pf-row"><dt>Country</dt><dd class="pf-country"><?= html_escape($user->country) ?><?php if ($flag !== 'unknown'): ?> <i class="cf-16 cf-<?= html_escape($flag) ?>" aria-hidden="true"></i><?php endif; ?></dd></div>
+                    <div class="pf-row" data-profile-phone-row>
+                        <dt>Phone</dt>
+                        <dd class="pf-num" data-profile-phone><?= $phone !== '' ? html_escape($phone) : '<span class="pf-muted">Not added</span>' ?></dd>
+                        <?php if ($phone_verified): ?>
+                            <span class="pf-verified"><i class="ti ti-check" aria-hidden="true"></i>Verified</span>
+                        <?php else: ?>
+                            <button type="button" class="sender-button sender-button-secondary pf-small" data-profile-open="pf-phone"><?= $phone !== '' ? 'Verify' : 'Add' ?></button>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!$address_missing): ?>
+                        <div class="pf-row"><dt>Street</dt><dd><?= html_escape($user->address) ?></dd></div>
+                        <div class="pf-row"><dt>City</dt><dd><?= html_escape($user->state) ?></dd></div>
+                        <div class="pf-row"><dt>Postcode</dt><dd><?= html_escape($user->post_code) ?></dd></div>
+                    <?php endif; ?>
+                </dl>
+            </section>
+
+            <?php if ($address_missing): ?>
+                <section class="sender-card pf-address-form" aria-labelledby="pf-address-title">
+                    <h2 id="pf-address-title">Add your address</h2>
+                    <form action="<?= base_url('profile/profile_ajax/' . (int) $user->id) ?>" class="form-ajax pf-form" method="post" redirect="<?= base_url((int) $user->is_verified === VERIFY_NONE && trim((string) $user->number) !== '' ? 'kyc' : 'profile') ?>">
+                        <div class="pf-field">
+                            <label for="pf-street">Street</label>
+                            <input type="text" id="pf-street" name="address" class="required" autocomplete="street-address" value="<?= html_escape($user->address) ?>">
+                        </div>
+                        <div class="pf-pair">
+                            <div class="pf-field">
+                                <label for="pf-city">City</label>
+                                <input type="text" id="pf-city" name="state" class="required" autocomplete="address-level2" value="<?= html_escape($user->state) ?>">
+                            </div>
+                            <div class="pf-field">
+                                <label for="pf-postcode">Postcode</label>
+                                <input type="text" id="pf-postcode" name="post_code" class="required" autocomplete="postal-code" value="<?= html_escape($user->post_code) ?>">
+                            </div>
+                        </div>
+                        <p class="pf-hint"><i class="ti ti-info-circle" aria-hidden="true"></i>Once saved, only support can change it.</p>
+                        <button type="submit" class="sender-button pf-save">Save address</button>
+                    </form>
+                </section>
+            <?php endif; ?>
+        </div>
+
+        <div class="pf-col">
+            <section class="pf-group" aria-labelledby="pf-signin">
+                <h2 id="pf-signin">Sign-in</h2>
+                <div class="sender-card pf-rows">
+                    <button type="button" class="pf-row pf-link" data-profile-open="pf-password">
+                        <span class="pf-grow">Password</span><span class="pf-muted">Change</span><i class="ti ti-chevron-right" aria-hidden="true"></i>
                     </button>
                 </div>
-            </div>
-        </div>
+            </section>
 
-
-<?php */ ?>        <div class="card-body">
-            <div class="tab-content" id="pills-tabContent">
-                <div class="tab-pane fade show active" id="pills-account" role="tabpanel" aria-labelledby="pills-account-tab" tabindex="0">
-                    <div class="row">
-                        <div class="col-12">
-
-                            <form action="<?= base_url('profile/profile_ajax/' . $user_details->id) ?>" class="form-ajax" method="POST" enctype="multipart/form-data"
-                                target="_blank" redirect="<?= base_url('kyc') ?>">
-
-                                <div class="row">
-                                    <div class="col-lg-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Full Name</label>
-                                            <input type="text" class="form-control border border-primary" id="exampleInputtext" value="<?= $user_details->firstname ?> <?= $user_details->lastname ?>" readonly />
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Email</label>
-                                            <div class="input-group">
-                                                <input type="email" class="form-control border border-primary" value="<?= html_escape($user_details->email) ?>" readonly />
-                                                <span class="input-group-text text-bg-success">
-                                                    <i class="ti ti-circle-check text-white me-1" aria-hidden="true"></i>
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-lg-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Country</label>
-                                            <input type="text" class="form-control border border-primary" value="<?= $user_details->country ?>" readonly>
-                                        </div>
-                                    </div>
-
-                                    <?php $phone_is_verified = !empty($user_details->phone_verified_at) && !empty($user_details->verified_phone_e164); ?>
-                                    <?php $phone_signin_enabled = $phone_is_verified && !empty($user_details->phone_signin_enabled); ?>
-                                    <div class="col-lg-6 mb-3 profile-phone-signin<?php echo !empty($user_details->number) ? ' has-number' : ''; ?>" id="profilePhoneSignIn">
-                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                            <label class="form-label mb-0" for="profilePhoneNumber">Phone Number <span class="text-danger">*</span></label>
-                                        </div>
-                                    <?php $this->load->view('partials/phone_input', array(
-                                        'wrapper_class' => '',
-                                        'group_class' => 'smb-phone-input input-group profile-phone-input-group',
-                                        'field_name' => 'number',
-                                        'country_code_name' => 'country_code',
-                                        'country_code_id' => 'profileCountryCode',
-                                        'input_id' => 'profilePhoneNumber',
-                                        'value' => $user_details->number,
-                                        'label' => '',
-                                        'placeholder' => '7911123456',
-                                        'required' => true,
-                                        'readonly' => $phone_is_verified,
-                                        'input_class' => 'required form-control border border-primary smb-phone-input__number',
-                                        'select_class' => 'form-control border border-primary smb-phone-input__country',
-                                        'trailing_view' => 'users/partials/phone_verification_control',
-                                        'trailing_view_data' => array('phone_is_verified' => $phone_is_verified),
-                                    )); ?>
-                                    </div>
-
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-12">
-                                        <div class="mb-3">
-                                            <label class="form-label">Address</label>
-                                            <input type="text" name="address" class="form-control required border border-primary" value="<?= $user_details->address ?>" <?= empty($user_details->address) ? '' : 'readonly' ?>>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-lg-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">State</label>
-                                            <input type="text" name="state" class="form-control required border border-primary" value="<?= $user_details->state ?>" <?= empty($user_details->state) ? '' : 'readonly' ?>>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-lg-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Post Code</label>
-                                            <input type="text" name="post_code" class="form-control required border border-primary" placeholder="ABC-123" value="<?= $user_details->post_code ?>" <?= empty($user_details->post_code) ? '' : 'readonly' ?>>
-                                        </div>
-                                    </div>
-
-                                    <?php $profile_is_complete = !empty($user_details->post_code) && !empty($user_details->state) && !empty($user_details->address) && !empty($user_details->number); ?>
-                                        <div class="col-12<?php echo $profile_is_complete ? ' d-none' : ''; ?>" id="profileSubmitAction">
-                                            <div class="d-flex align-items-center justify-content-start mt-4">
-                                                <button class="btn btn-primary">Submit</button>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12<?php echo $profile_is_complete ? '' : ' d-none'; ?>" id="profileSupportNotice">
-                                            <div class="alert alert-dark mb-0 mt-4 text-center text-white fs-3">
-                                                Contact Support to update your profile details.
-                                            </div>
-                                        </div>
-
-                                </div>
-
-                            </form>
-
-                        </div>
-                    </div>
-                </div>
-                <div class="tab-pane fade" id="pills-security" role="tabpanel" aria-labelledby="pills-security-tab" tabindex="0">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <button type="button" class="profile-security-card" data-bs-toggle="modal" data-bs-target="#profilePasswordModal">
-                                <span class="profile-security-card__icon"><i class="ti ti-lock" aria-hidden="true"></i></span>
-                                <span class="profile-security-card__text"><strong>Change Password</strong><span>Update your account password.</span></span>
-                                <i class="ti ti-chevron-right" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="col-md-6">
-                            <button type="button" class="profile-security-card" id="profileSignInCodesCard" data-bs-toggle="modal" data-bs-target="#profileSignInCodesModal">
-                                <span class="profile-security-card__icon"><i class="ti ti-key" aria-hidden="true"></i></span>
-                                <span class="profile-security-card__text"><strong>Sign-in Codes</strong><span>Choose how you receive sign-in codes.</span></span>
-                                <i class="ti ti-chevron-right" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<div class="modal fade" id="phoneVerificationModal" tabindex="-1" role="dialog" aria-modal="true" aria-label="Phone verification" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header border-0 pb-0 justify-content-end">
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="verifyPhoneNumberForm" action="<?= base_url('profile/verify_phone_ajax') ?>" method="post">
-                <div class="modal-body">
-                    <input type="hidden" name="challenge_token" id="phoneVerificationChallengeToken">
-                    <label class="form-label" for="phoneVerificationOtp1">Enter your verification code</label>
-                    <div class="profile-phone-otp">
-                    <?php $this->load->view('user_login/partials/otp_inputs', array(
-                        'hidden_name' => 'code',
-                        'hidden_id' => 'phoneVerificationCode',
-                        'auto_submit' => true,
-                        'input_id_prefix' => 'phoneVerificationOtp',
-                        'group_label' => 'Enter your verification code',
-                        'described_by' => 'phoneVerificationModalStatus',
-                    )); ?>
-                    </div>
-                    <div id="phoneVerificationModalStatus" class="mt-3" aria-live="polite"></div>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="profilePasswordModal" tabindex="-1" aria-labelledby="profilePasswordModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="profilePasswordModalTitle">Change Password</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="<?= base_url('profile/change_password/' . $user_details->id) ?>" class="form-ajax" method="post" redirect="<?= base_url('profile') ?>">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="profileNewPassword" class="form-label">New Password</label>
-                        <input type="password" class="form-control required" name="password" id="profileNewPassword" autocomplete="new-password" required minlength="6">
-                    </div>
-                    <div>
-                        <label for="profileConfirmPassword" class="form-label">Confirm Password</label>
-                        <input type="password" class="form-control required" name="confirm_password" id="profileConfirmPassword" autocomplete="new-password" required minlength="6">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary">Update Password</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<?php $signin_methods = signin_code_enabled_methods($user_details); ?>
-<div class="modal fade" id="profileSignInCodesModal" tabindex="-1" aria-labelledby="profileSignInCodesModalTitle" aria-hidden="true" data-verified="<?= $phone_is_verified ? '1' : '0' ?>" data-methods="<?= html_escape(json_encode($signin_methods)) ?>">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="profileSignInCodesModalTitle">Sign-in Codes</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="profile-code-methods" role="group" aria-label="Receive sign-in codes via">
-                    <?php foreach (array('email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS') as $method => $label): ?>
-                        <label class="profile-code-method" for="profileCodeMethod-<?= $method ?>">
-                            <span><?= $label ?></span>
-                            <span class="profile-phone-signin-toggle">
-                                <input type="checkbox" role="switch" class="profile-code-method-switch" id="profileCodeMethod-<?= $method ?>" data-method="<?= $method ?>" aria-label="<?= $label ?>" <?= in_array($method, $signin_methods, true) ? 'checked' : '' ?> <?= $method !== 'email' && !$phone_is_verified ? 'disabled' : '' ?>>
-                                <span class="profile-phone-signin-track" aria-hidden="true"></span>
-                            </span>
+            <section class="pf-group" aria-labelledby="pf-codes">
+                <h2 id="pf-codes">2FA</h2>
+                <div class="sender-card pf-rows" role="group" aria-labelledby="pf-codes">
+                    <?php foreach ($methods as $method => $label): ?>
+                        <label class="pf-row pf-toggle-row" for="pf-method-<?= $method ?>">
+                            <span class="pf-grow"><?= $label ?></span>
+                            <input type="checkbox" role="switch" class="pf-switch" id="pf-method-<?= $method ?>" data-method="<?= $method ?>" <?= in_array($method, $signin_methods, true) ? 'checked' : '' ?> <?= $method !== 'email' && !$phone_verified ? 'disabled' : '' ?>>
                         </label>
                     <?php endforeach; ?>
                 </div>
-                <p id="profileCodeMethodsVerifyNotice" class="fs-3 text-muted mt-3 mb-0<?= $phone_is_verified ? ' d-none' : '' ?>">Verify your phone number in <button type="button" class="profile-account-link" id="profileVerifyPhoneLink">Account</button> to use WhatsApp or SMS.</p>
-                <div id="profileCodeMethodStatus" class="fs-3 text-center mt-3" role="status" aria-live="polite"></div>
+                <p class="pf-note" data-profile-codes-note><?= $phone_verified ? 'Where we send your sign-in codes. Choose up to two.' : 'Where we send your sign-in codes. Verify your phone to use WhatsApp or SMS.' ?></p>
+            </section>
+
+            <?php if ((int) $user->is_verified === VERIFY_NONE && !$address_missing && trim((string) $user->number) !== ''): ?>
+                <a class="sender-card pf-card-link" href="<?= base_url('kyc') ?>">
+                    <span class="pf-grow"><strong>Verify your identity</strong><small>Needed before you can book a space</small></span>
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                </a>
+            <?php endif; ?>
+
+            <div class="sender-card pf-rows pf-mobile-only">
+                <?php if ($support_url): ?>
+                    <a class="pf-row pf-link" href="<?= html_escape($support_url) ?>" target="_blank" rel="noopener"><span class="pf-grow">Help</span><i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+                <?php endif; ?>
+                <a class="pf-row pf-link pf-signout" href="<?= base_url('logout') ?>"><span class="pf-grow">Sign out</span></a>
             </div>
         </div>
     </div>
+
+    <p class="pf-note pf-foot">To change your account details<?php if ($support_url): ?>, <a href="<?= html_escape($support_url) ?>" target="_blank" rel="noopener">contact support</a><?php else: ?>, contact support<?php endif; ?>.</p>
+
+    <?php if (!$phone_verified): ?>
+        <dialog class="pf-dialog" id="pf-phone" aria-labelledby="pf-phone-title">
+            <div class="pf-dialog-head">
+                <div>
+                    <h2 id="pf-phone-title">Verify your phone</h2>
+                    <p class="pf-muted" data-phone-step-copy>We’ll send you a 6-digit code.</p>
+                </div>
+                <button type="button" class="pf-close" data-profile-close aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <div class="pf-step" data-phone-step="number">
+                <?php $this->load->view('partials/phone_input', [
+                    'wrapper_class' => 'pf-field',
+                    'group_class' => 'smb-phone-input input-group',
+                    'field_name' => 'number',
+                    'country_code_name' => 'country_code',
+                    'country_code_id' => 'profileCountryCode',
+                    'input_id' => 'profilePhoneNumber',
+                    'value' => $user->number,
+                    'label' => 'Phone number',
+                    'placeholder' => '7911123456',
+                    'required' => true,
+                    'show_required_marker' => false,
+                    'input_class' => 'form-control smb-phone-input__number',
+                    'select_class' => 'form-control smb-phone-input__country',
+                ]); ?>
+                <button type="button" class="sender-button pf-wide" id="requestPhoneVerification" disabled>
+                    <span>Send code</span><span class="spinner-border spinner-border-sm d-none" data-phone-spinner aria-hidden="true"></span>
+                </button>
+            </div>
+            <form class="pf-step" data-phone-step="code" id="verifyPhoneNumberForm" action="<?= base_url('profile/verify_phone_ajax') ?>" method="post" hidden>
+                <input type="hidden" name="challenge_token" id="phoneVerificationChallengeToken">
+                <?php $this->load->view('user_login/partials/otp_inputs', [
+                    'hidden_name' => 'code',
+                    'hidden_id' => 'phoneVerificationCode',
+                    'auto_submit' => true,
+                    'input_id_prefix' => 'phoneVerificationOtp',
+                    'group_label' => 'Enter your verification code',
+                    'described_by' => 'phoneVerificationStatus',
+                ]); ?>
+                <p class="pf-status" id="phoneVerificationStatus" role="status" aria-live="polite"></p>
+                <div class="pf-code-actions">
+                    <button type="button" class="pf-text-button" data-phone-resend disabled>Resend code</button>
+                    <button type="button" class="pf-text-button" data-phone-change>Change number</button>
+                </div>
+            </form>
+        </dialog>
+    <?php endif; ?>
+
+    <dialog class="pf-dialog" id="pf-password" aria-labelledby="pf-password-title">
+        <form action="<?= base_url('profile/change_password/' . (int) $user->id) ?>" class="form-ajax pf-form" method="post" redirect="<?= base_url('profile') ?>">
+            <div class="pf-dialog-head">
+                <h2 id="pf-password-title">Change password</h2>
+                <button type="button" class="pf-close" data-profile-close aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <?php foreach ([['New password', 'password', 'profileNewPassword'], ['Confirm password', 'confirm_password', 'profileConfirmPassword']] as [$label, $field, $id]): ?>
+                <div class="pf-field">
+                    <label for="<?= $id ?>"><?= $label ?></label>
+                    <div class="pf-password">
+                        <input type="password" name="<?= $field ?>" id="<?= $id ?>" class="required" autocomplete="new-password" required minlength="6">
+                        <button type="button" class="toggle-password" data-target="<?= $id ?>" aria-label="Show <?= strtolower($label) ?>" aria-pressed="false"><i class="ti ti-eye" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <ul class="pf-rules" aria-label="Password guidance" data-password-rules>
+                <li data-rule="length">6 or more characters</li>
+                <li data-rule="upper">One capital letter (recommended)</li>
+                <li data-rule="number">One number (recommended)</li>
+            </ul>
+            <div class="pf-dialog-actions">
+                <button type="button" class="sender-button sender-button-secondary" data-profile-close>Cancel</button>
+                <button type="submit" class="sender-button">Save</button>
+            </div>
+        </form>
+    </dialog>
 </div>

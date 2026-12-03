@@ -19,14 +19,31 @@ class Kyc extends MY_Controller
 
     /* ====== KYC ====== */
     public function index()
-    { //user dashboard, routed as dashboard
+    {
         $this->enforce_complete_profile();
-        // $this->return_to_user_dashboard(); //return user to dashboard if still loggedin
-        $this->dashboard_header('Identity Verification');
-        $data['user_id'] = $this->user_details->id;
-        $data['user_details'] = $this->user_details;
+        $this->load->helper('sender');
+        $user = $this->user_details;
+        $is_nigeria = $this->is_nigeria_kyc();
+        $state = [VERIFY_PENDING => 'pending', VERIFY_APPROVED => 'approved'][(int) $user->is_verified] ?? 'form';
+        $rejected = $state === 'form' && !empty($user->verification_rejection_reason);
+        $data = [
+            'title' => 'Verify your ID',
+            'current_page' => 'kyc',
+            'user_details' => $user,
+            'support_url' => sender_support_url(),
+            'kyc_state' => $state,
+            'is_nigeria' => $is_nigeria,
+            'id_options' => $is_nigeria
+                ? ['International Passport' => 'Passport', "Driver's License" => 'Driver’s license', 'NIN Slip' => 'NIN slip']
+                : ['Passport' => 'Passport', "Driver's License" => 'Driver’s license', 'Biometric Card' => 'Biometric card'],
+            'rejection' => $rejected ? [
+                'reason' => verification_rejection_reason_label($user->verification_rejection_reason),
+                'note' => trim((string) ($user->verification_rejection_note ?? '')),
+            ] : null,
+        ];
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/kyc', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 
 

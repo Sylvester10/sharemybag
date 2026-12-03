@@ -21,27 +21,50 @@ class History extends MY_Controller
 
     public function index()
     {
-        $activeOnly = $this->input->get('filter', true) === 'active';
-        $this->dashboard_header($activeOnly ? 'Active Bookings' : 'History');
-        $user_id = $this->user_details->id;
-        $data['active_only'] = $activeOnly;
-        $data['booking'] = $this->booking_read_model->get_bookings_by_user_id($user_id, $activeOnly);
-        $travellerIds = array_map(static function ($booking) { return (int) $booking->traveller_id; }, $data['booking']);
-        $data['booking_routes'] = $this->traveller_read_model->get_routes_by_ids($travellerIds);
+        $this->load->helper('sender');
+        $this->load->model('shipping_read_model');
         $this->load->library('booking_checkout_flow');
         $this->load->model('booking_checkout_model');
-        $data['resume_token'] = $this->booking_checkout_flow->intent();
-        $data['booking_checkout'] = [];
+        $user_id = $this->user_details->id;
+        $bookingId = filter_var($this->input->get('booking', true), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $filter = $this->input->get('filter', true);
+        $bookings = $this->booking_read_model->get_bookings_by_user_id($user_id);
+        $routes = $this->traveller_read_model->get_routes_by_ids(array_map(static function ($booking) { return (int) $booking->traveller_id; }, $bookings));
+        $manifested = $this->shipping_read_model->get_manifested_booking_ids(array_column($bookings, 'id'));
+
+        $checkouts = [];
         if ($this->booking_checkout_model->ready()) {
-            foreach ($data['booking'] as $booking) {
-                $checkout = $this->booking_checkout_model->checkout($booking->id,$user_id);
-                if (!$checkout || payment_status_normalize($booking->payment_status) === 'completed') { continue; }
-                $state = $this->booking_checkout_model->resume_state($booking,$user_id);
-                $data['booking_checkout'][$booking->id] = $state;
+            foreach ($bookings as $booking) {
+                if (payment_status_normalize($booking->payment_status) === 'completed' || !$this->booking_checkout_model->checkout($booking->id, $user_id)) { continue; }
+                $checkouts[$booking->id] = $this->booking_checkout_model->resume_state($booking, $user_id);
             }
         }
-        $data['user_country'] = $this->user_details->country;
+
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
+        $rows = sender_bookings($bookings, $routes, $manifested, $checkouts, $now->setTime(0, 0));
+        $counts = ['active' => 0, 'past' => 0];
+        foreach ($rows as $row) { $counts[$row['group']]++; }
+        $open = null;
+        foreach ($rows as $row) {
+            if ($bookingId && $row['id'] === $bookingId) { $open = $row; }
+        }
+        if (!in_array($filter, ['active', 'past', 'all'], true)) {
+            $filter = $open ? $open['group'] : ($counts['active'] ? 'active' : 'all');
+        }
+
+        $data = [
+            'title' => 'Bookings',
+            'current_page' => 'bookings',
+            'user_details' => $this->user_details,
+            'support_url' => sender_support_url(),
+            'rows' => $rows,
+            'counts' => $counts,
+            'filter' => $filter,
+            'open_id' => $open ? $open['id'] : 0,
+            'resume_token' => $this->booking_checkout_flow->intent(),
+        ];
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/history', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 }

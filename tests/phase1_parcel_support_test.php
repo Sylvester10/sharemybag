@@ -31,11 +31,11 @@ $userBookingsModel = file_get_contents($root . '/application/models/User_booking
 $bookingsModel = file_get_contents($root . '/application/models/Bookings_model.php');
 
 phase1_assert_contains($bookingView, 'id="parcel-guarantee-notice"', 'Parcel Guarantee should have a dedicated conditional notice.');
-phase1_assert_contains($bookingView, 'data-coverage="100"', 'The lower guarantee should map to 100 coverage.');
-phase1_assert_contains($bookingView, 'data-coverage="300"', 'The higher guarantee should map to 300 coverage.');
-phase1_assert_contains($bookingView, 'Parcel Protection⁺', 'The Plus option should use a superscript plus.');
-phase1_assert_contains($bookingView, 'data-protection-label="Parcel Protection"', 'The standard option should define its notice label.');
-phase1_assert_contains($bookingView, 'data-protection-label="Parcel Protection Plus"', 'The Plus option should define its notice label.');
+phase1_assert_contains($bookingView, "'3.99' => ['Parcel Protection', 100,", 'The lower guarantee should map to 100 coverage.');
+phase1_assert_contains($bookingView, "'13.99' => ['Parcel Protection Plus', 300,", 'The higher guarantee should map to 300 coverage.');
+phase1_assert_contains($bookingView, 'data-coverage="<?= $coverage ?>"', 'Each guarantee option should expose its coverage.');
+phase1_assert_contains($bookingView, "'Parcel Protection Plus'", 'The Plus option should be named in full.');
+phase1_assert_contains($bookingView, 'data-protection-label="<?= html_escape($label) ?>"', 'Each protection option should define its notice label.');
 phase1_assert_contains($bookingView, 'id="parcel-protection-name"', 'The notice should expose a dynamic protection name.');
 phase1_assert_contains($bookingView, 'id="parcel-guarantee-price"', 'The notice should show the selected guarantee price.');
 phase1_assert_contains($bookingView, 'aria-live="polite"', 'The conditional guarantee notice should announce changes accessibly.');
@@ -56,7 +56,7 @@ phase1_assert_contains($helper, 'Traveller:', 'The support message should includ
 phase1_assert_contains($helper, 'Route:', 'The support message should include the booking route.');
 phase1_assert_contains($helper, 'Amount:', 'The support message should include the booking amount.');
 
-phase1_assert_contains($historyView, 'Need help with this parcel?', 'Completed booking history should expose the WhatsApp support link.');
+phase1_assert_contains($historyView, 'Help with this parcel', 'Completed booking history should expose the WhatsApp support link.');
 phase1_assert_contains($successView, 'Need help with this parcel?', 'The booking success page should expose the WhatsApp support link.');
 phase1_assert_contains($emailView, 'Need help with this parcel?', 'The booking confirmation email should expose the WhatsApp support link.');
 phase1_assert_contains($controller, "set_flashdata('booking_success_id'", 'The success redirect should retain the completed booking context.');

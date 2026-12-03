@@ -21,9 +21,15 @@ class Market_place extends MY_Controller
 
     public function index()
     {
-        $this->dashboard_header('Market Place');
-        $user_id = $this->user_details->id;
-        $this->load->view('users/market_place');
-        $this->dashboard_footer();
+        $this->load->helper('sender');
+        $data = [
+            'title' => 'Traveller’s Market',
+            'current_page' => 'market',
+            'user_details' => $this->user_details,
+            'support_url' => sender_support_url(),
+        ];
+        $this->load->view('users/layout/sender_header', $data);
+        $this->load->view('users/market_place', $data);
+        $this->load->view('users/layout/sender_footer', $data);
     }
 }

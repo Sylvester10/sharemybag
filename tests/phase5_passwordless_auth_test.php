@@ -66,14 +66,15 @@ phase5_contains($loginView, "'field_name' => 'phone'", 'Login must use the share
 phase5_contains($loginView, 'data-login-email-panel', 'Login must default to the email field.');
 phase5_contains($loginView, 'data-login-identifier-toggle', 'Login must switch between email and phone within one form.');
 phase5_contains($loginView, "'country_code_name' => 'country_code'", 'Login must collect a selectable country code.');
-phase5_contains($loginView, 'Get One-Time Code', 'Passwordless mode must use the approved button label.');
-phase5_contains($loginView, 'Use Password Instead', 'Login must offer the password fallback.');
+phase5_contains($loginView, 'Email me a code', 'Passwordless mode must use the approved button label.');
+phase5_contains($loginView, 'Sign in with password', 'Login must offer the password fallback.');
 phase5_contains($loginView, 'data-passwordless-code-panel', 'OTP entry must replace the form without a page reload.');
-phase5_contains($loginJs, 'slideDown(200', 'Password mode should reveal the password field with the approved slide transition.');
-phase5_contains($profileView, 'phone_verification_control', 'Profile must expose phone verification in the input group.');
+phase5_contains($loginJs, '$passwordPanel.slideDown(duration', 'Password mode slides open.');
+phase5_contains($loginJs, '$passwordPanel.slideUp(duration', 'Code mode slides the password panel closed.');
+phase5_contains($profileView, 'data-profile-open="pf-phone"', 'Profile must expose phone verification from the phone row.');
 phase5_contains($profilePhoneControl, 'Verify Phone Number', 'Unverified profile phones must show a verification action.');
 phase5_contains($profileView, "'input_id_prefix' => 'phoneVerificationOtp'", 'Profile verification must use the shared six-box OTP control.');
-phase5_contains($profileView, 'phoneVerificationModal', 'Profile verification must use the approved modal.');
+phase5_contains($profileView, '<dialog class="pf-dialog" id="pf-phone"', 'Profile verification must use the phone dialog.');
 phase5_contains($adminController, 'authentication_settings', 'Super admin must be able to choose WhatsApp or SMS.');
 
 echo "PASS: Phase 5 passwordless authentication contracts are present.\n";

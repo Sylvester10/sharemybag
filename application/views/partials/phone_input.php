@@ -22,6 +22,7 @@ $value = isset($value) ? (string) $value : '';
 $default_country_code = isset($default_country_code) ? (string) $default_country_code : '+44';
 $selected_country = isset($selected_country) ? (string) $selected_country : '';
 $required = !empty($required);
+$show_required_marker = $show_required_marker ?? true;
 $readonly = !empty($readonly);
 $disabled = !empty($disabled);
 
@@ -53,7 +54,7 @@ if ($selected_country !== '' && isset($countries[$selected_country])) {
 <div class="<?php echo $escape($wrapper_class); ?>">
 	<?php if ($label !== ''): ?>
 		<label class="form-label" for="<?php echo $escape($input_id); ?>">
-			<?php echo $escape($label); ?><?php if ($required): ?> <span class="text-danger">*</span><?php endif; ?>
+			<?php echo $escape($label); ?><?php if ($required && $show_required_marker): ?> <span class="text-danger">*</span><?php endif; ?>
 		</label>
 	<?php endif; ?>
 
@@ -63,6 +64,7 @@ if ($selected_country !== '' && isset($countries[$selected_country])) {
 			name="<?php echo $escape($country_code_name); ?>"
 			class="<?php echo $escape($select_class); ?>"
 			data-smb-phone-country
+			aria-label="Country calling code"
 			<?php echo $required ? 'required' : ''; ?>
 			<?php echo ($readonly || $disabled) ? 'disabled' : ''; ?>>
 			<?php foreach ($countries as $country_name => $country_data): ?>

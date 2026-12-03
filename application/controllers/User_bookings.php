@@ -34,14 +34,18 @@ class User_bookings extends MY_Controller
                 $this->session->set_userdata('booking_prefill',['form'=>booking_checkout_form($form),'expires'=>time()+900]);
             }
         }
-        $this->dashboard_header('Search Travellers');
+        $this->load->helper('sender');
         $id = $this->user_details->id;
-        $data['is_verified'] = $this->user_details->is_verified;
-        $data['account_status'] = $this->user_details->account_status;
+        $data['title'] = 'Send';
+        $data['current_page'] = 'send';
+        $data['support_url'] = sender_support_url();
+        $data['account_on_hold'] = (int) $this->user_details->account_status === 0;
         $data['user_details'] = $this->user_details;
-        $data['is_profile_incomplete'] = $this->users_model->is_profile_incomplete($id);
+        $data['selected_route'] = sender_route($this->input->get('from', true), $this->input->get('to', true)) ?? [];
+        $data['recent_routes'] = $data['account_on_hold'] ? [] : sender_recent_routes($id);
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/search_travellers', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 
 
@@ -66,10 +70,23 @@ class User_bookings extends MY_Controller
             return;
         }
 
-        $travellers = $this->traveller_read_model->get_travellers_by_route($location, $destination);
+        $route = ['from' => $location, 'to' => $destination];
+        $session_key = 'sender_routes_' . (int) $this->user_details->id;
+        $recent = $this->session->userdata($session_key) ?: [];
+        $recent = array_filter($recent, static function ($previous) use ($route) { return $route !== $previous; });
+        array_unshift($recent, $route);
+        $this->session->set_userdata($session_key, array_slice($recent, 0, 4));
 
-        if (count($travellers) > 0) {
+        $travellers = $this->traveller_read_model->get_travellers_by_route($location, $destination);
+        if ($travellers) {
             $data = array();
+            $tomorrow = new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/London'));
+            $profile_completed = (
+                empty($this->user_details->number) ||
+                empty($this->user_details->address) ||
+                empty($this->user_details->state) ||
+                empty($this->user_details->post_code)
+            ) ? 0 : 1;
             foreach ($travellers as $traveller) {
                 $traveller = $this->travellers_model->update_traveller_space($traveller->id, true);
                 if (!$traveller) {
@@ -78,17 +95,10 @@ class User_bookings extends MY_Controller
 
                 $days = get_date_difference(date('Y-m-d H:i:s'), $traveller->travel_date);
                 $days = !$days ? 'Today' : ($days > 1 ? "$days Days" : "$days Day");
-                // Check if profile is complete
-                $profile_completed = (
-                    empty($this->user_details->number) ||
-                    empty($this->user_details->address) ||
-                    empty($this->user_details->state) ||
-                    empty($this->user_details->post_code)
-                ) ? 0 : 1;
-
                 $data[] = array(
                     'travel_date' => x_date($traveller->travel_date),
                     'days_remaining' => $days,
+                    'closes_today' => substr($traveller->travel_date, 0, 10) === $tomorrow->format('Y-m-d'),
                     'area' => $traveller->area,
                     'current_state' => $traveller->current_state,
                     'departure_state' => $traveller->departure_state,
@@ -146,7 +156,8 @@ class User_bookings extends MY_Controller
         }
         $data['resume_token'] = $this->booking_checkout_flow->intent();
         $data['booking_request_id'] = $this->booking_checkout_flow->new_request($traveller->id);
-        $this->dashboard_header('Buy Space');
+        $data['title'] = 'Book a space';
+        $data['current_page'] = 'checkout';
         $data['user_details'] = $this->user_details;
         $data['user_id'] = $this->user_details->id;
         $data['traveller_details'] = $traveller;
@@ -162,8 +173,9 @@ class User_bookings extends MY_Controller
         $data['one_pound'] = $pound_rate_obj ? $pound_rate_obj->rate : 0; // GBP to NGN rate
         $data['one_dollar'] = $cad_rate_obj ? $cad_rate_obj->rate : 0;   // CAD to NGN rate
 
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/book_space', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 
 
@@ -346,8 +358,11 @@ class User_bookings extends MY_Controller
             }
         }
 
-        $this->dashboard_header('Booking Successful');
+        $data['title'] = 'Booking confirmation';
+        $data['current_page'] = 'confirmation';
+        $data['user_details'] = $this->user_details;
+        $this->load->view('users/layout/sender_header', $data);
         $this->load->view('users/booking_success', $data);
-        $this->dashboard_footer();
+        $this->load->view('users/layout/sender_footer', $data);
     }
 }

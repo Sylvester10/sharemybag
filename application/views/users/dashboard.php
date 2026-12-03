@@ -1,297 +1,128 @@
-<div class="container-fluid">
-    <?php if (empty($phone_signin_enabled)): ?>
-        <div class="phone-signin-notice mb-4" role="note">
-            <span class="phone-signin-notice__icon" aria-hidden="true"><i class="ti ti-device-mobile"></i></span>
-            <div class="phone-signin-notice__content">
-                <strong>Enable phone sign-in</strong>
-                <span><?php echo !empty($phone_is_verified) ? 'Turn it on in your profile for faster sign-in.' : 'Verify your number in your profile for faster sign-in.'; ?></span>
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+$first_name = trim((string) $user_details->firstname);
+$hour = (int) $now->format('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+$verification = (int) $user_details->is_verified;
+$next = $parcels['next'];
+$needs_setup = $verification === VERIFY_NONE || $profile_incomplete;
+$profile_gap = sender_profile_gap($user_details);
+$landmark_country = $next['country'] ?? ($recent_routes[0]['to'] ?? '');
+?>
+<div class="sender-home-grid">
+    <header class="sender-card sender-hello">
+        <?php if ($now->format('n') === '12'): // Seasonal: shows in December only, gone from 1 January ?>
+        <svg class="sender-hello-hat" viewBox="0 0 120 100" aria-hidden="true" focusable="false">
+            <path d="M18 72C24 42 46 14 78 12c14-1 26 8 30 22-8-6-16-7-22-3 6 13 10 27 12 41z" fill="#d7263d"/>
+            <path d="M62 21c12 9 23 27 28 51h8c-2-14-6-28-12-41z" fill="#b01c30"/>
+            <rect x="8" y="62" width="100" height="24" rx="12" fill="#fff" stroke="#e6e7ea" stroke-width="2"/>
+            <circle cx="108" cy="38" r="11" fill="#fff" stroke="#e6e7ea" stroke-width="2"/>
+        </svg>
+        <?php endif; ?>
+        <div class="sender-hello-text">
+            <h1><?= html_escape($greeting . ($first_name !== '' ? ', ' . $first_name : '')) ?></h1>
+            <p><?= html_escape(sender_quote()) ?></p>
+        </div>
+        <img class="sender-hello-art" src="<?= base_url('assets/users/images/backgrounds/welcome-bg.svg') ?>" alt="" width="326" height="196" aria-hidden="true">
+    </header>
+
+    <div class="sender-stats">
+        <a class="sender-card sender-stat" href="<?= base_url('history?filter=active') ?>">
+            <span><strong><?= (int) $active_bookings ?></strong><small>Active</small></span>
+            <i class="ti ti-package" aria-hidden="true"></i>
+        </a>
+        <a class="sender-card sender-stat" href="<?= base_url('user_bookings') ?>">
+            <span><strong><?= (int) $available_travellers ?></strong><small>Available travellers</small></span>
+            <i class="ti ti-plane" aria-hidden="true"></i>
+        </a>
+    </div>
+
+    <?php if ($account_on_hold): ?>
+        <div class="sender-home-side">
+            <?php $this->load->view('users/partials/sender_hold', ['support_url' => $support_url]); ?>
+        </div>
+    <?php elseif ($needs_setup): ?>
+        <?php $steps_done = 2 + (int) !$profile_incomplete + (int) ($verification === VERIFY_APPROVED); ?>
+        <section class="sender-banner sender-setup sender-home-side" aria-labelledby="sender-setup-title">
+            <div class="sender-stack">
+            <div class="sender-setup-heading">
+                <h2 id="sender-setup-title">To do</h2>
+                <div class="sender-progress">
+                    <progress value="<?= $steps_done ?>" max="4" aria-label="Account setup progress"></progress>
+                    <span><?= $steps_done ?> of 4</span>
+                </div>
             </div>
-            <a class="phone-signin-notice__link" href="<?php echo base_url('profile'); ?>#pills-security">
-                Set up phone sign-in <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            <ul class="sender-checklist">
+                <li class="sender-step-done"><i class="ti ti-check" aria-label="Complete"></i><span>Create your account</span></li>
+                <li class="sender-step-done"><i class="ti ti-check" aria-label="Complete"></i><span>Verify your email</span></li>
+                <li class="<?= $profile_incomplete ? 'sender-step-current' : 'sender-step-done' ?>">
+                    <i class="ti <?= $profile_incomplete ? 'ti-circle' : 'ti-check' ?>" aria-hidden="true"></i>
+                    <span><?= html_escape($profile_gap['step'] ?? 'Add phone and address') ?></span>
+                    <?php if ($profile_incomplete && $profile_gap): ?><a class="sender-button sender-button-small" href="<?= base_url($profile_gap['path']) ?>"><?= html_escape($profile_gap['action']) ?></a><?php endif; ?>
+                </li>
+                <li class="<?= $verification === VERIFY_APPROVED ? 'sender-step-done' : ($profile_incomplete ? 'sender-step-later' : 'sender-step-current') ?>">
+                    <i class="ti <?= $verification === VERIFY_APPROVED ? 'ti-check' : 'ti-circle' ?>" aria-hidden="true"></i>
+                    <span>Verify your identity</span>
+                    <?php if (!$profile_incomplete && $verification === VERIFY_NONE): ?><a class="sender-button sender-button-small" href="<?= base_url('kyc') ?>">Begin</a><?php endif; ?>
+                </li>
+            </ul>
+            </div>
+            <?php $this->load->view('users/partials/sender_illustration', ['illustration' => $profile_incomplete ? 'address' : 'identity']); ?>
+        </section>
+    <?php elseif ($verification === VERIFY_PENDING): ?>
+        <section class="sender-banner sender-review sender-home-side" aria-labelledby="sender-review-title">
+            <div class="sender-stack">
+                <span class="sender-pill sender-pill-warning">In review</span>
+                <h2 id="sender-review-title">We’re checking your ID</h2>
+                <p>You’ll be notified by email once it’s done.</p>
+                <?php if ($support_url): ?>
+                    <a class="sender-button sender-button-chat" href="<?= html_escape($support_url) ?>">
+                        <i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Need it sooner? Message us
+                    </a>
+                <?php endif; ?>
+            </div>
+            <?php $this->load->view('users/partials/sender_illustration', ['illustration' => 'review']); ?>
+        </section>
+    <?php else: ?>
+        <section class="sender-banner sender-up-next sender-home-side" aria-labelledby="sender-next-title">
+            <?php $this->load->view('users/partials/sender_landmark', ['country' => $landmark_country]); ?>
+            <h2 id="sender-next-title" class="sender-banner-label">Up next</h2>
+            <?php if ($next): ?>
+                <div class="sender-event">
+                    <time class="sender-date-tile" datetime="<?= $next['date']->format('Y-m-d') ?>">
+                        <span><?= $next['date']->format('M') ?></span><strong><?= $next['date']->format('j') ?></strong>
+                    </time>
+                    <div class="sender-stack">
+                        <h3><?= html_escape($next['title']) ?></h3>
+                        <?php if ($next['address']): ?><p><?= html_escape($next['address']) ?></p><?php endif; ?>
+                        <p><?= html_escape(implode(' · ', array_filter([$next['route'], $next['address'] ? $next['schedule'] : $next['traveller']]))) ?></p>
+                    </div>
+                </div>
+                <a class="sender-button" href="<?= html_escape($next['href']) ?>">View booking</a>
+            <?php else: ?>
+                <div class="sender-stack">
+                    <h3><?= $active_bookings ? 'Nothing to drop off' : 'No parcels on the way' ?></h3>
+                    <?php if ($recent_routes): ?><p>Send again on a recent route.</p><?php endif; ?>
+                    <?php $this->load->view('users/partials/sender_route_chips', ['routes' => $recent_routes, 'compact' => true]); ?>
+                </div>
+                <a class="sender-button" href="<?= base_url('user_bookings') ?>"><i class="ti ti-briefcase" aria-hidden="true"></i>Send a parcel</a>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>
+
+<div class="sender-home-links">
+    <a class="sender-card sender-support-card" href="<?= base_url('travellers') ?>">
+        <i class="ti ti-plane-tilt sender-support-icon" aria-hidden="true"></i>
+        <span class="sender-support-copy"><strong>Become a traveller</strong><small>Earn from your spare luggage space</small></span>
+        <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    </a>
+    <?php if ($support_url): ?>
+        <div class="sender-card sender-support-card">
+            <span class="sender-support-copy"><strong>Questions?</strong><small>We reply on WhatsApp</small></span>
+            <a class="sender-button sender-button-small sender-button-chat" href="<?= html_escape($support_url) ?>" aria-label="Chat on WhatsApp">
+                <i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Chat
             </a>
         </div>
     <?php endif; ?>
-
-    <!-- <div id="snow-container" class="snow-container"></div> -->
-
-    <!-- Row -->
-    <div class="row">
-
-        <?php
-        // Array of encouraging messages
-        $quotes = [
-            "Believe in yourself and all that you are. You are stronger than you know.",
-            "Every small step forward is progress. Keep going!",
-            "You bring light and warmth to those around you—never forget that.",
-            "The best is yet to come. Keep pushing forward with hope!",
-            "You are capable of amazing things, just as you are.",
-            "Your kindness leaves a mark on everyone you meet.",
-            "Embrace today with an open heart; great things are on their way.",
-            "Even the smallest effort can make the biggest difference.",
-            "Trust in the magic of beginnings, and start where you are.",
-            "You're stronger than you think and loved more than you know.",
-            "Every day is a chance to grow, learn, and shine.",
-            "The world is better with you in it.",
-            "Keep your heart open and your spirit strong; you've got this!",
-            "You deserve joy, love, and all the good that life has to offer.",
-            "Kindness is a strength, and you have it in abundance.",
-            "Don’t forget to celebrate the small wins along the way.",
-            "You're creating something beautiful with each step forward.",
-            "May your day be filled with warmth, love, and endless possibilities.",
-            "Believe that you are worthy of all good things.",
-            "Your courage, resilience, and kindness inspire those around you."
-        ];
-
-        // Pick a random message
-        $random_quotes = $quotes[array_rand($quotes)];
-        ?>
-
-        <!-- // Confirm is user is verified -->
-        <?php if ($is_verified == VERIFY_NONE) { ?>
-
-            <?php
-            if ($is_profile_incomplete) { ?>
-
-                <div class="col-lg-12">
-                    <div class="card !tw-bg-[#020713] overflow-hidden">
-                        <div class="card-body">
-                            <div class="row justify-content-between">
-                                <div class="col-sm-9">
-                                    <h5 class="text-white mb-1">Complete Your Profile </h5>
-                                    <p class="card-subtitle">Complete your profile details to proceed with identity verification.</p>
-                                    <div class="ms-auto">
-                                        <a class="btn btn-primary mb-4 mt-3" href="<?php echo base_url('profile'); ?>">
-                                            Complete Profile
-                                        </a>
-                                    </div>
-                                </div>
-                                <div class="col-sm-3">
-                                    <div class="review-bg-col mb-n7 text-end">
-                                        <div class="lottie_vid">
-                                            <dotlottie-wc src="https://lottie.host/928aeecd-c6ec-44a1-b854-7aba3d17bbf7/YlYwMN8c8B.lottie" style="width: 170px;height: 180px"
-                                                autoplay loop></dotlottie-wc>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            <?php } else { ?>
-
-                <div class="col-lg-12">
-                    <div class="card !tw-bg-[#020713] overflow-hidden">
-                        <div class="card-body">
-                            <div class="row justify-content-between">
-                                <div class="col-sm-9">
-                                    <h5 class="text-white mb-1">ID Verification Required</h5>
-                                    <p class="card-subtitle">Click continue to begin the verification process.</p>
-                                    <div class="ms-auto">
-                                        <a class="btn btn-primary mb-4 mt-3" href="<?php echo base_url('kyc'); ?>">
-                                            Begin Verification
-                                        </a>
-                                    </div>
-                                </div>
-                                <div class="col-sm-3">
-                                    <div class="lottie_idVerification mb-n7 text-end">
-                                        <div class="lottie_vid">
-                                            <dotlottie-wc src="https://lottie.host/b3d01a07-111f-4c8b-984f-effae09ea9da/mdwRLRcbfu.lottie" style="width: 180px;height: 200px"
-                                                autoplay loop></dotlottie-wc>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            <?php } ?>
-
-        <?php } elseif ($is_verified == VERIFY_PENDING) { ?>
-
-            <div class="col-lg-12">
-                <div class="card !tw-bg-[#020713] overflow-hidden">
-                    <div class="card-body">
-                        <div class="row justify-content-between">
-                            <div class="col-sm-9">
-                                <h5 class="text-white mb-1">Verification Under Review </h5>
-                                <p class="card-subtitle">Your documents have been submitted and are currently being reviewed. <br> For faster processing, contact us via WhatsApp using the icon below.</p>
-                            </div>
-                            <div class="col-sm-3">
-                                <div class="lottie_pending mb-n7 text-end">
-                                    <div class="lottie_vid">
-                                        <dotlottie-wc src="https://lottie.host/6bf620d7-b72a-4a2c-876f-2e8a025a53f1/SzcSAio8JH.lottie" style="width: 200px;height: 170px"
-                                            autoplay loop></dotlottie-wc>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        <?php } ?>
-
-        <!-- welcome area -->
-        <!-- <div class="col-lg-12">
-			<div class="card text-bg-primary text-white overflow-hidden shadow-none">
-				<div id="snow-container" class="snow-container"></div>
-
-				<div class="card-body">
-					<div class="row justify-content-between align-items-center">
-						<div class="col-sm-8">
-							<h5 class="fw-semibold fs-7 text-white">Season's greetings, <?= $firstname ?>!</h5>
-							<p class="opacity-75"><?= $random_quotes; ?></p>
-						</div>
-						<div class="col-sm-4">
-							<div class="position-relative mb-n7 text-end">
-								<img src="<?php echo base_url(); ?>assets/users/images/backgrounds/welcome-bg.svg" alt="flexy-img" class="" height="150">
-								<img src="<?php echo base_url(); ?>assets/users/images/illustrations/christmas-tree.png" alt="flexy-img" class="img-fluid" width="100px">
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div> -->
-
-        <div class="col-lg-12 mb-3">
-            <div class="row justify-content-between align-items-center">
-                <div class="col-sm-8">
-                    <h5 class="fw-semibold fs-7 mb-1">Hello, <?= $firstname ?> 👋 </h5>
-                    <p class="opacity-75"><?= $random_quotes; ?></p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Column -->
-        <div class="col-lg-12 swiper-web">
-            <div class="row">
-
-                <div class="col-md-6">
-                    <!-- earnings card -->
-                    <a href="<?php echo base_url('history?filter=active'); ?>">
-                        <div class="card text-bg-primary">
-                            <div class="card-body p-4">
-                                <span>
-                                    <i class="ti ti-briefcase fs-8"></i>
-                                </span>
-                                <h4 class="card-title text-white mt-3 mb-0"><?= $active_bookings ?></h4>
-                                <p class="card-text text-white opacity-75 fs-3 fw-normal">
-                                    Active Bookings
-                                </p>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="col-md-6">
-                    <!-- earnings card -->
-                    <a href="<?php echo base_url('user_bookings'); ?>">
-                        <div class="card text-bg-primary">
-                            <div class="card-body p-4">
-                                <span>
-                                    <i class="ti ti-plane-departure fs-8"></i>
-                                </span>
-                                <h4 class="card-title text-white mt-3 mb-0"><?= $approved_travellers ?></h4>
-                                <p class="card-text text-white fs-3 fw-normal">
-                                    Available Travellers
-                                </p>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
-            </div>
-        </div>
-
-        <div class="col-12 swiper-mobile">
-            <div class="swiper mySwiper">
-                <div class="swiper-wrapper">
-
-                    <div class="swiper-slide">
-                        <!-- earnings card -->
-                        <a href="<?php echo base_url('history?filter=active'); ?>">
-                            <div class="card text-bg-primary">
-                                <div class="card-body p-4">
-                                    <span>
-                                        <i class="ti ti-briefcase fs-8"></i>
-                                    </span>
-                                    <h4 class="card-title text-white mt-3 mb-0"><?= $active_bookings ?></h4>
-                                    <p class="card-text text-white opacity-75 fs-3 fw-normal">
-                                        Active Bookings
-                                    </p>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-
-                    <div class="swiper-slide">
-                        <!-- earnings card -->
-                        <a href="<?php echo base_url('user_bookings'); ?>">
-                            <div class="card text-bg-primary">
-                                <div class="card-body p-4">
-                                    <span>
-                                        <i class="ti ti-plane-departure fs-8"></i>
-                                    </span>
-                                    <h4 class="card-title text-white mt-3 mb-0"><?= $approved_travellers ?></h4>
-                                    <p class="card-text text-white fs-3 fw-normal">
-                                        Available Travellers
-                                    </p>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-
-                </div>
-                <!-- <div class="swiper-pagination"></div> -->
-            </div>
-        </div>
-
-        <div class="col-lg-12">
-            <div class="card card-border overflow-hidden">
-                <div class="card-body">
-                    <div class="row justify-content-between align-items-center">
-                        <div class="col-sm-8">
-                            <h5 class="fw-semibold fs-7">Want to earn some money?</h5>
-                            <p class="opacity-75">Register as a traveller and advertise your bag space to earn some extra cash.</p>
-                            <a href="<?php echo base_url('travellers'); ?>" target="_blank" class="btn btn-primary mt-2">Register Now</a>
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="position-relative mb-n7 text-end">
-                                <img src="<?php echo base_url(); ?>assets/users/images/backgrounds/welcome-bg.svg" alt="flexy-img" class="" height="150">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Tracking results modal -->
-        <div class="modal fade" id="tracking-detail" tabindex="-1" aria-labelledby="vertical-center-modal" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered tracking-details">
-                <div class="modal-content" id="trackingIdContainer">
-                    <div class="modal-header d-flex text-center text-bg-primary">
-                        <h4 class="modal-title text-white" id="m-trackingNumber">
-                            No Information
-                        </h4>
-                    </div>
-                    <div class="modal-body">
-                        <hr>
-                        <div class="px-3" id="trackingHistory">
-
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn bg-danger-subtle text-danger  waves-effect text-start" data-bs-dismiss="modal">
-                            Close
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-    <!-- Row -->
 </div>

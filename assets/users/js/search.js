@@ -1,8 +1,8 @@
-jQuery(document).ready(function ($) {
-    ('use strict');
+jQuery(function ($) {
+    'use strict';
 
     function escapeHtml(value) {
-        return String(value || '')
+        return String(value ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -10,318 +10,189 @@ jQuery(document).ready(function ($) {
             .replace(/'/g, '&#039;');
     }
 
-    function compactJoin(values, separator) {
-        return values
-            .filter(function (value) {
-                return (
-                    value !== undefined &&
-                    value !== null &&
-                    String(value).trim() !== ''
-                );
-            })
-            .join(separator);
+    function departsIn(days) {
+        var text = String(days || '').trim();
+        return /^\d/.test(text) ? 'in ' + text.toLowerCase() : text;
     }
 
+    var lockIcon = '<i class="ti ti-lock" aria-hidden="true"></i>';
+
     function buildTravellerAction(traveller) {
-        var buyUrl = `${base_url}buy-bag-space/${traveller.hash}`;
-
-        if (
-            traveller.destination === 'United Kingdom' ||
-            traveller.destination === 'Canada'
-        ) {
-            if (traveller.is_verified === 0 || traveller.is_verified === 1) {
-                return {
-                    type: 'modal',
-                    html: `<button class="btn btn-primary traveller-card-action" data-bs-toggle="modal" data-bs-target="#verifyID">
-                  Buy Space <i class="ti ti-arrow-up-right-circle"></i>
-                </button>`,
-                };
-            }
-
-            if (traveller.bag_locked == 1) {
-                return {
-                    type: 'disabled',
-                    html: `<button class="btn btn-warning traveller-card-action" disabled>
-                  Bag is Locked <i class="ti ti-lock"></i>
-                </button>`,
-                };
-            }
-
-            if (traveller.available_space == 0) {
-                return {
-                    type: 'disabled',
-                    html: `<button class="btn btn-danger traveller-card-action" disabled>
-                  Bag is Full <i class="ti ti-luggage-off"></i>
-                </button>`,
-                };
-            }
-
-            return {
-                type: 'link',
-                href: buyUrl,
-                html: `<a href="${buyUrl}" class="btn btn-primary traveller-card-action">
-                Buy Space <i class="ti ti-luggage"></i>
-              </a>`,
-            };
+        if (Number(traveller.bag_locked) === 1) {
+            return '<button type="button" class="sender-button sender-button-small" disabled>' + lockIcon + 'Locked</button>';
+        }
+        if (Number(traveller.available_space) <= 0) {
+            return '<button type="button" class="sender-button sender-button-small" disabled>Full</button>';
         }
 
-        if (traveller.destination === 'Nigeria') {
-            if (traveller.profile_completed === 0) {
-                return {
-                    type: 'modal',
-                    html: `<button class="btn btn-primary traveller-card-action" data-bs-toggle="modal" data-bs-target="#goToProfile">
-                  Buy Space <i class="ti ti-arrow-up-right-circle fs-5"></i>
-                </button>`,
-                };
-            }
-
-            if (traveller.bag_locked == 1) {
-                return {
-                    type: 'disabled',
-                    html: `<button class="btn btn-warning traveller-card-action" disabled>
-                  Bag is Locked <i class="ti ti-lock"></i>
-                </button>`,
-                };
-            }
-
-            if (traveller.available_space == 0) {
-                return {
-                    type: 'disabled',
-                    html: `<button class="btn btn-danger traveller-card-action" disabled>
-                  Bag is Full <i class="ti ti-luggage-off"></i>
-                </button>`,
-                };
-            }
-
-            return {
-                type: 'link',
-                href: buyUrl,
-                html: `<a href="${buyUrl}" class="btn btn-primary traveller-card-action">
-                Buy Space <i class="ti ti-luggage"></i>
-              </a>`,
-            };
+        var needsIdentity = ['United Kingdom', 'Canada'].includes(traveller.destination) &&
+            [0, 1].includes(Number(traveller.is_verified));
+        var needsProfile = Number(traveller.profile_completed) === 0 &&
+            (needsIdentity || traveller.destination === 'Nigeria');
+        if (needsIdentity || needsProfile) {
+            var target = needsIdentity && Number(traveller.is_verified) === 1 ? '#verifyPending'
+                : (needsProfile ? '#goToProfile' : '#verifyID');
+            return '<button type="button" class="sender-button sender-button-small" data-bs-toggle="modal" data-bs-target="' + target + '">Book</button>';
         }
 
-        if (traveller.bag_locked == 1) {
-            return {
-                type: 'disabled',
-                html: `<button class="btn btn-warning traveller-card-action" disabled>
-                Bag is Locked <i class="ti ti-lock"></i>
-              </button>`,
-            };
-        }
-
-        return {
-            type: 'link',
-            href: buyUrl,
-            html: `<a href="${buyUrl}" class="btn btn-primary traveller-card-action">
-              Buy Spaces <i class="ti ti-luggage"></i>
-            </a>`,
-        };
+        var href = base_url + 'buy-bag-space/' + encodeURIComponent(traveller.hash);
+        return '<a href="' + escapeHtml(href) + '" class="sender-button sender-button-small">Book</a>';
     }
 
     function buildTravellerCard(traveller) {
-        var action = buildTravellerAction(traveller);
-        var finalDestination = traveller.destination_area
-            ? compactJoin(
-                  [traveller.destination_area, traveller.arrival_state],
-                  ', '
-              )
-            : traveller.arrival_state;
-        var currentLocation = compactJoin(
-            [traveller.area, traveller.current_state],
-            ', '
-        );
-        var routeText = `${currentLocation || 'Current location'} to ${finalDestination || 'Final destination'}`;
-        var routeInitial = traveller.destination
-            ? String(traveller.destination).charAt(0).toUpperCase()
-            : 'S';
-        var safeHref = action.href ? escapeHtml(action.href) : '';
-        var clickableAttrs =
-            action.type === 'link'
-                ? ` data-traveller-href="${escapeHtml(action.href)}" tabindex="0" role="link" aria-label="Buy space from traveller traveling on ${escapeHtml(traveller.travel_date)}"`
-                : '';
-        var clickableClass =
-            action.type === 'link' ? ' traveller-result-card-clickable' : '';
-
+        var from = [traveller.area, traveller.current_state].filter(Boolean).join(', ');
+        var to = [traveller.destination_area, traveller.arrival_state].filter(Boolean).join(', ');
+        var airports = [traveller.departure_state, traveller.arrival_airport].filter(Boolean).join(' → ');
+        var locked = Number(traveller.bag_locked) === 1;
+        var full = Number(traveller.available_space) <= 0;
+        var space = locked ? lockIcon + '<strong>Bag locked</strong>'
+            : (full ? '<strong>Full</strong>' : '<strong>' + escapeHtml(traveller.available_space) + ' kg</strong> <small>free</small>');
         return `
-      <article class="traveller-result-card${clickableClass}"${clickableAttrs}>
-        <div class="traveller-card-visual" aria-hidden="true">
-            <span>${escapeHtml(traveller.available_space)}</span>
-            <small>KG available</small>
-        </div>
-
-        <div class="traveller-card-content">
-          <h5 class="traveller-card-route">${escapeHtml(routeText)}</h5>
-
-          <div class="traveller-card-meta">
-            <span><i class="ti ti-calendar"></i> ${escapeHtml(traveller.travel_date)}</span>
-            <span><i class="ti ti-clock"></i> ${escapeHtml(traveller.days_remaining)}</span>
-            <span><i class="ti ti-plane-departure"></i> ${escapeHtml(traveller.departure_state)}</span>
-            <span><i class="ti ti-plane-arrival"></i> ${escapeHtml(traveller.arrival_airport)}</span>
-          </div>
-        </div>
-
-        <div class="traveller-card-cta">
-            <div class="traveller-card-space d-md-none d-lg-none">
-                <span>${escapeHtml(traveller.available_space)}</span>
-                <small>KG available</small>
-            </div>
-            ${action.type === 'link' ? action.html.replace(action.href, safeHref) : action.html}
-        </div>
-      </article>`;
+            <article class="sender-card sender-result${locked ? ' sender-result-unavailable sender-result-locked' : (full ? ' sender-result-unavailable' : '')}">
+                <header class="sender-result-header">
+                    <strong class="sender-result-date"><i class="ti ti-calendar" aria-hidden="true"></i>${escapeHtml(traveller.travel_date)}</strong>
+                    <small class="${traveller.closes_today ? 'sender-closes-today' : ''}">${escapeHtml(traveller.closes_today ? 'Closes today' : departsIn(traveller.days_remaining))}</small>
+                </header>
+                <div class="sender-result-route">
+                    <h3>${escapeHtml(from || 'Origin')} <span class="sender-result-to">to</span> ${escapeHtml(to || traveller.destination)}</h3>
+                    ${airports ? '<p>' + escapeHtml(airports) + '</p>' : ''}
+                </div>
+                <footer class="sender-result-footer">
+                    <span class="sender-result-space">${space}</span>
+                    ${buildTravellerAction(traveller)}
+                </footer>
+            </article>`;
     }
 
+    var flags = {'United Kingdom': 'gb', 'Nigeria': 'ng', 'Canada': 'ca'};
     function updateRouteOptionAvailability() {
-        var location = $('#select_location').val();
-        var destination = $('#select_destination').val();
+        ['select_location', 'select_destination'].forEach(function (id) {
+            var select = document.getElementById(id);
+            var opposite = document.getElementById(id === 'select_location' ? 'select_destination' : 'select_location');
+            if (!select || !opposite) return;
+            var oppositeValue = opposite.value;
+            $(select).find('option').each(function () {
+                var shouldExclude = Boolean(oppositeValue) && this.value === oppositeValue;
+                $(this).prop('disabled', shouldExclude).prop('hidden', shouldExclude);
+            });
 
-        $('#select_location option').each(function () {
-            var shouldExclude =
-                Boolean(destination) && $(this).val() === destination;
-            $(this)
-                .prop('disabled', shouldExclude)
-                .prop('hidden', shouldExclude);
-        });
-
-        $('#select_destination option').each(function () {
-            var shouldExclude = Boolean(location) && $(this).val() === location;
-            $(this)
-                .prop('disabled', shouldExclude)
-                .prop('hidden', shouldExclude);
+            var flag = flags[select.value];
+            var flagNode = document.querySelector('[data-route-flag="' + id + '"]');
+            if (!flagNode) return;
+            flagNode.className = flag ? 'cf-16 cf-' + flag : 'cf-16';
+            flagNode.hidden = !flag;
         });
     }
 
-    function handleRouteChange(changedSelect, otherSelect) {
-        if (changedSelect.val() && changedSelect.val() === otherSelect.val()) {
-            otherSelect.val('');
-        }
+    function showDestinationLandmark() {
+        var banner = document.querySelector('.sender-search');
+        var to = document.getElementById('select_destination');
+        if (banner && to) banner.setAttribute('data-destination', to.value);
+    }
 
+    function resetSearchResults() {
+        $('.search-results-card, #sender-search-error').addClass('d-none');
+        $('#sender-search-status').text('');
+        $('[data-search-recent]').removeClass('d-none');
+    }
+
+    // Recent routes fill the form and search in place: no page load.
+    $(document).on('click', '[data-route-from][data-route-to]', function (e) {
+        var from = document.getElementById('select_location');
+        var to = document.getElementById('select_destination');
+        if (!from || !to || !document.getElementById('search_form')) return;
+        e.preventDefault();
+        from.value = this.getAttribute('data-route-from');
+        to.value = this.getAttribute('data-route-to');
         updateRouteOptionAvailability();
-    }
-
-    $('#select_location').on('change', function () {
-        handleRouteChange($(this), $('#select_destination'));
+        showDestinationLandmark();
+        $('#search_form').trigger('submit');
     });
 
-    $('#select_destination').on('change', function () {
-        handleRouteChange($(this), $('#select_location'));
+    $('#select_location, #select_destination').on('change', function () {
+        updateRouteOptionAvailability();
+        showDestinationLandmark();
+        resetSearchResults();
+    });
+
+    $('[data-swap-route]').on('click', function () {
+        var from = document.getElementById('select_location');
+        var to = document.getElementById('select_destination');
+        var previousOrigin = from.value;
+        from.value = to.value;
+        to.value = previousOrigin;
+        updateRouteOptionAvailability();
+        showDestinationLandmark();
+        resetSearchResults();
     });
 
     updateRouteOptionAvailability();
 
-    $('#search-results').on(
-        'click',
-        '.traveller-result-card-clickable',
-        function (e) {
-            if ($(e.target).closest('a, button').length) {
-                return;
-            }
-
-            window.location.href = $(this).data('traveller-href');
-        }
-    );
-
-    $('#search-results').on(
-        'keydown',
-        '.traveller-result-card-clickable',
-        function (e) {
-            if (e.key !== 'Enter' && e.key !== ' ') {
-                return;
-            }
-
-            e.preventDefault();
-            window.location.href = $(this).data('traveller-href');
-        }
-    );
-
-    // Search
     $('#search_form').submit(function (e) {
         e.preventDefault();
         var form = $(this);
-        var location = String($('#select_location').val() || '').trim();
-        var destination = String($('#select_destination').val() || '').trim();
+        var location = $('#select_location').val();
+        var destination = $('#select_destination').val();
         var submitButton = form.find('.traveller-search-submit');
-        var url = form.attr('action');
+        var errorMessage = $('#sender-search-error');
+        var routeControls = form.find('select, [data-swap-route]');
         if (submitButton.prop('disabled')) return;
 
         if (!location || !destination || location === destination) {
-            toastr.error(
-                'Select two different route locations.',
-                'Check Your Route'
-            );
+            errorMessage.text('Select two different route locations.').removeClass('d-none');
             return;
         }
 
+        var payload = form.serialize();
+        $('[data-search-stage]').removeClass('d-none');
         $('#search-spinner').removeClass('d-none');
-        $('.search-results-card').addClass('d-none');
+        $('.search-results-card, [data-search-recent], #sender-search-error').addClass('d-none');
         $('#search-results').attr('aria-busy', 'true').html('');
+        $('#sender-search-status').text('');
         submitButton.prop('disabled', true);
+        routeControls.prop('disabled', true);
 
         $.ajax({
-            url: url,
+            url: form.attr('action'),
             type: 'POST',
-            data: form.serialize(),
-            contentType: 'application/x-www-form-urlencoded',
+            data: payload,
             dataType: 'json',
             success: function (response) {
-                var html_response = '';
-
-                if (
-                    response.csrf_hash &&
-                    typeof updateGlobalCsrfHash === 'function'
-                ) {
+                if (response.csrf_hash && typeof updateGlobalCsrfHash === 'function') {
                     updateGlobalCsrfHash(response.csrf_hash);
                 }
 
-                if (response.status) {
-                    html_response += `
-            <div class="card !tw-bg-[#020713] mb-3">
-              <div class="card-body">
-                <p class="text-white text-center mt-0 mb-0">Last drop off date is 24hrs before a traveller’s departure</p>
-              </div>
-            </div>
-
-            <div class="traveller-results-header">
-              <p>We found <span class="traveller-results-kicker">${response.travellers.length}</span> traveller(s)</p>
-            </div>
-
-            <div class="traveller-results-grid">`;
-
-                    response.travellers.forEach(function (traveller) {
-                        html_response += buildTravellerCard(traveller);
-                    });
-
-                    html_response += `</div>`;
-
-                    $('#search-results').html(html_response);
-                    $('.search-results-card').removeClass('d-none');
+                var travellers = Array.isArray(response.travellers) ? response.travellers : [];
+                var html;
+                var hasResults = response.status && travellers.length > 0;
+                var resultLabel = travellers.length + (travellers.length === 1 ? ' traveller' : ' travellers');
+                if (hasResults) {
+                    html = `<header class="sender-section-heading sender-results-heading">
+                        <h2>${resultLabel}</h2>
+                    </header><div class="sender-search-grid">${travellers.map(buildTravellerCard).join('')}</div>`;
                 } else {
-                    var noResultsHtml = `
-                              <div class="card mb-0">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-center">
-                                        <dotlottie-wc src="https://lottie.host/764ac1e3-50ac-465b-89a9-8259af46e54b/Qx6tMx1p9G.lottie" style="width: 150px;height: 150px" autoplay loop></dotlottie-wc>
-                                    </div>
-                                    <h4 class="card-title mb-3 mt-3 text-center">No Traveller Available</h4>
-                                    <p class="text-center mb-0">${escapeHtml(response.msg || 'No travellers are available for that route right now.')}</p>
-                                </div>
-                            </div>`;
-                    $('#search-results').html(noResultsHtml);
-                    $('.search-results-card').removeClass('d-none');
+                    html = $('#sender-search-empty').html();
                 }
+
+                $('#search-results').html(html);
+                $('.search-results-card').removeClass('d-none');
+                $('#sender-search-status').text(hasResults ? resultLabel + ' found' : 'No travellers on this route yet');
             },
-            error: function () {
-                toastr.error(
-                    'We could not complete your search. Please try again.',
-                    'Search Unavailable'
-                );
+            error: function (xhr) {
+                var fallback = 'We could not complete your search. Please try again.';
+                var message = typeof getAjaxErrorMessage === 'function' ? getAjaxErrorMessage(xhr, fallback).message : fallback;
+                toastr.error(message, 'Search failed');
+                $('[data-search-recent]').removeClass('d-none');
             },
             complete: function () {
                 $('#search-spinner').addClass('d-none');
                 $('#search-results').attr('aria-busy', 'false');
+                routeControls.prop('disabled', false);
                 submitButton.prop('disabled', false);
             },
         });
     });
+
+    var prefilled = document.querySelector('#search_form[data-search-prefilled="true"]');
+    if (prefilled) prefilled.requestSubmit();
 });
