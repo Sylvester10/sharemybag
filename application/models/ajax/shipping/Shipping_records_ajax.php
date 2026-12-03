@@ -18,6 +18,7 @@ class Shipping_records_ajax extends CI_Model
         'shipping_records.staff_name',
     );
     private $column_search = array(
+        'bookings.tracking_id',
         'shipping_records.staff_name',
         'admins.role',
         'bookings.user_fullname',

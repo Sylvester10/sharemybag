@@ -11,7 +11,7 @@ class Pending_travellers_ajax extends CI_Model
 
 	var $table = 'travellers';
 	var $column_order = array(null, 'travellers.id', 'travellers.itinerary_photo', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.destination', 'travellers.travel_date', 'travellers.status', 'travellers.date_added');
-	var $column_search = array('travellers.id', 'travellers.itinerary_photo', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.destination', 'travellers.travel_date', 'travellers.status', 'travellers.date_added');
+	var $column_search = array('travellers.id', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.destination', 'travellers.travel_date', 'travellers.status', 'travellers.date_added');
 	var $order = array('travellers.travel_date' => 'ASC');
 
 
@@ -67,8 +67,7 @@ class Pending_travellers_ajax extends CI_Model
 		$where = "status = 'Pending' ";
 
 		$this->db->where($where);
-		$query = $this->db->get();
-		return $query->num_rows();
+		return $this->db->count_all_results();
 	}
 
 

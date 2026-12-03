@@ -14,7 +14,7 @@ class Upcoming_travellers_ajax extends CI_Model
 
     var $table = 'travellers';
     var $column_order = array(null, null, 'travellers.travel_date', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.arrival_airport', 'travellers.destination', 'travellers.address', 'travellers.airline', 'travellers.arrival_date', 'travellers.original_bag_space', 'travellers.used_space',  'travellers.available_space', /* 'travellers.referred_by', */ 'travellers.status', 'travellers.date_added');
-    var $column_search = array('travellers.travel_date', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.arrival_airport', 'travellers.destination', 'travellers.address', 'travellers.airline', 'travellers.arrival_date', 'travellers.original_bag_space', 'travellers.used_space',  'travellers.available_space', /* 'travellers.referred_by', */ 'travellers.status', 'travellers.date_added');
+    var $column_search = array('travellers.travel_date', 'travellers.fullname', 'travellers.phone', 'travellers.alt_phone', 'travellers.email', 'travellers.location', 'travellers.arrival_airport', 'travellers.destination', 'travellers.address', 'travellers.airline', 'travellers.arrival_date', /* 'travellers.referred_by', */ 'travellers.status', 'travellers.date_added');
     var $order = array('travellers.travel_date' => 'desc');
 
     private function the_query()
@@ -91,21 +91,13 @@ class Upcoming_travellers_ajax extends CI_Model
 
     public function count_filtered_records($destination = null)
     {
-        $search_value = datatable_search_value();
-        $this->db->from('travellers');
-        ci_where_not_deleted($this->db, 'travellers');
+        // Same search as get_records(), so the count matches the rows shown.
+        $this->the_query();
         $this->db->where('travellers.status', 'Approved');
         $this->db->where('travellers.travel_date >=', date('Y-m-d'));
 
         if (!empty($destination)) {
             $this->db->where('travellers.destination', $destination);
-        }
-
-        if ($search_value !== '') {
-            $this->db->group_start();
-            $this->db->like('travellers.fullname', $search_value);
-            $this->db->or_like('travellers.email', $search_value);
-            $this->db->group_end();
         }
 
         return $this->db->count_all_results();

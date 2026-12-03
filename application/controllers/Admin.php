@@ -31,6 +31,17 @@ class Admin extends MY_Controller
 
 
 
+	/* ====== CSRF token refresh (admin tables retry once with this after a 403) ====== */
+	public function csrf_token()
+	{
+		$this->output
+			->set_content_type('application/json')
+			->set_header('Cache-Control: no-store')
+			->set_output(json_encode(['csrf_hash' => $this->security->get_csrf_hash()]));
+	}
+
+
+
 	/* ====== Dashboard ====== */
 	public function index()
 	{ //admin dashboard, routed as dashboard

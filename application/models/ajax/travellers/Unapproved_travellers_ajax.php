@@ -11,7 +11,7 @@ class Unapproved_travellers_ajax extends CI_Model
 
 	var $table = 'travellers';
 	var $column_order = array(null, 'travellers.id', 'travellers.itinerary_photo', 'travellers.fullname', 'travellers.phone', 'travellers.email', 'travellers.airline', 'travellers.travel_date', 'travellers.bag_space');
-	var $column_search = array('travellers.id', 'travellers.itinerary_photo', 'travellers.fullname', 'travellers.phone', 'travellers.email', 'travellers.airline', 'travellers.travel_date', 'travellers.bag_space');
+	var $column_search = array('travellers.id', 'travellers.fullname', 'travellers.phone', 'travellers.email', 'travellers.airline', 'travellers.travel_date');
 	var $order = array('travellers.travel_date' => 'ASC');
 
 
@@ -67,8 +67,7 @@ class Unapproved_travellers_ajax extends CI_Model
 		$where = "status = 'Unapproved' ";
 
 		$this->db->where($where);
-		$query = $this->db->get();
-		return $query->num_rows();
+		return $this->db->count_all_results();
 	}
 
 

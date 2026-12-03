@@ -58,8 +58,7 @@ class Exchange_ajax extends CI_Model
 	function count_filtered_records()
 	{
 		$this->the_query();
-		$query = $this->db->get();
-		return $query->num_rows();
+		return $this->db->count_all_results();
 	}
 
 
