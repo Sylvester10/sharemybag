@@ -9,6 +9,7 @@ function $(selector) {
     return {
         addClass(value) { element.classes.add(value); return this; },
         removeClass(value) { element.classes.delete(value); return this; },
+        toggleClass(value, enabled) { enabled ? element.classes.add(value) : element.classes.delete(value); return this; },
         attr(key, value) { if (value === undefined) return element.attrs[key]; element.attrs[key] = value; return this; },
         val() { return element.value; },
     };
@@ -17,17 +18,17 @@ $.each = (values, callback) => Object.entries(values).forEach(([key, value]) => 
 const messages = [];
 const context = { $, window: { AdminModalValidation: { setFieldError: (field, message) => messages.push(message) } } };
 vm.createContext(context);
-for (const name of ['shippingSetStep', 'shippingShowFieldErrors']) {
+for (const name of ['shippingShowDetails', 'shippingShowFieldErrors']) {
     const match = source.match(new RegExp('    function ' + name + '\\([^]*?\\n    }'));
     assert(match, `${name} exists`);
     vm.runInContext(match[0], context);
 }
-$('#manageShippingModal').attr('data-prefill-only', '1');
-context.shippingSetStep(2);
+context.shippingShowDetails(true, false);
 assert(elements.get('#shipping_back_btn').classes.has('d-none'), 'Prefilled Arrival shipping hides Back');
-$('#manageShippingModal').attr('data-prefill-only', '0');
-context.shippingSetStep(2);
+context.shippingShowDetails(true, true);
 assert(!elements.get('#shipping_back_btn').classes.has('d-none'), 'Search-based shipping retains Back');
+context.shippingShowDetails(false, false);
+assert(elements.get('#shipping_details_panel, #shipping_details_footer').classes.has('d-none'), 'The booking search hides the details form and footer');
 context.shippingShowFieldErrors({ pickup_address: 'Do not show this message' });
 assert(elements.get('#shipping_pickup_address').classes.has('admin-form-modal__control--invalid'));
 assert.strictEqual(elements.get('#shipping_pickup_address').attrs['aria-invalid'], 'true');

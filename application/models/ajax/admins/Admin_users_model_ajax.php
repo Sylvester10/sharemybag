@@ -2,6 +2,8 @@
 defined('BASEPATH') or exit('No direct script access allowed');
 
 
+require_once __DIR__ . '/User_list_query.php';
+
 class Admin_users_model_ajax extends CI_Model
 {
     public function __construct()
@@ -11,76 +13,9 @@ class Admin_users_model_ajax extends CI_Model
         $this->load->model('user_read_model');
     }
 
-    var $table = 'users';
-    var $column_order = array(null, 'selfie', 'id_card', 'firstname', 'number', 'email', 'country', 'account_status', 'last_login', 'date_registered'); //set column field database for datatable orderable
-    var $column_search = array('firstname', 'number', 'email', 'country', 'account_status', 'last_login', 'date_registered'); //set column field database for datatable searchable
-    var $order = array('date_registered' => 'DESC');
+    use User_list_query;
 
-
-    private function the_query()
-    {
-        $search_value = datatable_search_value();
-        $support = get_instance()->get_admin_role() === 'customer_support';
-        $columns = $support
-            ? array(null, null, 'firstname', 'number', 'country', 'is_verified', 'account_status', 'last_login', 'date_registered')
-            : array(null, null, null, null, null, 'firstname', 'number', 'country', 'is_verified', 'account_status', 'last_login', 'date_registered');
-        $this->db->from($this->table);
-        ci_where_not_deleted($this->db, $this->table);
-        $i = 0;
-        $search_columns = array_diff($this->column_search, array('selfie', 'id_card', 'utility'));
-        $search_columns = array_values($search_columns);
-        foreach ($search_columns as $item) // loop column
-        {
-            if ($search_value !== '') // if datatable send POST for search
-            {
-                if ($i === 0) // first loop
-                {
-                    $this->db->group_start(); // open bracket. query Where with OR clause better with bracket. because maybe can combine with other WHERE with AND.
-                    $this->db->like($item, $search_value);
-                } else {
-                    $this->db->or_like($item, $search_value);
-                }
-                if (count($search_columns) - 1 == $i) //last loop
-                    $this->db->group_end(); //close bracket
-            }
-            $i++;
-        }
-        if (isset($_POST['order'])) { // here order processing
-            $column = $columns[(int) $_POST['order']['0']['column']] ?? null;
-            if ($column) {
-                $this->db->order_by($column, strtolower($_POST['order']['0']['dir']) === 'asc' ? 'asc' : 'desc');
-            }
-        } else if (isset($this->order)) {
-            $order = $this->order;
-            $this->db->order_by(key($order), $order[key($order)]);
-        }
-    }
-
-
-    function get_records()
-    {
-        $this->the_query();
-        if ($_POST['length'] != -1)
-            $this->db->limit($_POST['length'], $_POST['start']);
-        $query = $this->db->get();
-        return $query->result();
-    }
-
-
-    function count_filtered_records()
-    {
-        $this->the_query();
-        return $this->db->count_all_results();
-    }
-
-
-    public function count_all_records()
-    {
-        $this->db->from($this->table);
-        ci_where_not_deleted($this->db, $this->table);
-        return $this->db->count_all_results();
-    }
-
+    private $verification_scope = null;
 
     public function actions($user)
     {
@@ -126,7 +61,8 @@ class Admin_users_model_ajax extends CI_Model
     public function options($id)
     {
 
-        return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-bars"></i> </a></div>';
+        return '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#options' . (int) $id
+            . '" aria-label="More user actions"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>';
     }
 
 

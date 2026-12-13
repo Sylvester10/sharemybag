@@ -30,11 +30,9 @@ assert_file_contains($admin_header, 'Pending Travellers', 'Traveller menu should
 assert_file_not_contains($admin_header, 'Unapproved Travellers', 'Traveller menu should not expose Unapproved Travellers as a separate page.');
 assert_file_not_contains($admin_header, "admin_travellers/unapproved_travellers", 'Traveller menu should remove the unapproved route link.');
 
-$controller_contents = file_get_contents($admin_travellers);
-$helper_usage_count = substr_count($controller_contents, 'traveller_itinerary_table_link($y->itinerary_photo');
-if ($helper_usage_count < 3) {
-    fwrite(STDERR, "FAIL: Upcoming, All, and Pending traveller tables should use the new-tab itinerary helper. Found {$helper_usage_count} usages.\n");
-    exit(1);
+assert_file_contains($admin_travellers, 'traveller_itinerary_table_link($traveller->itinerary_photo', 'Traveller rows should use the protected itinerary link.');
+if (substr_count(file_get_contents($admin_travellers), '$this->traveller_list_row($traveller)') !== 3) {
+    throw new RuntimeException('All three lists must render the shared traveller row.');
 }
 
 assert_file_contains($all_travellers_model, "\$this->db->where_in('travellers.status', array('Approved', 'Unapproved'));", 'All Travellers should include approved and unapproved travellers.');

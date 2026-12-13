@@ -93,8 +93,9 @@ support_check((float) $gbp->payments_today === 100.0 && (float) $gbp->commission
 $cad = $finance->get_finance_cards('CAD');
 support_check((float) $cad->payments === 200.0 && (float) $cad->commission === 118.0 && (float) $cad->payouts === 70.0, 'CAD gross profit deducts its own payout and stored VAT without mixing currencies.');
 $cards = $render('admin/finances/summary_cards', array('summary' => $gbp, 'sign' => '&pound;'));
-$tiles = $controller->load->views['admin/partials/stat_tiles']['tiles'];
-support_check(array_column($tiles, 'label') === array('Total Revenue', 'Gross Profit', 'Traveller Payouts', 'Outstanding Traveller Payouts') && $tiles[0]['detail'] === 'Bookings created today: £100.00' && $tiles[3]['value'] === 'N/A', 'Finance retains the shared stat-card component and explicitly labels its creation-date cohort, with uninitialized payouts unavailable.');
+preg_match_all('#<div class="smb-stat">\s*<span>(.*?)</span>\s*<b>(.*?)</b>\s*(?:<small>(.*?)</small>)?#s', $cards, $tileMatches, PREG_SET_ORDER);
+$tiles = array_map(function ($t) { return array('label' => html_entity_decode($t[1]), 'value' => $t[2], 'detail' => html_entity_decode($t[3] ?? '')); }, $tileMatches);
+support_check(array_column($tiles, 'label') === array('Total Revenue', 'Gross Profit', 'Traveller Payouts', 'Outstanding Traveller Payouts') && $tiles[0]['detail'] === 'Bookings created today: £100.00' && $tiles[3]['value'] === 'N/A', 'Finance retains the summary cards and explicitly labels its creation-date cohort, with uninitialized payouts unavailable.');
 $db->where('id', 2)->update('bookings', array('payment_status' => 'pending'));
 $beforeConfirmation = $finance->get_finance_cards('GBP');
 $db->where('id', 2)->update('bookings', array('payment_status' => 'completed'));
@@ -104,7 +105,8 @@ support_check((float) $afterConfirmation->commission - (float) $beforeConfirmati
     'Confirming an older booking increases all-time profit while the explicitly labelled created-today cohort remains unchanged.');
 foreach (array('pound_finances', 'dollar_finances') as $view) {
     $render('admin/finances/' . $view, array('finance_cards' => $gbp));
-    $filters = $controller->load->views['admin/partials/filter_row']['filters'];
+    $render('admin/finances/finance_table', $controller->load->views['admin/finances/finance_table']);
+    $filters = $controller->load->views['admin/partials/smb_datatable']['filters'];
     support_check(count($filters) === 3 && strpos($filters[0]['id'], 'month_filter') === 0 && strpos($filters[1]['id'], 'year_filter') === 0 && strpos($filters[2]['id'], 'route_filter') === 0, 'Month, Year and Route controls remain intact.');
 }
 echo "PASS: role-scoped activity, chart periods, recent-signup expiry, real view rendering, isolated currency totals and retained finance filters (temporary database only).\n";

@@ -25,15 +25,15 @@ ob_start();
 (new ArrivalDestinationViewFixture())->view('admin/travellers/arrivals', array('can_record_payout' => false));
 $html = ob_get_clean();
 if (($argv[1] ?? '') === '--render') { echo $html; exit; }
-arrival_destination_check(strpos($html, '>Nigeria Arrivals</button>') !== false && strpos($html, '>UK Arrivals</button>') !== false, 'Both destination controls render.');
-arrival_destination_check(strpos($html, '>All Arrivals</button>') !== false && strpos($html, 'arrivals_lifecycle_filter') !== false, 'Other destinations and lifecycle filtering remain accessible.');
+arrival_destination_check(strpos($html, '>Nigeria Arrivals</option>') !== false && strpos($html, '>UK Arrivals</option>') !== false, 'Both destination controls render.');
+arrival_destination_check(strpos($html, '>All Arrivals</option>') !== false && strpos($html, 'arrivals_lifecycle_filter') === false, 'All destinations are available without a lifecycle control.');
 arrival_destination_check(substr_count($html, 'id="arrivals_destination_filter"') === 1, 'One canonical destination input avoids conflicting filters.');
 require BASEPATH . 'database/DB.php';
 require APPPATH . 'helpers/app_helper.php';
 require APPPATH . 'models/ajax/travellers/Arrivals_ajax.php';
 $db = DB(array('dbdriver' => 'sqlite3', 'database' => ':memory:', 'db_debug' => false), true);
 $db->query('CREATE TABLE travellers (id INTEGER PRIMARY KEY, fullname TEXT, phone TEXT, alt_phone TEXT, email TEXT, location TEXT, current_state TEXT, destination TEXT, arrival_state TEXT, arrival_airport TEXT, travel_date TEXT, arrival_date TEXT, deleted_at TEXT)');
-$db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id TEXT, user_fullname TEXT, payment_status TEXT, deleted_at TEXT)');
+$db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id TEXT, user_fullname TEXT, selected_space DECIMAL(8,2), payment_status TEXT, deleted_at TEXT)');
 $db->query('CREATE TABLE shipping_records (id INTEGER PRIMARY KEY, booking_id INTEGER, status TEXT)');
 $past = date('Y-m-d', strtotime('-2 days'));
 $future = date('Y-m-d', strtotime('+1 day'));
@@ -42,7 +42,7 @@ foreach (array(1 => 'Nigeria', 2 => 'United Kingdom', 3 => 'Nigeria', 4 => 'Nige
         'travel_date' => $id === 3 ? $future : $past, 'arrival_date' => $past, 'deleted_at' => $id === 6 ? $past : null));
 }
 foreach (array(1 => 1, 2 => 1, 3 => 2, 4 => 3, 5 => 4, 6 => 5, 7 => 6, 8 => 7) as $id => $travellerId) {
-    $db->insert('bookings', array('id' => $id, 'traveller_id' => $travellerId, 'tracking_id' => 'BOOK' . $id,
+    $db->insert('bookings', array('id' => $id, 'traveller_id' => $travellerId, 'tracking_id' => 'BOOK' . $id, 'selected_space' => 1.5,
         'payment_status' => $id === 5 ? 'canceled' : 'completed', 'deleted_at' => $id === 8 ? $past : null));
 }
 $db->insert('shipping_records', array('id' => 1, 'booking_id' => 1, 'status' => 'Completed'));
@@ -54,10 +54,10 @@ $ids = function ($rows) { $ids = array_map(function ($row) { return (int) $row->
 $_POST = array('destination' => 'Nigeria', 'length' => 10, 'start' => 0);
 $nigeria = $model->get_records();
 arrival_destination_check($ids($nigeria) === array(1) && $model->count_all_records() === 1 && $model->count_filtered_records() === 1, 'Nigeria excludes UK, other countries, upcoming, deleted and unbooked travelers.');
-arrival_destination_check((int) $nigeria[0]->booking_count === 2 && (int) $nigeria[0]->shipping_count === 2 && $nigeria[0]->arrival_lifecycle === 'Fully Arranged', 'The destination filter preserves grouped shipping and lifecycle totals.');
+arrival_destination_check((float) $nigeria[0]->booked_kg === 3.0 && (int) $nigeria[0]->booking_count === 2 && (int) $nigeria[0]->shipping_count === 2 && $nigeria[0]->arrival_lifecycle === 'Fully Arranged', 'The destination filter preserves grouped shipping and lifecycle totals.');
 $_POST['search'] = array('value' => 'BOOK1');
 $nigeria = $model->get_records();
-arrival_destination_check($ids($nigeria) === array(1) && (int) $nigeria[0]->booking_count === 2 && (int) $nigeria[0]->shipping_count === 2, 'Searching one booking must retain the traveler\'s other bookings in shipping totals.');
+arrival_destination_check($ids($nigeria) === array(1) && (float) $nigeria[0]->booked_kg === 3.0 && (int) $nigeria[0]->booking_count === 2 && (int) $nigeria[0]->shipping_count === 2, 'Searching one booking must retain the traveler\'s other bookings in shipping totals.');
 unset($_POST['search']);
 $_POST['destination'] = 'United Kingdom';
 $uk = $model->get_records();

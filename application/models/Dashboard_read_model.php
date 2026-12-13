@@ -101,25 +101,25 @@ class Dashboard_read_model extends MY_Model
         $tiles = array();
         if (in_array($role, array('super_admin', 'customer_support'), true)) {
             $this->sourceQuery('users', $role);
-            $tiles[] = array('icon' => 'las la-users', 'value' => number_format($this->db->count_all_results()), 'label' => 'Total Users');
+            $tiles[] = array('icon' => 'las la-users', 'value' => number_format($this->db->count_all_results()), 'label' => 'Total Users', 'url' => 'admin_users');
         }
         if (in_array($role, array('super_admin', 'traveller_support'), true)) {
             $this->sourceQuery('travellers', $role);
             $this->db->where('status', 'Approved');
-            $tiles[] = array('icon' => 'las la-suitcase-rolling', 'value' => number_format($this->db->count_all_results()), 'label' => 'Approved Travellers');
+            $tiles[] = array('icon' => 'las la-suitcase-rolling', 'value' => number_format($this->db->count_all_results()), 'label' => 'Approved Travellers', 'url' => 'admin_travellers/approved_travellers');
             $this->sourceQuery('travellers', $role);
             $this->db->where('status', 'Pending');
-            $tiles[] = array('icon' => 'las la-history', 'value' => number_format($this->db->count_all_results()), 'label' => 'Pending Travellers');
+            $tiles[] = array('icon' => 'las la-history', 'value' => number_format($this->db->count_all_results()), 'label' => 'Pending Travellers', 'url' => 'admin_travellers/pending_travellers');
         } elseif ($role === 'customer_support') {
             // This role can see upcoming travellers only; retain its existing scope.
             $this->sourceQuery('travellers', $role);
             $this->db->where('travel_date <', date('Y-m-d', strtotime('+7 days')));
-            $tiles[] = array('icon' => 'las la-suitcase-rolling', 'value' => number_format($this->db->count_all_results()), 'label' => 'Upcoming Travellers');
+            $tiles[] = array('icon' => 'las la-suitcase-rolling', 'value' => number_format($this->db->count_all_results()), 'label' => 'Upcoming Travellers', 'url' => 'admin_travellers');
         }
         if (in_array($role, array('super_admin', 'customer_support'), true)) {
             // The original Total Bookings card counted completed bookings.
             $this->sourceQuery('bookings', $role);
-            $tiles[] = array('icon' => 'las la-briefcase', 'value' => number_format($this->db->count_all_results()), 'label' => 'Total Bookings');
+            $tiles[] = array('icon' => 'las la-briefcase', 'value' => number_format($this->db->count_all_results()), 'label' => 'Total Bookings', 'url' => 'admin_bookings');
         }
         return $tiles;
     }

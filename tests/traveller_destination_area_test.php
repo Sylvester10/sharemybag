@@ -30,7 +30,7 @@ foreach ([
 
 $admin_controller = $root . '/application/controllers/Admin_travellers.php';
 assert_file_contains_text($admin_controller, "set_rules('destination_area'", 'Admin traveller validation should accept destination_area.');
-assert_file_contains_text($admin_controller, 'traveller_destination_label($y->arrival_state, $y->destination,', 'Admin traveller tables should display destination_area with final destination.');
+assert_file_contains_text($admin_controller, '$traveller->destination_area ??', 'Admin traveller tables should display destination_area with final destination.');
 
 $travellers_model = $root . '/application/models/Travellers_model.php';
 assert_file_contains_text($travellers_model, "\$data['destination_area']", 'Traveller model should persist destination_area.');

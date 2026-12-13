@@ -1,28 +1,16 @@
+<?php require "application/views/admin/exchange/modal/new_exchange.php"; ?>
 
-<?php require "application/views/admin/exchange/modal/new_exchange.php";  ?>
-
-	<div class="new-item">
-		<a class="btn btn-primary btn-sm button-adjust" data-toggle="modal" data-target="#new_exchange"><i class="las la-plus"></i> New Exchange Rate</a>
-	</div>
-
-<?php ?>
-
-<div class="table-scroll">
-	<table id="exchange_table" class="table table-bordered table-hover cell-text-middle"
-		style="text-align: left">
-
-		<input type="hidden" id="csrf_hash" value="<?php echo $this->security->get_csrf_hash(); ?>" />
-
-		<thead>
-			<tr>
-				<th class=""> Currency </th>
-				<th class=""> rate </th>
-				<th class=""> Date Added</th>
-			</tr>
-		</thead>
-		<tbody>
-		</tbody>
-	</table>
-</div>
+<?php
+$this->load->view('admin/partials/smb_datatable', array(
+    'table_id' => 'exchange_table',
+    'actions' => '<button type="button" class="btn btn-primary smb-dark" data-toggle="modal" data-target="#new_exchange">Add rate</button>',
+    'columns' => array(
+        array('label' => 'Currency'),
+        array('label' => 'Rate', 'num' => true),
+        array('label' => 'Date added'),
+    ),
+    'csrf_hash' => $this->security->get_csrf_hash(),
+));
+?>
 
 <?php echo form_close(); ?>

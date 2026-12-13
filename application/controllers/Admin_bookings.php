@@ -54,257 +54,96 @@ class Admin_bookings extends MY_Controller
     /* ========== All Bookings ========== */
     public function index()
     {
-        $inner_page_title = 'All Bookings (' . $this->booking_read_model->count_all_bookings() . ')';
-        $this->admin_header('Admin', $inner_page_title);
-        $this->load->view('admin/bookings/all_bookings', array(
-            'is_super_admin' => $this->get_admin_role() === 'super_admin',
-        ));
+        $this->admin_header('All bookings', 'All bookings', true);
+        $this->load->view('admin/bookings/all_bookings', array('is_super_admin' => $this->get_admin_role() === 'super_admin'));
         $this->admin_footer();
     }
-
 
     public function all_bookings_ajax()
     {
-        $this->load->model('ajax/bookings/bookings_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $isSuperAdmin = $this->get_admin_role() === 'super_admin';
-        $data = array();
-        foreach ($list as $y) {
-            $traveller_destination = $y->traveller_destination ?: '';
-
-            // traveller details
-            $traveller_details = '<i class="las la-user"></i> ' . $y->traveller_name . '<br />
-							<i class="las la-phone"></i> ' . $y->traveller_contact . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->traveller_drop_address1 . '<br />
-							<i class="las la-calendar"></i> ' . $this->booking_presenter->format_date($y->traveller_departure_date) . '<br />
-							<i class="las la-plane-arrival"></i> ' . $y->traveller_arrival_state . ', ' . $traveller_destination;
-
-            $user_details = $y->payment_method == 'offline'
-                ? 'N/A'
-                : '<i class="las la-user"></i> ' . $y->user_fullname . '<br />
-							<i class="las la-at"></i> ' . $y->user_email;
-
-            $agent_details = '<i class="las la-user"></i> ' . $y->agent_name . '<br />
-							<i class="las la-phone"></i> ' . $y->agent_phone . '<br />
-							<i class="las la-at"></i> ' . $y->agent_email . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->agent_address . ', ' . $y->agent_locality . ', ' . $y->agent_postcode . '';
-
-            // receiver details
-            $receiver_details = $y->payment_method == 'offline'
-                ? 'N/A'
-                : '<i class="las la-user"></i> ' . $y->receiver_name . ' <br />
-							<i class="las la-phone"></i> ' . $y->receiver_phone . ' <br />
-							<i class="las la-at"></i> ' . $y->receiver_email . ' <br />
-							<i class="las la-map-marker-alt"></i> ' . $y->receiver_address . ', ' . $y->receiver_locality . ', ' . $y->receiver_postcode . '';
-
-            list($item_details, $metrics) = $this->booking_presenter->render_item_table($y->items, $y->currency);
-
-            $item_sizes = $this->booking_presenter->format_item_size($metrics, $y->selected_space);
-            $traveller_commission = booking_stored_traveller_commission($y);
-            $commission = $this->booking_presenter->format_commission($y->currency, $y->payment_status, $traveller_commission);
-            $payment_status = $this->booking_presenter->format_payment_status_badge($y->payment_status);
-            $payment_method = $this->booking_presenter->format_payment_method($y->payment_method, 'Offline');
-            $total_amount = $this->booking_presenter->format_total_amount_summary($y->currency, $y->total_amount, $payment_method);
-
-            $new_tag = ($y->new == 0) ? ' <span class="badge badge-success">NEW</span>' : '';
-
-            $row = array();
-            $row[] = $this->get_admin_role() === 'customer_support' ? '' : checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y, $isSuperAdmin);
-            $row[] = x_datetime_full($y->date_added) . $new_tag;
-            $row[] = $y->need_help;
-            $row[] = $traveller_details;
-            $row[] = $commission;
-            $row[] = $user_details;
-            $row[] = $agent_details;
-            $row[] = $receiver_details;
-            $row[] = $item_details;
-            $row[] = $item_sizes;
-            $row[] = $total_amount;
-            $row[] = $payment_status;
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->bookingListResponse('bookings');
     }
-
 
     public function completed_bookings()
     {
-        $inner_page_title = 'Completed Bookings (' . $this->booking_read_model->count_completed_bookings() . ')';
-        $this->admin_header('Admin', $inner_page_title);
-        $this->load->view('admin/bookings/completed_bookings', array(
-            'is_super_admin' => $this->get_admin_role() === 'super_admin',
-        ));
+        $this->admin_header('Completed bookings', 'Completed bookings', true);
+        $this->load->view('admin/bookings/completed_bookings', array('is_super_admin' => $this->get_admin_role() === 'super_admin'));
         $this->admin_footer();
     }
 
-
     public function completed_bookings_ajax()
     {
-        $this->load->model('ajax/bookings/completed_bookings_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $isSuperAdmin = $this->get_admin_role() === 'super_admin';
-        $data = array();
-        foreach ($list as $y) {
-            $traveller_destination = $y->traveller_destination ?: '';
-
-            $traveller_details = '<i class="las la-user"></i> ' . $y->traveller_name . '<br />
-							<i class="las la-phone"></i> ' . $y->traveller_contact . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->traveller_drop_address1 . '<br />
-							<i class="las la-calendar"></i> ' . $this->booking_presenter->format_date($y->traveller_departure_date) . '<br />
-							<i class="las la-plane-arrival"></i> ' . $y->traveller_arrival_state . ', ' . $traveller_destination;
-
-            $user_details = $y->payment_method == 'offline'
-                ? '<i class="las la-user"></i> ' . $y->user_fullname . '<br />
-				<i class="las la-at"></i> ' . $y->user_email . ' <br /> <i class="las la-exclamation-circle"></i> This is an offline booking'
-                : '<i class="las la-user"></i> ' . $y->user_fullname . '<br />
-				<i class="las la-at"></i> ' . $y->user_email;
-
-            $agent_details = '<i class="las la-user"></i> ' . $y->agent_name . '<br />
-							<i class="las la-phone"></i> ' . $y->agent_phone . '<br />
-							<i class="las la-at"></i> ' . $y->agent_email . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->agent_address . ', ' . $y->agent_locality . ', ' . $y->agent_postcode . '';
-
-            $receiver_details = '<i class="las la-user"></i> ' . $y->receiver_name . ' <br />
-							<i class="las la-phone"></i> ' . $y->receiver_phone . ' <br />
-							<i class="las la-at"></i> ' . $y->receiver_email . ' <br />
-							<i class="las la-map-marker-alt"></i> ' . $y->receiver_address . ', ' . $y->receiver_locality . ', ' . $y->receiver_postcode . '';
-
-            // Parcel management buttons (customer_support and super_admin)
-            $admin_role = $this->get_admin_role();
-            $parcel_actions_html = '';
-            if (in_array($admin_role, ['super_admin', 'customer_support'])) {
-                $parcel_actions_html .= '<div class="mt-1">'
-                    . '<button type="button" class="btn btn-xs btn-success me-1" onclick="openAddParcelModal(' . $y->id . ')">'
-                    . '<i class="las la-plus"></i> Add Parcel</button>';
-            }
-            if ($isSuperAdmin) {
-                $parcel_actions_html .= ($parcel_actions_html === '' ? '<div class="mt-1">' : '')
-                    . '<button type="button" class="btn btn-xs btn-danger" onclick="openRemoveParcelModal(' . $y->id . ', \'' . htmlspecialchars(addslashes($y->items), ENT_QUOTES, 'UTF-8') . '\')">'
-                    . '<i class="las la-minus"></i> Remove Parcel</button>';
-            }
-            if ($parcel_actions_html !== '') {
-                $parcel_actions_html .= '</div>';
-            }
-            list($item_details, $metrics) = $this->booking_presenter->render_item_table($y->items, $y->currency, $parcel_actions_html);
-
-            $item_sizes = $this->booking_presenter->format_item_size($metrics, $y->selected_space);
-            $traveller_commission = booking_stored_traveller_commission($y);
-            $commission = $this->booking_presenter->format_commission($y->currency, $y->payment_status, $traveller_commission);
-            $payment_status = $this->booking_presenter->format_payment_status_badge($y->payment_status);
-            $payment_method = $this->booking_presenter->format_payment_method($y->payment_method, 'Offline');
-            $total_amount = $this->booking_presenter->format_total_amount_summary($y->currency, $y->total_amount, $payment_method);
-
-            $new_tag = ($y->new == 0) ? ' <span class="badge badge-success">NEW</span>' : '';
-
-            $row = array();
-            $row[] = $this->get_admin_role() === 'customer_support' ? '' : checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y, $isSuperAdmin);
-            $row[] = x_datetime_full($y->date_added) . $new_tag;
-            $row[] = $y->need_help;
-            $row[] = $traveller_details;
-            $row[] = $commission;
-            $row[] = $user_details;
-            $row[] = $agent_details;
-            $row[] = $receiver_details;
-            $row[] = $item_details;
-            $row[] = $item_sizes;
-            $row[] = $total_amount;
-            $row[] = $payment_status;
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->bookingListResponse('completed_bookings');
     }
-
 
     public function canceled_bookings()
     {
-        $inner_page_title = 'Canceled Bookings (' . $this->booking_read_model->count_canceled_bookings() . ')';
-        $this->admin_header('Admin', $inner_page_title);
-        $this->load->view('admin/bookings/canceled_bookings', array(
-            'is_super_admin' => $this->get_admin_role() === 'super_admin',
-        ));
+        $this->admin_header('Cancelled bookings', 'Cancelled bookings', true);
+        $this->load->view('admin/bookings/canceled_bookings', array('is_super_admin' => $this->get_admin_role() === 'super_admin'));
         $this->admin_footer();
     }
 
     public function canceled_bookings_ajax()
     {
-        $this->load->model('ajax/bookings/canceled_bookings_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $isSuperAdmin = $this->get_admin_role() === 'super_admin';
-        $data = array();
-        foreach ($list as $y) {
-            $traveller_destination = $y->traveller_destination ?: '';
-
-            $traveller_details = '<i class="las la-user"></i> ' . $y->traveller_name . '<br />
-							<i class="las la-phone"></i> ' . $y->traveller_contact . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->traveller_drop_address1 . '<br />
-							<i class="las la-calendar"></i> ' . $this->booking_presenter->format_date($y->traveller_departure_date) . '<br />
-							<i class="las la-plane-arrival"></i> ' . $y->traveller_arrival_state . ', ' . $traveller_destination;
-
-            $user_details = $y->payment_method == 'offline'
-                ? 'N/A'
-                : '<i class="las la-user"></i> ' . $y->user_fullname . '<br />
-							<i class="las la-at"></i> ' . $y->user_email;
-
-            $agent_details = '<i class="las la-user"></i> ' . $y->agent_name . '<br />
-							<i class="las la-phone"></i> ' . $y->agent_phone . '<br />
-							<i class="las la-at"></i> ' . $y->agent_email . '<br />
-							<i class="las la-map-marker-alt"></i> ' . $y->agent_address . ', ' . $y->agent_locality . ', ' . $y->agent_postcode . '';
-
-            $receiver_details = '<i class="las la-user"></i> ' . $y->receiver_name . ' <br />
-							<i class="las la-phone"></i> ' . $y->receiver_phone . ' <br />
-							<i class="las la-at"></i> ' . $y->receiver_email . ' <br />
-							<i class="las la-map-marker-alt"></i> ' . $y->receiver_address . ', ' . $y->receiver_locality . ', ' . $y->receiver_postcode . '';
-
-            list($item_details, $metrics) = $this->booking_presenter->render_item_table($y->items, $y->currency);
-            $item_sizes = $this->booking_presenter->format_item_size($metrics, $y->selected_space);
-            $traveller_commission = booking_stored_traveller_commission($y);
-            $commission = $this->booking_presenter->format_commission($y->currency, $y->payment_status, $traveller_commission);
-            $payment_status = $this->booking_presenter->format_payment_status_badge($y->payment_status);
-            $payment_method = $this->booking_presenter->format_payment_method($y->payment_method, 'Offline');
-            $total_amount = $this->booking_presenter->format_total_amount_summary($y->currency, $y->total_amount, $payment_method);
-
-            $row = array();
-            $row[] = $this->get_admin_role() === 'customer_support' ? '' : checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y, $isSuperAdmin);
-            $row[] = x_datetime_full($y->date_added);
-            $row[] = $traveller_details;
-            $row[] = $commission;
-            $row[] = $user_details;
-            $row[] = $agent_details;
-            $row[] = $receiver_details;
-            $row[] = $y->need_help;
-            $row[] = $item_details;
-            $row[] = $item_sizes;
-            $row[] = $total_amount;
-            $row[] = $payment_status;
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->bookingListResponse('canceled_bookings');
     }
 
+    private function bookingListResponse($list)
+    {
+        $this->load->model('ajax/bookings/' . $list . '_ajax', 'current_model');
+        $userId = (int) $this->input->post('user_id');
+        if ($userId > 0) {
+            $this->current_model->userId = $userId;
+        }
+        $role = $this->get_admin_role();
+        $rows = array();
+        foreach ($this->current_model->get_records() as $booking) {
+            $id = (int) $booking->id;
+            $reference = html_escape($booking->tracking_id ?: '#' . $id);
+            $url = html_escape(base_url('admin_bookings/view_booking/' . $id));
+            $new = (int) $booking->new === 0 ? ' <sup class="booking-new">New</sup>' : '';
+            $metrics = $this->booking_presenter->collect_item_metrics($booking->items);
+            $count = count((array) $metrics['items']);
+            $route = implode(' → ', array_filter(array($booking->traveller_current_state, $booking->traveller_arrival_state ?: $booking->traveller_destination)));
+            $agentAddress = implode(', ', array_filter(array($booking->agent_address, $booking->agent_locality, $booking->agent_postcode)));
+            $receiverAddress = implode(', ', array_filter(array($booking->receiver_address ?? null, $booking->receiver_locality ?? null, $booking->receiver_postcode ?? null)));
+            $sender = $this->bookingContact($booking->user_fullname, array(array('email', $booking->user_email)));
+            $agent = $this->bookingContact($booking->agent_name, array(array('phone', $booking->agent_phone), array('email', $booking->agent_email), array('address', $agentAddress)));
+            $rows[] = array(
+                $role !== 'customer_support' && $list !== 'canceled_bookings' ? checkbox_bulk_action($id) : '',
+                $this->current_model->options($id) . $this->current_model->modals($booking, $role === 'super_admin'),
+                '<a class="smb-mono" href="' . $url . '">' . $reference . '</a>' . $new . '<span class="smb-sub">' . date('jS M, Y g:i A', strtotime($booking->date_added)) . '</span>',
+                html_escape($booking->need_help ?: '—'),
+                $this->bookingContact($booking->traveller_name, array(array('phone', $booking->traveller_contact), array('route', $route), array('date', $this->booking_presenter->format_date($booking->traveller_departure_date)))),
+                $sender,
+                $agent,
+                $this->bookingContact($booking->receiver_name, array(array('phone', $booking->receiver_phone), array('email', $booking->receiver_email), array('address', $receiverAddress))),
+                $count . ($count === 1 ? ' item' : ' items') . '<span class="smb-sub">' . $this->booking_presenter->format_item_size($metrics, $booking->selected_space) . '</span>',
+                $this->booking_presenter->format_money($booking->currency, $booking->total_amount),
+                $this->booking_presenter->format_commission($booking->currency, $booking->payment_status, booking_stored_traveller_commission($booking)),
+                $this->booking_presenter->format_payment_method(strtolower($booking->payment_method ?? ''), html_escape(ucfirst($booking->payment_method ?: 'offline')))
+                    . (in_array(strtolower($booking->payment_method ?? ''), array('stripe', 'paystack'), true)
+                        ? '<span class="sr-only">' . html_escape(ucfirst($booking->payment_method)) . '</span>' : ''),
+                $this->booking_presenter->format_payment_status_badge($booking->payment_status),
+            );
+        }
+        echo json_encode(array(
+            'draw' => (int) $this->input->post('draw'),
+            'recordsTotal' => $this->current_model->count_all_records(),
+            'recordsFiltered' => $this->current_model->count_filtered_records(),
+            'data' => $rows,
+            'csrf_hash' => $this->security->get_csrf_hash(),
+        ));
+    }
+
+    private function bookingContact($name, $details)
+    {
+        $html = '<div class="smb-who"><b>' . html_escape($name ?: '—') . '</b>';
+        foreach ($details as $detail) {
+            $html .= smb_contact($detail[0], $detail[1]);
+        }
+        return $html . '</div>';
+    }
 
     /* ADD PARCEL TO EXISTING BOOKING */
     public function add_parcel_ajax()
@@ -460,7 +299,8 @@ class Admin_bookings extends MY_Controller
             ? $bookings_details->tracking_id
             : '#' . (int) $bookings_details->id;
         $page_title = 'Booking Info: ' . $booking_reference;
-        $this->admin_header($page_title, $page_title);
+        $this->admin_header($page_title, $page_title, true);
+        $data['booking_reference'] = $booking_reference;
         $data['y'] = $bookings_details;
         $data['booking_action_logs'] = $this->booking_action_log_model->getByBookingId((int) $id);
         $this->load->view('admin/bookings/view_booking', $data);

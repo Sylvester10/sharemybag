@@ -107,7 +107,7 @@ class MY_Controller extends CI_Controller
 	}
 
 
-	public function admin_header($title, $inner_page_title)
+	public function admin_header($title, $inner_page_title, $plain = false)
 	{
 		$admin_details = $this->common_model->get_admin_details($this->session->admin_email ?? $this->session->email);
 		$requested_data = array(
@@ -118,6 +118,7 @@ class MY_Controller extends CI_Controller
 
 		$data['title'] = $title;
 		$data['inner_page_title'] = $inner_page_title;
+		$data['smb_plain'] = $plain; // redesigned pages: no outer panel or title row
 		$data['admin_details'] = $admin_details;
 		$data['ci'] = $this;
 		$role = $admin_details->role ?? 'super_admin';

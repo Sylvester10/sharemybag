@@ -33,17 +33,15 @@ sensitive_action_assert(
     'Reconfirming a cancelled booking must be rejected.'
 );
 
-foreach (array('Bookings_ajax.php', 'Completed_bookings_ajax.php', 'Canceled_bookings_ajax.php') as $file) {
-    $contents = file_get_contents($root . '/application/models/ajax/bookings/' . $file);
-    sensitive_action_assert(
-        strpos($contents, '$isSuperAdmin') !== false,
-        "{$file} must conditionally render sensitive booking actions."
-    );
+$listModel = file_get_contents($root . '/application/models/ajax/bookings/Bookings_ajax.php');
+sensitive_action_assert(strpos($listModel, 'if ($isSuperAdmin)') !== false, 'Shared booking actions guard sensitive parcel controls.');
+foreach (array('Completed', 'Canceled') as $scope) {
+    $contents = file_get_contents($root . '/application/models/ajax/bookings/' . $scope . '_bookings_ajax.php');
+    sensitive_action_assert(strpos($contents, 'extends Bookings_ajax') !== false, 'Scoped lists use the shared guarded booking actions.');
 }
 
 foreach (array(
-    '/application/views/admin/bookings/all_bookings.php',
-    '/application/views/admin/bookings/completed_bookings.php',
+    '/application/views/admin/bookings/booking_list.php',
     '/application/views/admin/travellers/traveller_profile.php',
     '/application/views/admin/users/user_profile.php',
 ) as $relativePath) {

@@ -4,87 +4,73 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class Bookings_ajax extends CI_Model
 {
-	public function __construct()
-	{
-		parent::__construct();
-	}
+	protected $listStatus = null;
+	/** Limit the list to one sender (user profile bookings). */
+	public $userId = null;
 
-	var $table = 'bookings';
-	var $column_order = array(null, 'bookings.date_added', 'bookings.traveller_name', 'bookings.traveller_commission', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
-	var $column_search = array('bookings.date_added', 'bookings.traveller_name', 'bookings.currency', 'bookings.tracking_id', 'bookings.user_fullname', 'bookings.agent_name', 'bookings.receiver_name', 'bookings.need_help', 'bookings.items', 'bookings.payment_status');
-	var $order = array('bookings.date_added' => 'desc');
+    private function scope()
+    {
+        $this->db->from('bookings');
+        $this->db->join('travellers', 'bookings.traveller_id = travellers.id', 'left');
+        ci_where_not_deleted($this->db, 'bookings');
+        ci_where_not_deleted($this->db, 'travellers');
+        if ($this->listStatus !== null) {
+            $this->db->where('bookings.payment_status', $this->listStatus);
+        }
+        if ($this->userId !== null) {
+            $this->db->where('bookings.user_id', (int) $this->userId);
+        }
+    }
 
+    private function filteredScope()
+    {
+        $this->scope();
+        $search = datatable_search_value();
+        if ($search !== '') {
+            $columns = array('tracking_id', 'id', 'date_added', 'currency', 'user_fullname', 'user_email',
+                'agent_name', 'agent_phone', 'agent_email', 'agent_address', 'agent_locality', 'agent_postcode',
+                'traveller_name', 'traveller_contact', 'traveller_current_state', 'traveller_arrival_state', 'traveller_departure_date',
+                'receiver_name', 'receiver_phone', 'receiver_email', 'receiver_address', 'receiver_locality', 'receiver_postcode', 'items', 'need_help', 'payment_method', 'payment_status');
+            $this->db->group_start();
+            foreach ($columns as $column) {
+                $this->db->or_like('bookings.' . $column, $search);
+            }
+            $this->db->group_end();
+        }
+    }
 
-	private function the_query()
-	{
-		$search_value = datatable_search_value();
-		$this->db->select('bookings.*, travellers.destination AS traveller_destination, shipping_records.id AS shipping_record_id');
-		$this->db->from($this->table);
-		$this->db->join('travellers', 'bookings.traveller_id = travellers.id', 'left');
-		$this->db->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left');
-		ci_where_not_deleted($this->db, $this->table);
-		ci_where_not_deleted($this->db, 'travellers');
-		$i = 0;
-		foreach ($this->column_search as $item) // loop column
-		{
-			if ($search_value !== '') // if datatable send POST for search
-			{
-				if ($i === 0) // first loop
-				{
-					$this->db->group_start(); // open bracket. query Where with OR clause better with bracket. because maybe can combine with other WHERE with AND.
-					$this->db->like($item, $search_value);
-				} else {
-					$this->db->or_like($item, $search_value);
-				}
-				if (count($this->column_search) - 1 == $i) //last loop
-					$this->db->group_end(); //close bracket
-			}
-			$i++;
-		}
-		if (isset($_POST['order'])) { // here order processing
-			$this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
-		} else if (isset($this->order)) {
-			$order = $this->order;
-			$this->db->order_by(key($order), $order[key($order)]);
-		}
-	}
+    public function get_records()
+    {
+        $this->filteredScope();
+        $this->db->select('bookings.*, travellers.destination AS traveller_destination, shipping_records.id AS shipping_record_id');
+        $this->db->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left');
+        $sortable = array(2 => 'date_added', 3 => 'need_help', 4 => 'traveller_name', 5 => 'user_fullname', 6 => 'agent_name',
+            7 => 'receiver_name', 9 => 'total_amount', 10 => 'traveller_commission', 11 => 'payment_method', 12 => 'payment_status');
+        $order = $_POST['order'][0] ?? array();
+        $column = $sortable[(int) ($order['column'] ?? 2)] ?? 'date_added';
+        $direction = ($order['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+        $this->db->order_by('bookings.' . $column, $direction);
+        $this->db->order_by('bookings.id', $direction);
+        $length = (int) ($_POST['length'] ?? 10);
+        if ($length !== -1) {
+            $this->db->limit(max(1, $length), max(0, (int) ($_POST['start'] ?? 0)));
+        }
+        return $this->db->get()->result();
+    }
 
+    public function count_filtered_records()
+    {
+        $this->filteredScope();
+        return $this->db->count_all_results();
+    }
 
-	function get_records()
-	{
-		$this->the_query();
-		if ($_POST['length'] != -1)
-			$this->db->limit($_POST['length'], $_POST['start']);
-		$query = $this->db->get();
-		return $query->result();
-	}
+    public function count_all_records()
+    {
+        $this->scope();
+        return $this->db->count_all_results();
+    }
 
-
-	function count_filtered_records()
-	{
-		$this->the_query();
-		return $this->db->count_all_results();
-	}
-
-
-	public function count_all_records()
-	{
-		$this->db->from($this->table);
-		ci_where_not_deleted($this->db, $this->table);
-		return $this->db->count_all_results();
-	}
-
-
-	public function agent_details($booking)
-	{
-		return 'Name: ' . $booking->agent_name . '<br />
-				Phone No: ' . $booking->agent_phone . '<br />
-				Email: ' . $booking->agent_email . '<br />
-				Address: ' . $booking->agent_address;
-	}
-
-
-	public function actions($booking, $isSuperAdmin = false)
+    public function actions($booking, $isSuperAdmin = false)
 	{
 		$paymentStatus = payment_status_normalize($booking->payment_status);
 		$viewAction = '<p><a type="button" href="' . base_url('admin_bookings/view_booking/' . $booking->id) . '" class="btn btn-default btn-sm btn-block action-btn clickable"> <i class="las la-eye" style="color: green"></i> &nbsp; View Booking </a></p>';
@@ -128,34 +114,23 @@ class Bookings_ajax extends CI_Model
 	}
 
 
-	public function options($id)
-	{
-		return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-bars"></i> </a></div>';
-	}
+    public function options($id)
+    {
+        return '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#options' . (int) $id
+            . '" aria-label="More booking actions"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>';
+    }
 
-
-	public function modal_options($booking, $isSuperAdmin = false)
-	{
-		return '<div class="modal fade" id="options' . $booking->id . '" role="dialog">
-			<div class="modal-dialog">
-				<div class="modal-content modal-width">
-					<div class="modal-header">
-						<div class="pull-right">
-							<button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
-						</div>
-						<h4 class="modal-title">Actions: ' . $booking->agent_name . '</h4>
-					</div><!--/.modal-header-->
-					<div class="modal-body">'
-			. $this->actions($booking, $isSuperAdmin) .
-			'</div>
-				</div>
-			</div>
-		</div>';
-	}
-
-
-	public function modals($booking, $isSuperAdmin = false)
-	{
-		return $this->modal_options($booking, $isSuperAdmin);
-	}
+    public function modals($booking, $isSuperAdmin = false)
+    {
+        $id = (int) $booking->id;
+        $actions = $this->actions($booking, $isSuperAdmin);
+        return '<div class="modal fade admin-form-modal" id="options' . $id . '" tabindex="-1" role="dialog" aria-label="Booking actions">
+            <div class="modal-dialog"><div class="modal-content modal-width">
+                <div class="modal-header"><h4 class="modal-title">Actions · ' . html_escape($booking->tracking_id) . '</h4>
+                    <button type="button" class="btn btn-default modal_close_btn" data-dismiss="modal" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body">' . $actions . '</div>
+            </div></div>
+        </div>';
+    }
 }

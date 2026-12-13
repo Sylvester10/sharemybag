@@ -45,12 +45,52 @@ class Admin_travellers extends MY_Controller
     /* ========== Upcoming travellers ========== */
     public function index()
     {
-        $inner_page_title = 'Upcoming Travellers (' . $this->traveller_read_model->count_active_approved_travellers() . ')';
-        $this->admin_header('Admin', $inner_page_title);
+        $inner_page_title = 'Upcoming Travellers';
+        $this->admin_header($inner_page_title, $inner_page_title, true);
         $this->load->view('admin/travellers/upcoming_travellers');
         $this->admin_footer();
     }
 
+
+    private function traveller_list_row($traveller)
+    {
+        $support = $this->get_admin_role() === 'customer_support';
+        $dateLine = static function ($date, $icon, $label) {
+            $timestamp = $date ? strtotime($date) : false;
+            $formatted = $timestamp && $timestamp > 0 ? date('jS M, Y', $timestamp) : '—';
+            return '<span class="trip-date"><i class="las la-plane-' . $icon . '" aria-hidden="true"></i><span class="sr-only">' . $label . ' </span>' . $formatted . '</span>';
+        };
+        $row = array(
+            $support ? '' : checkbox_bulk_action($traveller->id),
+            $this->current_model->options($traveller->id) . $this->current_model->modals($traveller),
+            $dateLine($traveller->travel_date, 'departure', 'Departure') . $dateLine($traveller->arrival_date, 'arrival', 'Arrival'),
+        );
+        if (!$support) {
+            $row[] = traveller_itinerary_table_link($traveller->itinerary_photo, base_url('assets/itinerary/' . $traveller->itinerary_photo), user_avatar);
+        }
+        $sub = static function ($value) {
+            return trim((string) $value) === '' ? '' : '<span class="smb-sub">' . html_escape($value) . '</span>';
+        };
+        $locked = !empty($traveller->bag_locked) ? ' <i class="las la-lock" aria-label="Bag locked"></i>' : '';
+        $row[] = html_escape(ucwords($traveller->fullname)) . $locked . smb_contact('phone', $traveller->phone) . smb_contact('phone', $traveller->alt_phone) . smb_contact('email', $traveller->email);
+        $places = static function ($from, $to) {
+            return implode(' → ', array_filter(array($from, $to)));
+        };
+        $origin = implode(', ', array_filter(array($traveller->area, $traveller->current_state)));
+        $destination = implode(', ', array_filter(array($traveller->destination_area ?? '', $traveller->arrival_state)));
+        $row[] = '<span class="smb-route">' . implode(' <span aria-hidden="true">→</span> ', array_filter(array(smb_country($traveller->location), smb_country($traveller->destination)))) . '</span>' . $sub($places($origin, $destination)) . $sub($traveller->address);
+        $row[] = html_escape($traveller->arrival_airport ?: '—') . $sub($traveller->airline);
+        $used = (float) $traveller->used_space;
+        $total = (float) $traveller->original_bag_space;
+        $percent = $total > 0 ? min(100, max(0, 100 * $used / $total)) : 0;
+        $available = (float) $traveller->available_space;
+        $row[] = '<div class="trip-total">Total ' . $total . ' KG</div>'
+            . '<div class="trip-meter" role="img" aria-label="' . $used . ' KG used, ' . $available . ' KG available of ' . $total . ' KG"><span style="width:' . $percent . '%"></span></div>'
+            . '<div class="trip-capacity"><span><i class="is-used" aria-hidden="true"></i>' . $used . ' KG</span><span><i aria-hidden="true"></i>' . $available . ' KG</span></div>';
+        $row[] = admin_record_status_pill(traveller_status_normalize($traveller->status));
+        $row[] = x_date($traveller->date_added);
+        return $row;
+    }
 
     public function upcoming_travellers_ajax()
     {
@@ -60,59 +100,13 @@ class Admin_travellers extends MY_Controller
 
         $list = $this->current_model->get_records($destination); // Pass to model
         $data = array();
-        foreach ($list as $y) {
-
-            $itinerary_src = base_url('assets/itinerary/' . $y->itinerary_photo);
-            $itinerary = traveller_itinerary_table_link($y->itinerary_photo, $itinerary_src, user_avatar);
-
-            // Referral feature suspended.
-            // $referrer = $y->referrer_firstname ?: 'No Referral';
-
-            $status = traveller_status_badge($y->status);
-            $original_bag_space = "$y->original_bag_space KG";
-            $used_space = empty($y->used_space) ? '0 KG' : "$y->used_space KG";
-            $available_space = empty($y->available_space) ? '0 KG' : "$y->available_space KG";
-            $arrival_date = ($y->arrival_date == '') ? 'No Information' : $y->arrival_date;
-
-            $paymentTypes = [
-                '£5_per_kg' => '£5 per kg',
-                'guaranteed_£115' => 'Guaranteed £115 for 23kg'
-            ];
-
-            $payment_type = $paymentTypes[$y->payment_type] ?? 'None Selected';
-            $bag_locked = ($y->bag_locked == 1) ? '<i class="las la-lock" style="color: red"></i>' : '';
-
-            $row = array();
-            $restricted_support = $this->get_admin_role() === 'customer_support';
-            $row[] = $restricted_support ? '' : checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            $row[] = x_date($y->travel_date);
-            if (!$restricted_support) {
-                $row[] = $itinerary;
-            }
-            $row[] = ucwords($y->fullname) . ' ' . $bag_locked;
-            $row[] = $y->phone;
-            $row[] = $y->alt_phone;
-            $row[] = $y->email;
-            $row[] = $y->area . ', ' . $y->current_state;
-            $row[] = $y->arrival_airport;
-            $row[] = traveller_destination_label($y->arrival_state, $y->destination, isset($y->destination_area) ? $y->destination_area : '');
-            $row[] = $y->address;
-            $row[] = $y->airline;
-            $row[] = x_date($arrival_date);
-            $row[] = $original_bag_space;
-            $row[] = $used_space;
-            $row[] = $available_space;
-            // $row[] = $referrer;
-            // 			$row[] = $payment_type;
-            $row[] = $status;
-            $row[] = x_datetime_full($y->date_added);
-            $data[] = $row;
+        foreach ($list as $traveller) {
+            $data[] = $this->traveller_list_row($traveller);
         }
         $output = array(
             "draw" => (int) $this->input->post('draw'),
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
+            "recordsTotal" => $this->current_model->count_all_records($destination),
+            "recordsFiltered" => $this->current_model->count_filtered_records($destination),
             "data" => $data,
             "csrf_hash" => $this->security->get_csrf_hash(),
         );
@@ -123,7 +117,7 @@ class Admin_travellers extends MY_Controller
     public function pending_travellers()
     {
         $inner_page_title = 'Pending Travellers';
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header($inner_page_title, $inner_page_title, true);
         $this->load->view('admin/travellers/pending_travellers');
         $this->admin_footer();
     }
@@ -134,34 +128,8 @@ class Admin_travellers extends MY_Controller
         $this->load->model('ajax/travellers/pending_travellers_ajax', 'current_model');
         $list = $this->current_model->get_records();
         $data = array();
-        foreach ($list as $y) {
-
-            $itinerary_src = base_url('assets/itinerary/' . $y->itinerary_photo);
-            $itinerary = traveller_itinerary_table_link($y->itinerary_photo, $itinerary_src, user_avatar);
-
-            $status = traveller_status_badge($y->status);
-
-            $paymentTypes = [
-                '£5_per_kg' => '£5 per kg',
-                'guaranteed_£115' => 'Guaranteed £115 for 23kg'
-            ];
-
-            $payment_type = $paymentTypes[$y->payment_type] ?? 'None Selected';
-
-            $row = array();
-            $row[] = checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            $row[] = $itinerary;
-            $row[] = ucfirst($y->fullname);
-            $row[] = $y->phone;
-            $row[] = $y->alt_phone;
-            $row[] = $y->email;
-            $row[] = $y->location;
-            $row[] = $y->destination;
-            $row[] = x_date($y->travel_date);
-            $row[] = $status;
-            $row[] = x_datetime_full($y->date_added);
-            $data[] = $row;
+        foreach ($list as $traveller) {
+            $data[] = $this->traveller_list_row($traveller);
         }
         $output = array(
             "draw" => (int) $this->input->post('draw'),
@@ -177,7 +145,7 @@ class Admin_travellers extends MY_Controller
     public function approved_travellers()
     {
         $inner_page_title = 'All Travellers';
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header($inner_page_title, $inner_page_title, true);
         $this->load->view('admin/travellers/approved_travellers');
         $this->admin_footer();
     }
@@ -191,56 +159,13 @@ class Admin_travellers extends MY_Controller
 
         $list = $this->current_model->get_records($destination); // Pass to model
         $data = array();
-        foreach ($list as $y) {
-
-            $itinerary_src = base_url('assets/itinerary/' . $y->itinerary_photo);
-            $itinerary = traveller_itinerary_table_link($y->itinerary_photo, $itinerary_src, user_avatar);
-
-            // Referral feature suspended.
-            // $referrer = $y->referrer_firstname ?: 'No Referral';
-
-            $status = traveller_status_badge($y->status);
-            $original_bag_space = "$y->original_bag_space KG";
-            $used_space = empty($y->used_space) ? '0 KG' : "$y->used_space KG";
-            $available_space = empty($y->available_space) ? '0 KG' : "$y->available_space KG";
-            $arrival_date = ($y->arrival_date == '') ? 'No Information' : $y->arrival_date;
-
-            $paymentTypes = [
-                '£5_per_kg' => '£5 per kg',
-                'guaranteed_£115' => 'Guaranteed £115 for 23kg'
-            ];
-
-            $payment_type = $paymentTypes[$y->payment_type] ?? 'None Selected';
-
-
-            $row = array();
-            $row[] = checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            $row[] = x_date($y->travel_date);
-            $row[] = $itinerary;
-            $row[] = ucfirst($y->fullname);
-            $row[] = $y->phone;
-            $row[] = $y->alt_phone;
-            $row[] = $y->email;
-            $row[] = $y->area . ', ' . $y->current_state;
-            $row[] = $y->arrival_airport;
-            $row[] = traveller_destination_label($y->arrival_state, $y->destination, isset($y->destination_area) ? $y->destination_area : '');
-            $row[] = $y->address;
-            $row[] = $y->airline;
-            $row[] = x_date($arrival_date);
-            $row[] = $original_bag_space;
-            $row[] = $used_space;
-            $row[] = $available_space;
-            // $row[] = $referrer;
-            // 			$row[] = $payment_type;
-            $row[] = $status;
-            $row[] = x_datetime_full($y->date_added);
-            $data[] = $row;
+        foreach ($list as $traveller) {
+            $data[] = $this->traveller_list_row($traveller);
         }
         $output = array(
             "draw" => (int) $this->input->post('draw'),
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
+            "recordsTotal" => $this->current_model->count_all_records($destination),
+            "recordsFiltered" => $this->current_model->count_filtered_records($destination),
             "data" => $data,
             "csrf_hash" => $this->security->get_csrf_hash(),
         );
@@ -273,8 +198,8 @@ class Admin_travellers extends MY_Controller
             $row[] = $y->phone;
             $row[] = $y->alt_phone;
             $row[] = $y->email;
-            $row[] = $y->location;
-            $row[] = $y->destination;
+            $row[] = smb_country($y->location);
+            $row[] = smb_country($y->destination);
             $row[] = x_date($y->travel_date);
             $row[] = $status;
             $row[] = x_date($y->date_added);
@@ -305,7 +230,7 @@ class Admin_travellers extends MY_Controller
             $this->apply_traveller_submitted_values($traveller_details, $submitted_data);
         }
         $page_title = 'Update Traveller: ' . $traveller_details->fullname;
-        $this->admin_header($page_title, $page_title);
+        $this->admin_header($page_title, $page_title, true);
         $data['y'] = $traveller_details;
         $this->load->view('admin/travellers/update_traveller', $data);
         $this->admin_footer();
@@ -402,7 +327,7 @@ class Admin_travellers extends MY_Controller
         $this->check_data_exists($id, 'id', 'travellers', 'admin_travellers');
         $traveller_details = $this->traveller_read_model->get_traveller_details_by_id($id);
         $page_title = 'Traveller Profile: ' . $traveller_details->fullname;
-        $this->admin_header($page_title, $page_title);
+        $this->admin_header($page_title, $page_title, true);
         $data['y'] = $traveller_details;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id($id);
         $data['is_super_admin'] = $this->get_admin_role() === 'super_admin';
@@ -585,7 +510,7 @@ class Admin_travellers extends MY_Controller
         $this->check_data_exists($id, 'id', 'travellers', 'admin');
         $travellers_details = $this->traveller_read_model->get_traveller_details_by_id($id);
         $page_title = 'Recycle Traveller: ' . $travellers_details->fullname;
-        $this->admin_header($page_title, $page_title);
+        $this->admin_header($page_title, $page_title, true);
         $data['y'] = $travellers_details;
         $data['upload_error'] = $error;
         $this->load->view('admin/travellers/recycle_traveller', $data);

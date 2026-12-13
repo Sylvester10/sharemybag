@@ -7,13 +7,12 @@ class Shipping_records_ajax extends CI_Model
     private $column_order = array(
         null,
         'shipping_records.status',
+        'bookings.tracking_id',
         'shipping_records.courier',
-        'shipping_records.carrier_tracking_id',
         'bookings.user_fullname',
         'bookings.traveller_name',
         'shipping_records.pickup_address',
-        'shipping_records.dropoff_address',
-        'shipping_records.pickup_country',
+        'display_country',
         'shipping_records.date_added',
         'shipping_records.staff_name',
     );
@@ -31,10 +30,9 @@ class Shipping_records_ajax extends CI_Model
         'shipping_records.pickup_country',
         'shipping_records.courier',
         'shipping_records.carrier_tracking_id',
-        'bookings.tracking_id',
         'shipping_records.status',
     );
-    private $order = array('bookings.date_added' => 'desc');
+    private $order = array('shipping_records.date_added' => 'desc');
 
     private function the_query()
     {
@@ -74,13 +72,25 @@ class Shipping_records_ajax extends CI_Model
             shipping_records.status,
             shipping_records.date_added
         ');
-        $this->db->from('shipping_records');
-        $this->db->join('bookings', 'bookings.id = shipping_records.booking_id', 'inner');
-        $this->db->join('users', 'users.id = bookings.user_id', 'left');
-        $this->db->join('admins', 'admins.id = shipping_records.staff_admin_id', 'left');
-        ci_where_not_deleted($this->db, 'bookings');
-        ci_where_not_deleted($this->db, 'users');
-        $this->db->where('bookings.payment_status', 'completed');
+        $country = $this->country_expression();
+        $this->db->select($country . ' AS display_country', false);
+        $this->records_scope();
+
+        $country_filter = $_POST['shipping_country'] ?? '';
+        if (is_string($country_filter) && $country_filter !== '') {
+            $this->db->where($country . ' = ' . $this->db->escape($country_filter), null, false);
+        }
+
+        $status = $_POST['shipping_status'] ?? '';
+        $status_column = "LOWER(TRIM(COALESCE(shipping_records.status, '')))";
+        $active_statuses = array('in transit', 'completed', 'delivered');
+        if ($status === 'Awaiting Collection') {
+            $this->db->where_not_in($status_column, $active_statuses);
+        } elseif ($status === 'In Transit') {
+            $this->db->where($status_column, 'in transit');
+        } elseif ($status === 'Completed') {
+            $this->db->where_in($status_column, array('completed', 'delivered'));
+        }
 
         $i = 0;
         foreach ($this->column_search as $item) {
@@ -129,10 +139,46 @@ class Shipping_records_ajax extends CI_Model
 
     public function count_all_records()
     {
-        $this->db->from('shipping_records');
-        $this->db->join('bookings', 'bookings.id = shipping_records.booking_id', 'inner');
-        ci_where_not_deleted($this->db, 'bookings');
-        $this->db->where('bookings.payment_status', 'completed');
+        $this->records_scope();
         return $this->db->count_all_results();
+    }
+
+    public function country_options()
+    {
+        $this->records_scope();
+        $this->db->distinct()->select($this->country_expression() . ' AS display_country', false);
+        $countries = array_column($this->db->order_by('display_country')->get()->result_array(), 'display_country');
+        return array_combine($countries, $countries);
+    }
+
+    private function records_scope()
+    {
+        $this->db->from($this->table);
+        $this->db->join('bookings', 'bookings.id = shipping_records.booking_id', 'inner');
+        $this->db->join('users', 'users.id = bookings.user_id', 'left');
+        $this->db->join('admins', 'admins.id = shipping_records.staff_admin_id', 'left');
+        ci_where_not_deleted($this->db, 'bookings');
+        ci_where_not_deleted($this->db, 'users');
+        $this->db->where('bookings.payment_status', 'completed');
+    }
+
+    private function country_expression()
+    {
+        // Older records without a saved country are displayed using the booking's pickup details.
+        $countries = array(
+            'Canada' => array('canada', 'toronto', 'calgary', 'ottawa'),
+            'United Kingdom' => array('uk', 'united kingdom', 'england', 'london', 'manchester'),
+        );
+        $expression = "CASE WHEN TRIM(COALESCE(shipping_records.pickup_country, '')) <> '' THEN TRIM(shipping_records.pickup_country)";
+        foreach ($countries as $country => $terms) {
+            $matches = array();
+            foreach (array('bookings.agent_address', 'bookings.agent_locality') as $column) {
+                foreach ($terms as $term) {
+                    $matches[] = "LOWER($column) LIKE '%$term%'";
+                }
+            }
+            $expression .= ' WHEN ' . implode(' OR ', $matches) . " THEN '$country'";
+        }
+        return $expression . " ELSE 'Nigeria' END";
     }
 }

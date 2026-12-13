@@ -108,12 +108,12 @@ assert_amount(
 
 $pricing_view = file_get_contents(dirname(__DIR__) . '/application/views/admin/pricing/index.php');
 $required_pricing_labels = array(
-    'Service Charge (per booking)',
-    'Normal Items (per kg)',
-    'Fish/Meat &amp; Medication (per kg)',
-    'Duty-Free Shopping (per kg)',
-    'Documents &amp; Small Electronics (per item)',
-    'Laptop (per item)',
+    'Service Charge<span class="smb-sub">per booking</span>',
+    'Normal Items<span class="smb-sub">per KG</span>',
+    'Fish/Meat &amp; Medication<span class="smb-sub">per KG</span>',
+    'Duty-Free Shopping<span class="smb-sub">per KG</span>',
+    'Documents &amp; Small Electronics<span class="smb-sub">per item</span>',
+    'Laptop<span class="smb-sub">per item</span>',
 );
 
 foreach ($required_pricing_labels as $label) {

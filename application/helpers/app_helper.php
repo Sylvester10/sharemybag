@@ -2137,24 +2137,233 @@ function delete_bulk_items($column, $table)
 }
 
 
+/* ---------- Shared admin modal pieces (black-header modal pattern) ---------- */
+function smb_modal_header($title, $sub = '', $title_id = '')
+{
+	$id = $title_id !== '' ? ' id="' . html_escape($title_id) . '"' : '';
+	$sub = trim((string) $sub) !== '' ? '<p class="smb-mh-sub">' . $sub . '</p>' : '';
+	return '<div class="modal-header"><div class="smb-mh-text"><h4 class="modal-title"' . $id . '>' . $title . '</h4>' . $sub . '</div>'
+		. '<button type="button" class="smb-mx" data-dismiss="modal" aria-label="Close">&times;</button></div>';
+}
+
+function smb_action_group($label)
+{
+	return '<div class="smb-acts-group">' . html_escape($label) . '</div>';
+}
+
+/* One row in an actions menu. $attrs holds href / data-* attributes; $icon is the existing icon markup. */
+function smb_action($label, $icon, $attrs, $hint = '', $danger = false, $extra_class = '')
+{
+	$hint = $hint !== '' ? '<small>' . html_escape($hint) . '</small>' : '';
+	$tag = strpos($attrs, 'href=') === false ? 'button' : 'a';
+	if ($tag === 'button') {
+		$attrs = 'type="button" ' . $attrs;
+	}
+	return '<p><' . $tag . ' ' . $attrs . ' class="btn btn-default btn-sm btn-block action-btn clickable smb-act' . ($danger ? ' is-danger' : '') . ($extra_class !== '' ? ' ' . $extra_class : '') . '">'
+		. '<span class="smb-act-ic">' . $icon . '</span>'
+		. '<span class="smb-act-text"><b>' . $label . '</b>' . $hint . '</span>'
+		. '<i class="las la-angle-right smb-act-go" aria-hidden="true"></i></' . $tag . '></p>';
+}
+
+/* Bag space as one bar: used and available against the original space. */
+function smb_bag_space($original, $used, $available, $label = 'Bag space')
+{
+	$original = (float) $original;
+	$used = max(0, (float) $used);
+	$available = max(0, (float) $available);
+	$total = max($original, $used + $available, 0.0001);
+	$kg = function ($value) {
+		return rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.') . ' KG';
+	};
+	return '<div class="smb-space">'
+		. '<div class="smb-space-head"><span>' . html_escape($label) . '</span><span class="smb-space-total">Original bag space <b>' . $kg($original) . '</b></span></div>'
+		. '<div class="smb-space-bar" role="img" aria-label="' . $kg($used) . ' used, ' . $kg($available) . ' available of ' . $kg($original) . '">'
+		. '<i class="is-used" style="width:' . round($used / $total * 100, 2) . '%"></i>'
+		. '<i class="is-free" style="width:' . round($available / $total * 100, 2) . '%"></i></div>'
+		. '<div class="smb-space-legend">'
+		. '<span><i class="is-used"></i>Used <b>' . $kg($used) . '</b></span>'
+		. '<span><i class="is-free"></i>Available <b>' . $kg($available) . '</b></span>'
+		. '</div></div>';
+}
+
+/* Traveller actions menu rows (Upcoming and All Travellers). Customer Support gets the reduced set. */
+function smb_traveller_actions($traveller)
+{
+	$id = (int) $traveller->id;
+	$profile = base_url('admin_travellers/traveller_profile/' . $id);
+	$modal = function ($target) use ($id) {
+		return 'href="#" data-toggle="modal" data-target="#' . $target . $id . '"';
+	};
+	$view = smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . $profile . '"');
+	$parcels = smb_action('Manage Parcels', '<i class="las la-box-open" style="color: #f36b24"></i>', 'href="' . $profile . '#parcels"', 'Bookings on this trip');
+	$add = smb_action('Add Bag Space', '<i class="las la-plus" style="color: green"></i>', $modal('add_bag'));
+	$remove = smb_action('Remove Bag Space', '<i class="las la-minus" style="color: red"></i>', $modal('remove_bag'));
+	$offline = smb_action('Offline Booking', '<i class="las la-file-invoice" style="color: grey"></i>', $modal('offline'), 'Add a booking paid outside the site');
+	$lock = smb_action('Lock Bag', '<i class="las la-briefcase" style="color: green"></i>', 'href="' . base_url('admin_travellers/lock_traveller_bag/' . $id) . '"', 'Stop new bookings on this trip');
+
+	if (get_instance()->get_admin_role() === 'customer_support') {
+		return '<div class="smb-acts-list">' . smb_action_group('Traveller') . $view . $parcels
+			. smb_action_group('Bag space') . $add . $remove . (!$traveller->bag_locked ? $lock : '')
+			. smb_action_group('Bookings') . $offline . '</div>';
+	}
+
+	if (!empty($traveller->bag_locked)) {
+		$lock = smb_action('Unlock Bag', '<i class="las la-lock-open" style="color: orange"></i>', 'href="' . base_url('admin_travellers/unlock_traveller_bag/' . $id) . '"', 'Allow new bookings again');
+	}
+	return '<div class="smb-acts-list">' . smb_action_group('Traveller') . $view . $parcels
+		. smb_action('Update Traveller', '<i class="las la-pen" style="color: blue"></i>', 'href="' . base_url('admin_travellers/update_traveller/' . $id) . '"')
+		. smb_action('Recycle Traveller', '<i class="las la-recycle" style="color: blue"></i>', 'href="' . base_url('admin_travellers/recycle_traveller/' . $id) . '"', 'Start a new trip with these details')
+		. smb_action_group('Bag space') . $add . $remove . $lock
+		. smb_action_group('Bookings') . $offline
+		. smb_action_group('Danger zone')
+		. smb_action('Unapprove Traveller', '<i class="las la-ban" style="color: red"></i>', 'href="' . base_url('admin_travellers/unapprove_traveller/' . $id) . '"', 'Hide from senders until approved again', true)
+		. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', $modal('delete'), '', true)
+		. '</div>';
+}
+
+/* Route and date line under a traveller's name in modal headers. */
+function smb_traveller_modal_sub($traveller)
+{
+	$route = array_filter(array(trim((string) ($traveller->location ?? '')), trim((string) ($traveller->destination ?? ''))));
+	$parts = array();
+	if ($route) {
+		$parts[] = html_escape(implode(' → ', $route));
+	}
+	if (!empty($traveller->travel_date)) {
+		$parts[] = html_escape(date('j M Y', strtotime($traveller->travel_date)));
+	}
+	if (isset($traveller->available_space)) {
+		$parts[] = html_escape(rtrim(rtrim(number_format((float) $traveller->available_space, 1, '.', ''), '0'), '.')) . ' KG available';
+	}
+	return implode(' · ', $parts);
+}
+
+/* The actions menu modal plus the bag space and offline booking modals it opens. */
+function smb_traveller_modals($traveller, $actions, $original_space, $user_options, $bag_space_options)
+{
+	$id = (int) $traveller->id;
+	$name = html_escape($traveller->fullname);
+	$sub = smb_traveller_modal_sub($traveller);
+	$space = smb_bag_space($traveller->original_bag_space, $traveller->used_space ?? 0, $traveller->available_space ?? 0);
+	$bag = function ($kind) use ($id, $name, $traveller, $original_space, $space) {
+		$add = $kind === 'add';
+		$verb = $add ? 'Add' : 'Remove';
+		$target = $add ? 'add_bag' : 'remove_bag';
+		$url = $add ? 'admin_travellers/add_traveller_bag_space/' : 'admin_travellers/remove_traveller_bag_space/';
+		return '<div class="modal fade admin-form-modal smb-modal smb-modal-sm" id="' . $target . $id . '" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="' . $target . '_title_' . $id . '">
+				<div class="modal-dialog"><div class="modal-content">
+					' . smb_modal_header($verb . ' bag space', $name, $target . '_title_' . $id) . '
+					' . form_open_multipart($url . $id, 'id="' . $target . '_form_' . $id . '" class="admin-form-modal__form"') . '
+					<div class="modal-body">
+						' . $space . '
+						<div class="form-group">
+							<label class="form-control-label" for="' . $target . '_space_' . $id . '">Bag space to ' . strtolower($verb) . '</label>
+							<select class="form-control select2-user smb-bag-change" name="selected_space" id="' . $target . '_space_' . $id . '" data-original="' . (float) $traveller->original_bag_space . '" data-direction="' . ($add ? '1' : '-1') . '" required>
+								' . $original_space . '
+							</select>
+						</div>
+						<div class="smb-result"><span>Original after this change</span><b data-bag-result></b></div>
+						<small class="admin-form-modal__note">Selected space will be ' . ($add ? 'added to' : 'removed from') . ' the original bag space.</small>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+						<button type="submit" class="btn btn-primary smb-dark">' . $verb . ' bag space</button>
+					</div>
+					' . form_close() . '
+				</div></div>
+			</div>';
+	};
+	$person = function ($type, $title) use ($id) {
+		$fields = array(
+			array('name', 'Full name', 'text', true),
+			array('email', 'Email', 'email', false),
+		);
+		$html = '<div class="smb-msec">
+				<h5 class="admin-offline-booking-section-title">' . $title . '</h5>
+				<label class="admin-offline-booking-autofill smb-mtick" for="autofill-' . $type . '-' . $id . '">
+					<input class="form-check-input autofill-' . $type . '" type="checkbox" id="autofill-' . $type . '-' . $id . '"> Fill with selected SMB User details
+				</label>
+			</div>
+			<div class="smb-mgrid">
+				<div class="smb-mfull"><label>Full Name *</label><input type="text" name="' . $type . '_name" class="form-controls" required></div>
+				<div><label>Email *</label><input type="email" name="' . $type . '_email" class="form-controls" required></div>
+				' . render_phone_input(array(
+					'wrapper_class' => 'smb-mphone',
+					'field_name' => $type . '_phone',
+					'country_code_name' => $type . '_country_code',
+					'country_code_id' => 'offline_' . $type . '_country_' . $id,
+					'input_id' => 'offline_' . $type . '_phone_' . $id,
+					'label' => 'Phone',
+					'required' => true,
+					'input_class' => 'form-controls smb-phone-input__number',
+					'select_class' => 'form-controls smb-phone-input__country',
+				)) . '
+				<div class="smb-mfull"><label>Address *</label><input type="text" name="' . $type . '_address" class="form-controls" required></div>
+				<div><label>City *</label><input type="text" name="' . $type . '_locality" class="form-controls" required></div>
+				<div><label>Postal Code *</label><input type="text" name="' . $type . '_postcode" class="form-controls" required></div>
+			</div>';
+		return $html;
+	};
+
+	return '
+		<div class="modal fade smb-modal smb-modal-sm" id="options' . $id . '" tabindex="-1" role="dialog" aria-labelledby="options_title_' . $id . '">
+			<div class="modal-dialog"><div class="modal-content">
+				' . smb_modal_header($name, $sub, 'options_title_' . $id) . '
+				<div class="modal-body">' . $actions . '</div>
+			</div></div>
+		</div>
+		' . $bag('add') . $bag('remove') . '
+		<div class="modal fade admin-form-modal admin-offline-booking-modal smb-modal smb-modal-lg" id="offline' . $id . '" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="offline_booking_title_' . $id . '">
+			<div class="modal-dialog"><div class="modal-content">
+				' . smb_modal_header('Offline booking', $name . ($sub !== '' ? ' · ' . $sub : ''), 'offline_booking_title_' . $id) . '
+				' . form_open_multipart('admin_travellers/add_offline_booking/' . $id, 'id="offline_booking_form_' . $id . '" class="admin-form-modal__form admin-offline-booking-form"') . '
+				<div class="modal-body admin-offline-booking-body">
+					<div class="form-group">
+						<label class="form-control-label" for="user_id_' . $id . '">SMB User *</label>
+						<select name="user_id" id="user_id_' . $id . '" class="form-control select2-user" required>
+							<option value="">-- Select User --</option>
+							' . $user_options . '
+						</select>
+						<small class="smb-hint">The account the booking is recorded under.</small>
+					</div>
+					' . $person('agent', 'Agent Details') . $person('receiver', 'Receiver Details') . '
+					<div class="smb-msec"><h5 class="admin-offline-booking-section-title">Bag Space Details</h5></div>
+					<div class="form-group">
+						<label class="form-control-label" for="offline_space_' . $id . '">How much Bag Space was bought? *</label>
+						<select class="form-control select2container" name="selected_space" id="offline_space_' . $id . '" required>
+							' . $bag_space_options . '
+						</select>
+					</div>
+				</div>
+				<div class="modal-footer admin-offline-booking-footer">
+					<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-primary smb-dark"><span id="btn_text">Add booking</span><span id="loading_icon" style="display: none;"><i class="las la-spinner la-spin"></i></span></button>
+				</div>
+				' . form_close() . '
+			</div></div>
+		</div>';
+}
+
 function modal_delete_confirm($id, $title, $item, $url, $custom_msg = NULL)
 {
-	return '<div class="modal fade" id="delete' . $id . '" role="dialog">
+	$noun = preg_replace('/s$/', '', (string) $item);
+	$name = html_escape(trim(strip_tags((string) $title)));
+	$extra = $custom_msg ? '<p class="smb-confirm-text" style="margin-top:10px">' . $custom_msg . '</p>' : '';
+	return '<div class="modal fade smb-modal smb-modal-sm" id="delete' . $id . '" tabindex="-1" role="dialog" aria-labelledby="delete_title_' . $id . '">
 			<div class="modal-dialog">
 				<div class="modal-content">
 					<div class="modal-header">
-						<div class="pull-right">
-							<button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
-						</div>
-						<h4 class="modal-title">Delete: ' . $title . '</h4>
-					</div><!--/.modal-header-->
+						<div class="smb-mh-text"><h4 class="modal-title" id="delete_title_' . $id . '">Delete ' . html_escape($noun) . '</h4></div>
+						<button type="button" class="smb-mx" data-dismiss="modal" aria-label="Close">&times;</button>
+					</div>
 					<div class="modal-body">
-						Are you sure you want to permanently delete this <?php echo $item; ?>
-						<p class="m-t-10">' . $custom_msg . '</p>
+						<span class="smb-danger-ic"><i class="las la-trash" aria-hidden="true"></i></span>
+						<h5 class="smb-confirm-title">Delete ' . $name . '?</h5>
+						<p class="smb-confirm-text">This permanently deletes this ' . html_escape($noun) . '. It can&rsquo;t be undone.</p>' . $extra . '
 					</div>
 					<div class="modal-footer">
-						<a class="btn btn-sm btn-danger" role="button" href="' . base_url($url . '/' . $id) . '"> Yes, Delete </a>
-						<button data-dismiss="modal" class="btn btn-sm"> No, Cancel </button>
+						<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+						<a class="btn btn-danger" role="button" href="' . base_url($url . '/' . $id) . '">Delete ' . html_escape($noun) . '</a>
 					</div>
 				</div>
 			</div>
@@ -2943,6 +3152,20 @@ function shipping_status_to_booking_delivery($status)
 }
 
 
+function admin_record_status_pill($status)
+{
+    $tones = array(
+        'awaiting collection' => 'warn', 'pending' => 'warn', 'booking pending' => 'warn',
+        'in transit' => 'info', 'approved' => 'ok', 'booking approved' => 'ok',
+        'completed' => 'ok', 'available' => 'ok', 'confirmed' => 'ok',
+        'declined' => 'bad', 'unapproved' => 'bad', 'booking declined' => 'bad', 'unavailable' => 'bad',
+        'canceled' => 'bad', 'cancelled' => 'bad',
+    );
+    $tone = $tones[strtolower(trim((string) $status))] ?? 'mute';
+    return '<span class="smb-pill smb-pill-' . $tone . '">' . html_escape($status) . '</span>';
+}
+
+
 function shipping_status_badge($status)
 {
 	$status = shipping_status_normalize($status);
@@ -3300,4 +3523,60 @@ function ci_where_not_deleted($db, $table = NULL)
 	$column = $table ? $table . '.deleted_at' : 'deleted_at';
 	$db->where($column . ' IS NULL', NULL, FALSE);
 	return $db;
+}
+
+/* A country name with its flag, for admin tables. Unknown names show the name alone. */
+function smb_country($country)
+{
+	$country = trim((string) $country);
+	if ($country === '') {
+		return '';
+	}
+	static $flags = null;
+	if ($flags === null) {
+		$flags = array();
+		foreach (country_codes() as $name => $data) {
+			$flags[mb_strtolower($name)] = $data['flag'] ?? '';
+		}
+		$flags['uk'] = 'cf-gb';
+		$flags['usa'] = 'cf-us';
+	}
+	$flag = $flags[mb_strtolower($country)] ?? '';
+	$icon = preg_match('/^cf-[a-z]{2}$/', $flag) ? '<i class="cf-16 ' . $flag . '" aria-hidden="true"></i>' : '';
+	return '<span class="smb-country">' . $icon . html_escape($country) . '</span>';
+}
+
+/* Social platform icon and handle for admin tables. */
+function smb_social($platform, $handle)
+{
+	$handle = trim((string) $handle);
+	if ($handle === '') {
+		return '';
+	}
+	$platform = mb_strtolower(trim((string) $platform));
+	$icons = array('facebook' => array('lab la-facebook', 'Facebook'), 'instagram' => array('lab la-instagram', 'Instagram'), 'twitter' => array('lab la-twitter', 'X (Twitter)'), 'x' => array('lab la-twitter', 'X (Twitter)'));
+	list($icon, $label) = $icons[$platform] ?? array('las la-at', $platform !== '' ? ucfirst($platform) : 'Social');
+	return '<span class="smb-social"><i class="' . $icon . '" aria-hidden="true" title="' . html_escape($label) . '"></i><span class="sr-only">' . html_escape($label) . ' </span>' . html_escape($handle) . '</span>';
+}
+
+/* One contact detail with a small icon, for admin table cells. $kind: email, phone, address. */
+function smb_contact($kind, $value)
+{
+	$value = trim((string) $value);
+	if ($value === '') {
+		return '';
+	}
+	$icons = array('email' => array('la-envelope', 'Email'), 'phone' => array('la-phone', 'Phone'), 'address' => array('la-map-marker', 'Address'), 'route' => array('la-plane', 'Route'), 'date' => array('la-calendar', 'Date'));
+	list($icon, $label) = $icons[$kind] ?? array('la-info-circle', '');
+	return '<span class="smb-sub smb-cl"><i class="las ' . $icon . '" aria-hidden="true" title="' . $label . '"></i><span>' . html_escape($value) . '</span></span>';
+}
+
+/* URL of a protected upload (selfie, id_cards, utility) served by Secure_file, or '' when the file is missing. */
+function smb_protected_file($type, $name)
+{
+	$name = (string) $name;
+	if ($name === '' || basename($name) !== $name || !is_file(FCPATH . 'assets/' . $type . '/' . $name)) {
+		return '';
+	}
+	return base_url('file/' . $type . '/' . rawurlencode($name));
 }

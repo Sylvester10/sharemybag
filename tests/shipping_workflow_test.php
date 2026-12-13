@@ -48,6 +48,8 @@ $payload = array('carrier_tracking_id' => 'CARRIER1', 'pickup_address' => 'Old d
 $result = $model->create_shipping_record(1, $payload);
 support_check($result['status'] && $result['record']->pickup_address === 'Collection address, Benin', 'Actual insert saves the collection address, ignoring a stale origin address.');
 support_check(!$model->create_shipping_record(1, $payload)['status'], 'Duplicate shipping remains blocked.');
+$carrierSearch = $read->search_bookings_for_shipping('CARRIER1');
+support_check(count($carrierSearch) === 1 && (int) $carrierSearch[0]->id === 1, 'Carrier tracking IDs find the corresponding booking.');
 $db->where('id', 1)->update('travellers', array('additional_info' => 'Updated collection address'));
 $controller = support_controller('Shipping', 'shipping_context_ajax', 'super_admin');
 $controller->shipping_read_model = $read;
@@ -75,10 +77,33 @@ $controller->security = new class {
 $controller->current_model = $table;
 ob_start(); $controller->records_ajax(); $response = json_decode(ob_get_clean(), true);
 $cells = $response['data'][0];
-support_check(count($cells) === 11 && strpos($cells[1], 'Awaiting Collection') !== false && $cells[2] === 'Uber' && strpos($cells[3], 'CARRIER1') !== false && strpos($cells[10], 'Test Staff') !== false, 'JSON follows Actions, Status, Courier, Carrier Tracking ID, then details, with Staff last.');
-$render('admin/shipping/all_shipping', array('tiles' => array(), 'staff_options' => array(), 'courier_options' => array()));
-$labels = array_column($controller->load->views['admin/partials/datatable_shell']['columns'], 'label');
-support_check(array_slice($labels, 0, 4) === array('Actions', 'Status', 'Courier', 'Carrier Tracking ID') && end($labels) === 'Staff', 'Shipping headings match JSON order.');
+support_check(count($cells) === 10 && strpos($cells[1], 'Awaiting Collection') !== false
+    && strpos($cells[2], 'SMBTEST1') !== false && strpos($cells[3], 'Uber') !== false
+    && strpos($cells[3], 'CARRIER1') !== false && strpos($cells[6], 'Receiver address') !== false
+    && strpos($cells[9], 'Test Staff') !== false && strpos($cells[0], 'data-target="#shippingActions"') !== false,
+    'The Shipping result contains the status, booking, stacked courier and addresses, staff, and View action.');
+$shippingData = array(
+    'delete_modal' => '',
+    'staff_options' => array(),
+    'courier_options' => array(),
+    'status_options' => array('Awaiting Collection' => 'Awaiting Collection'),
+    'country_options' => $table->country_options(),
+);
+$render('admin/shipping/all_shipping', $shippingData);
+$labels = array_column($controller->load->views['admin/partials/smb_datatable']['columns'], 'label');
+support_check($labels === array('Actions', 'Status', 'Booking reference', 'Courier', 'User', 'Traveller', 'Pickup → drop-off', 'Country', 'Added', 'Staff'), 'Shipping headings match JSON order.');
+$_POST['shipping_status'] = 'Awaiting Collection';
+support_check($table->count_filtered_records() === 1 && (int) $table->get_records()[0]->booking_id === 1, 'Awaiting Collection filter returns the matching record.');
+$db->where('booking_id', 2)->update('shipping_records', array('pickup_country' => '', 'status' => 'Delivered'));
+$_POST['shipping_country'] = 'United Kingdom';
+$_POST['shipping_status'] = 'Completed';
+support_check($table->count_all_records() === 2 && $table->count_filtered_records() === 1
+    && (int) $table->get_records()[0]->booking_id === 2
+    && isset($table->country_options()['United Kingdom']), 'Combined filters include legacy status and inferred country with consistent counts.');
+$_POST['search'] = array('value' => 'SMBTEST1');
+support_check($table->count_filtered_records() === 0, 'Booking ID search combines with both filters.');
+$db->where('booking_id', 2)->update('shipping_records', array('pickup_country' => 'Nigeria', 'status' => 'Completed'));
+unset($_POST['shipping_country'], $_POST['shipping_status'], $_POST['search']);
 
 // The Arrival action color changes only when a shipping record exists.
 $booking = $bookingRead->get_booking_details_by_id(1);

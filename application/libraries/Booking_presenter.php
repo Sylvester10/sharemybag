@@ -148,12 +148,12 @@ class Booking_presenter
     {
         $status = payment_status_normalize($payment_status);
         if ($status === 'completed') {
-            return '<span class="badge badge-success"><b>Paid</b></span>';
+            return '<span class="smb-pill smb-pill-ok">Paid</span>';
         }
         if ($status === 'canceled') {
-            return '<span class="badge badge-danger"><b>Canceled</b></span>';
+            return '<span class="smb-pill smb-pill-bad">Canceled</span>';
         }
-        return '<span class="badge badge-warning"><b>Pending</b></span>';
+        return '<span class="smb-pill smb-pill-warn">Pending</span>';
     }
 
     public function format_payment_status_text($payment_status)

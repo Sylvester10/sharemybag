@@ -38,8 +38,7 @@ class Admin_Users extends MY_Controller
     /* ========== All users ========== */
     public function index()
     {
-        $inner_page_title = 'Users (' . $this->user_read_model->count_users() . ')';
-        $this->admin_header('Users', $inner_page_title);
+        $this->admin_header('All users', 'All users', true);
         $this->load->view('admin/users/users');
         $this->admin_footer();
     }
@@ -48,59 +47,64 @@ class Admin_Users extends MY_Controller
     public function user_ajax()
     {
         $this->load->model('ajax/admins/admin_users_model_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $data = array();
-        foreach ($list as $y) {
-            $selfie_src = base_url('assets/selfie/' . $y->selfie);
-            $id_src = base_url('assets/id_cards/' . $y->id_card);
-            $utility_src = base_url('assets/utility/' . $y->utility);
-            $selfie = user_avatar_table($y->selfie, $selfie_src, user_avatar);
-            $id_card = user_avatar_table($y->id_card, $id_src, id_card);
-            $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
-
-            $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
-
-            $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
-
-            $contact_details = '<i class="las la-phone"></i> ' . $y->number . ' <br />
-                                <i class="las la-envelope"></i> '  . $y->email . ' <br />
-                                ' . $platform . ' ' . ' ' . $y->socials . ' <br />
-                                <i class="las la-map-marker-alt"></i> ' . $y->address . ', ' . $y->state . ', ' . $y->post_code . '';
-
-            $row = array();
-            $restricted_support = $this->get_admin_role() === 'customer_support';
-            $row[] = $restricted_support ? '' : checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            if (!$restricted_support) {
-                $row[] = $selfie;
-                $row[] = $id_card;
-                $row[] = $utility;
-            }
-            $row[] = $y->firstname . " " . $y->lastname;
-            $row[] = $contact_details;
-            $row[] = $y->country;
-            $row[] = $is_verified;
-            $row[] = $account_status;
-            $row[] = get_last_login_ago($y->last_login);
-            $row[] = x_date($y->date_registered);
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => (int) $this->input->post('draw'),
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->render_user_list();
     }
 
 
+    private function render_user_list()
+    {
+        $support = $this->get_admin_role() === 'customer_support';
+        $rows = array();
+        foreach ($this->current_model->get_records() as $user) {
+            $id = (int) $user->id;
+            $name = trim($user->firstname . ' ' . $user->lastname);
+            $initials = mb_strtoupper(mb_substr(trim($user->firstname), 0, 1) . mb_substr(trim($user->lastname), 0, 1));
+            $address = implode(', ', array_filter(array($user->address, $user->state, $user->post_code)));
+            $social = smb_social($user->platform, $user->socials);
+            $contact = smb_contact('email', $user->email) . smb_contact('phone', $user->number)
+                . ($social !== '' ? '<span class="smb-sub">' . $social . '</span>' : '')
+                . smb_contact('address', $address);
+            $selfie = $support ? '' : smb_protected_file('selfie', $user->selfie);
+            $idCard = $support ? '' : smb_protected_file('id_cards', $user->id_card);
+            $avatar = $selfie !== ''
+                ? '<span class="smb-av smb-av-photo" aria-hidden="true"><img src="' . html_escape($selfie) . '" alt="" loading="lazy"></span>'
+                : '<span class="smb-av" aria-hidden="true">' . html_escape($initials) . '</span>';
+            $who = '<b>' . html_escape($name) . '</b>';
+            if (!$support) {
+                $who .= ($selfie !== '' || $idCard !== '')
+                    ? '<button type="button" class="smb-doc-link" data-user-documents data-name="' . html_escape($name) . '" data-selfie="' . html_escape($selfie) . '" data-id-card="' . html_escape($idCard) . '"><i class="las la-id-card" aria-hidden="true"></i>View documents</button>'
+                    : '<span class="smb-sub">No documents</span>';
+            }
+            $row = array(
+                $support ? '' : checkbox_bulk_action($id),
+                $this->current_model->options($id) . $this->current_model->modals($user),
+                '<div class="smb-idc">' . $avatar . '<span class="smb-who">' . $who . '</span></div>',
+            );
+            if (!$support) {
+                $utility = smb_protected_file('utility', $user->utility);
+                $row[] = $utility === '' ? '<span class="smb-na">N/A</span>'
+                    : '<a class="smb-file-link" href="' . html_escape($utility) . '" target="_blank" rel="noopener" title="Open utility bill"><i class="las ' . (preg_match('/\.pdf$/i', (string) $user->utility) ? 'la-file-pdf' : 'la-file-image') . '" aria-hidden="true"></i><span class="sr-only">Open utility bill</span></a>';
+            }
+            $row[] = '<div class="smb-who">' . $contact . '</div>';
+            $row[] = smb_country($user->country);
+            $row[] = user_verification_badge($user->is_verified);
+            $row[] = account_status_badge($user->account_status);
+            $row[] = get_last_login_ago($user->last_login);
+            $row[] = x_date($user->date_registered);
+            $rows[] = $row;
+        }
+        echo json_encode(array(
+            'draw' => (int) $this->input->post('draw'),
+            'recordsTotal' => $this->current_model->count_all_records(),
+            'recordsFiltered' => $this->current_model->count_filtered_records(),
+            'data' => $rows,
+            'csrf_hash' => $this->security->get_csrf_hash(),
+        ));
+    }
+
     public function pending_users()
     {
-        $inner_page_title = 'Pending Users (' . $this->user_read_model->count_pending_users() . ')';
-        $this->admin_header('Users', $inner_page_title);
+        $this->admin_header('Pending users', 'Pending users', true);
         $this->load->view('admin/users/pending_users');
         $this->admin_footer();
     }
@@ -109,54 +113,13 @@ class Admin_Users extends MY_Controller
     public function pending_users_ajax()
     {
         $this->load->model('ajax/admins/pending_users_model_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $data = array();
-        foreach ($list as $y) {
-            $selfie_src = base_url('assets/selfie/' . $y->selfie);
-            $id_src = base_url('assets/id_cards/' . $y->id_card);
-            $utility_src = base_url('assets/utility/' . $y->utility);
-            $selfie = user_avatar_table($y->selfie, $selfie_src, user_avatar);
-            $id_card = user_avatar_table($y->id_card, $id_src, id_card);
-            $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
-
-            $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
-            $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
-            $contact_details = '<i class="las la-phone"></i> ' . $y->number . ' <br />
-                                <i class="las la-envelope"></i> '  . $y->email . ' <br />
-                                ' . $platform . ' ' . ' ' . $y->socials . ' <br />
-                                <i class="las la-map-marker-alt"></i> ' . $y->address . ', ' . $y->state . ', ' . $y->post_code . '';
-
-            $row = array();
-            $row[] = checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            $row[] = $selfie;
-            $row[] = $id_card;
-            $row[] = $utility;
-            $row[] = $y->firstname . " " . $y->lastname;
-            $row[] = $contact_details;
-            $row[] = $y->country;
-            $row[] = $is_verified;
-            $row[] = $account_status;
-            $row[] = get_last_login_ago($y->last_login);
-            $row[] = x_date($y->date_registered);
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => (int) $this->input->post('draw'),
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->render_user_list();
     }
 
 
     public function approved_users()
     {
-        $inner_page_title = 'Approved Users (' . $this->user_read_model->count_approved_users() . ')';
-        $this->admin_header('Users', $inner_page_title);
+        $this->admin_header('Approved users', 'Approved users', true);
         $this->load->view('admin/users/approved_users');
         $this->admin_footer();
     }
@@ -165,47 +128,7 @@ class Admin_Users extends MY_Controller
     public function approved_users_ajax()
     {
         $this->load->model('ajax/admins/approved_users_model_ajax', 'current_model');
-        $list = $this->current_model->get_records();
-        $data = array();
-        foreach ($list as $y) {
-            $selfie_src = base_url('assets/selfie/' . $y->selfie);
-            $id_src = base_url('assets/id_cards/' . $y->id_card);
-            $utility_src = base_url('assets/utility/' . $y->utility);
-            $selfie = user_avatar_table($y->selfie, $selfie_src, user_avatar);
-            $id_card = user_avatar_table($y->id_card, $id_src, id_card);
-            $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
-
-            $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
-            $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
-            $contact_details = '<i class="las la-phone"></i> ' . $y->number . ' <br />
-                                <i class="las la-envelope"></i> '  . $y->email . ' <br />
-                                ' . $platform . ' ' . ' ' . $y->socials . ' <br />
-                                <i class="las la-map-marker-alt"></i> ' . $y->address . ', ' . $y->state . ', ' . $y->post_code . '';
-
-            $row = array();
-            $row[] = checkbox_bulk_action($y->id);
-            $row[] = $this->current_model->options($y->id) . $this->current_model->modals($y);
-            $row[] = $selfie;
-            $row[] = $id_card;
-            $row[] = $utility;
-            $row[] = $y->firstname . " " . $y->lastname;
-            $row[] = $contact_details;
-            $row[] = $y->country;
-            $row[] = $is_verified;
-            $row[] = $account_status;
-            $row[] = get_last_login_ago($y->last_login);
-            $row[] = x_date($y->date_registered);
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => (int) $this->input->post('draw'),
-            "recordsTotal" => $this->current_model->count_all_records(),
-            "recordsFiltered" => $this->current_model->count_filtered_records(),
-            "data" => $data,
-            "csrf_hash" => $this->security->get_csrf_hash(),
-        );
-        echo json_encode($output);
+        $this->render_user_list();
     }
 
 
@@ -214,14 +137,8 @@ class Admin_Users extends MY_Controller
         $this->check_data_exists($id, 'id', 'users', 'admin_users');
         $user_details = $this->user_read_model->get_user_details_by_id($id);
         $page_title = 'User Profile: ' . $user_details->firstname . ' ' . $user_details->lastname;
-        $this->admin_header($page_title, $page_title);
+        $this->admin_header($page_title, $page_title, true);
         $data['y'] = $user_details;
-        $data['bookings'] = $this->booking_read_model->get_bookings_by_user_id($id);
-        foreach ($data['bookings'] as $booking) {
-            $shippingRecord = $this->shipping_read_model->get_shipping_record_by_booking_id((int) $booking->id);
-            $booking->shipping_record_id = $shippingRecord ? (int) $shippingRecord->id : null;
-        }
-        $data['total_bookings'] = count($data['bookings']);
         $data['is_super_admin'] = $this->get_admin_role() === 'super_admin';
         $data['last_registration_email'] = $this->users_model->last_registration_email($id);
         $this->load->view('admin/users/user_profile', $data);

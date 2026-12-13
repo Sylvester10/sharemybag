@@ -18,81 +18,67 @@ $status_error = $this->session->flashdata('status_msg_error');
     </div>
 <?php endif; ?>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="x_content">
-            <p class="text-muted">
-                These values control booking prices, traveller payouts, the homepage estimate, and all route-based pricing displays. Changes are route-specific and super-admin only.
-            </p>
-
-            <div class="admin-info-guide admin-payout-guide" role="note" aria-label="How payouts work">
-                <div class="admin-info-guide__title"><i class="las la-info-circle"></i> How payouts work:</div>
-                <div class="admin-info-guide__body">
-                    Each item uses one matching traveller payout only. Normal and duty-free items use the normal payout; fish/meat and medication use the special payout; documents and small electronics use the premium-small payout; laptops use the premium-laptop payout.
-                </div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-striped table-bordered admin-panel-table">
-                    <thead>
-                        <tr>
-                            <th>Route</th>
-                            <th>Currency</th>
-                            <th>Service Charge (per booking)</th>
-                            <th>Normal Items (per kg)</th>
-                            <th>Fish/Meat &amp; Medication (per kg)</th>
-                            <th>Duty-Free Shopping (per kg)</th>
-                            <th>Documents &amp; Small Electronics (per item)</th>
-                            <th>Laptop (per item)</th>
-                            <th>Normal Items Payout (per kg)</th>
-                            <th>Fish/Meat &amp; Medication Payout (per kg)</th>
-                            <th>Documents &amp; Small Electronics Payout (per item)</th>
-                            <th>Laptop Payout (per item)</th>
-                            <th>Last Updated</th>
-                            <th>Updated By</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($pricing_routes as $route): ?>
-                            <?php $symbol = currency_symbol($route['currency']); ?>
-                            <tr>
-                                <td>
-                                    <strong><?php echo html_escape($route['origin'] . ' - ' . $route['destination']); ?></strong>
-                                </td>
-                                <td><?php echo html_escape($route['currency']); ?></td>
-                                <td><?php echo $symbol . number_format($route['service_charge'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['normal_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['special_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['duty_free_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['premium_small_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['premium_laptop_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['normal_payout_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['special_payout_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['premium_small_payout_rate'], 2); ?></td>
-                                <td><?php echo $symbol . number_format($route['premium_laptop_payout_rate'], 2); ?></td>
-                                <td>
-                                    <?php echo $route['updated_at'] ? x_date_month_time_full($route['updated_at']) : '<span class="text-muted">Default</span>'; ?>
-                                </td>
-                                <td>
-                                    <?php if (!empty($route['updated_by_name'])): ?>
-                                        <?php echo html_escape($route['updated_by_name']); ?><br>
-                                        <small class="text-muted"><?php echo html_escape(ucwords(str_replace('_', ' ', $route['updated_by_role']))); ?></small>
-                                    <?php else: ?>
-                                        <span class="text-muted">System Default</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-center">
-                                    <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#pricing_<?php echo html_escape($route['route_key']); ?>">
-                                        <i class="las la-pen"></i> Edit
-                                    </button>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<div class="smb-card">
+    <div class="smb-bar">
+        <div class="smb-bar-title"><h2>Route pricing</h2><span class="smb-count"><?php echo count($pricing_routes); ?> routes</span></div>
+    </div>
+    <div class="smb-scroll">
+        <table class="table smb-table smb-pin-first smb-pin-last">
+            <thead>
+                <tr>
+                    <th>Route</th>
+                    <th>Currency</th>
+                        <th class="smb-num">Service Charge<span class="smb-sub">per booking</span></th>
+                        <th class="smb-num">Normal Items<span class="smb-sub">per KG</span></th>
+                        <th class="smb-num">Fish/Meat &amp; Medication<span class="smb-sub">per KG</span></th>
+                        <th class="smb-num">Duty-Free Shopping<span class="smb-sub">per KG</span></th>
+                        <th class="smb-num">Documents &amp; Small Electronics<span class="smb-sub">per item</span></th>
+                        <th class="smb-num">Laptop<span class="smb-sub">per item</span></th>
+                        <th class="smb-num">Normal Items Payout<span class="smb-sub">per KG</span></th>
+                        <th class="smb-num">Fish/Meat &amp; Medication Payout<span class="smb-sub">per KG</span></th>
+                        <th class="smb-num">Documents &amp; Small Electronics Payout<span class="smb-sub">per item</span></th>
+                        <th class="smb-num">Laptop Payout<span class="smb-sub">per item</span></th>
+                    <th>Updated</th>
+                    <th><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($pricing_routes as $route): ?>
+                    <?php $symbol = currency_symbol($route['currency']); ?>
+                    <tr>
+                        <td><span class="smb-who"><b><?php echo html_escape($route['origin'] . ' → ' . $route['destination']); ?></b></span></td>
+                        <td><?php echo html_escape($route['currency']); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['service_charge'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['normal_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['special_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['duty_free_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['premium_small_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['premium_laptop_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['normal_payout_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['special_payout_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['premium_small_payout_rate'], 2); ?></td>
+                            <td class="smb-num"><?php echo $symbol . number_format($route['premium_laptop_payout_rate'], 2); ?></td>
+                        <td>
+                            <span class="smb-who">
+                                <b><?php echo $route['updated_at'] ? date('j M Y', strtotime($route['updated_at'])) : 'Default'; ?></b>
+                                <?php if (!empty($route['updated_by_name'])): ?>
+                                    <span class="smb-sub"><?php echo html_escape($route['updated_by_name']); ?> · <?php echo html_escape(ucwords(str_replace('_', ' ', $route['updated_by_role']))); ?></span>
+                                <?php else: ?>
+                                    <span class="smb-sub">System default</span>
+                                <?php endif; ?>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="smb-acts">
+                                <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#pricing_<?php echo html_escape($route['route_key']); ?>">
+                                    <i class="las la-pen" aria-hidden="true"></i> Edit
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -102,87 +88,67 @@ $status_error = $this->session->flashdata('status_msg_error');
     <div class="modal fade admin-form-modal admin-form-modal--wide" id="pricing_<?php echo html_escape($route_key); ?>" role="dialog" aria-modal="true" aria-labelledby="pricingTitle_<?php echo html_escape($route_key); ?>">
         <div class="modal-dialog modal-lg admin-form-modal__dialog">
             <div class="modal-content admin-form-modal__content">
-                <div class="modal-header ">
-                    <div class="pull-right">
-                        <button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" aria-label="Close" title="Close">&times;</button>
-                    </div>
-                    <h4 class="modal-title admin-form-modal__title" id="pricingTitle_<?php echo html_escape($route_key); ?>">Edit Pricing: <?php echo html_escape($route['origin'] . ' - ' . $route['destination']); ?></h4>
+                <div class="modal-header">
+                    <h4 class="modal-title admin-form-modal__title" id="pricingTitle_<?php echo html_escape($route_key); ?>">Edit pricing · <?php echo html_escape($route['origin'] . ' → ' . $route['destination']); ?></h4>
+                    <button type="button" class="btn btn-sm modal_close_btn" data-dismiss="modal" aria-label="Close">&times;</button>
                 </div>
                 <?php echo form_open('admin_pricing/update/' . $route_key, 'class="admin-form-modal__form"'); ?>
                 <div class="modal-body admin-form-modal__body">
-                    <div class="alert alert-info">
-                        Currency for this route is fixed to <strong><?php echo html_escape($route['currency']); ?></strong>. Customer-facing prices and traveller payouts below all use <?php echo $symbol; ?>.
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="well well-sm">
-                                <strong>Quick summary</strong><br>
-                                Customer normal rate: <?php echo $symbol . number_format($route['normal_rate'], 2); ?> per kg<br>
-                                Traveller normal payout: <?php echo $symbol . number_format($route['normal_payout_rate'], 2); ?> per kg
+                    <p class="smb-modal-note">All amounts are in <?php echo html_escape($route['currency']); ?> (<?php echo $symbol; ?>). The currency for this route is fixed.</p>
+                    <div class="smb-modal-section">
+                        <h5>What the sender pays</h5>
+                        <div class="smb-modal-grid">
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_service_charge">Service Charge (per booking)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_service_charge" name="service_charge" value="<?php echo html_escape(number_format($route['service_charge'], 2, '.', '')); ?>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_normal_rate">Normal Items Rate (per KG)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_normal_rate" name="normal_rate" value="<?php echo html_escape(number_format($route['normal_rate'], 2, '.', '')); ?>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_special_rate">Fish/Meat &amp; Medication Rate (per KG)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_special_rate" name="special_rate" value="<?php echo html_escape(number_format($route['special_rate'], 2, '.', '')); ?>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_duty_free_rate">Duty-Free Shopping Rate (per KG)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_duty_free_rate" name="duty_free_rate" value="<?php echo html_escape(number_format($route['duty_free_rate'], 2, '.', '')); ?>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_premium_small_rate">Documents &amp; Small Electronics Rate (per item)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_premium_small_rate" name="premium_small_rate" value="<?php echo html_escape(number_format($route['premium_small_rate'], 2, '.', '')); ?>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_premium_laptop_rate">Laptop Rate (per item)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_premium_laptop_rate" name="premium_laptop_rate" value="<?php echo html_escape(number_format($route['premium_laptop_rate'], 2, '.', '')); ?>" required>
                             </div>
                         </div>
                     </div>
-
-                    <div class="admin-form-modal__section">
-                        <div class="row admin-form-modal__grid">
-                            <div class="col-md-12">
-                                <h4 class="admin-form-modal__section-title">Customer Charges</h4>
+                    <div class="smb-modal-section">
+                        <h5>What the traveller earns</h5>
+                        <div class="smb-modal-grid">
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_normal_payout_rate">Normal Items Payout (per KG)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_normal_payout_rate" name="normal_payout_rate" value="<?php echo html_escape(number_format($route['normal_payout_rate'], 2, '.', '')); ?>" required>
                             </div>
-                            <div class="col-md-4 form-group">
-                                <label>Service Charge (per booking)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="service_charge" value="<?php echo html_escape(number_format($route['service_charge'], 2, '.', '')); ?>" required>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_special_payout_rate">Fish/Meat &amp; Medication Payout (per KG)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_special_payout_rate" name="special_payout_rate" value="<?php echo html_escape(number_format($route['special_payout_rate'], 2, '.', '')); ?>" required>
                             </div>
-                            <div class="col-md-4 form-group">
-                                <label>Normal Items Rate (per kg)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="normal_rate" value="<?php echo html_escape(number_format($route['normal_rate'], 2, '.', '')); ?>" required>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_premium_small_payout_rate">Documents &amp; Small Electronics Payout (per item)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_premium_small_payout_rate" name="premium_small_payout_rate" value="<?php echo html_escape(number_format($route['premium_small_payout_rate'], 2, '.', '')); ?>" required>
                             </div>
-                            <div class="col-md-4 form-group">
-                                <label>Fish/Meat &amp; Medication Rate (per kg)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="special_rate" value="<?php echo html_escape(number_format($route['special_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Duty-Free Shopping Rate (per kg)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="duty_free_rate" value="<?php echo html_escape(number_format($route['duty_free_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Documents &amp; Small Electronics Rate (per item)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="premium_small_rate" value="<?php echo html_escape(number_format($route['premium_small_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Laptop Rate (per item)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="premium_laptop_rate" value="<?php echo html_escape(number_format($route['premium_laptop_rate'], 2, '.', '')); ?>" required>
+                            <div class="form-group">
+                                <label for="<?php echo html_escape($route_key); ?>_premium_laptop_payout_rate">Laptop Payout (per item)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="<?php echo html_escape($route_key); ?>_premium_laptop_payout_rate" name="premium_laptop_payout_rate" value="<?php echo html_escape(number_format($route['premium_laptop_payout_rate'], 2, '.', '')); ?>" required>
                             </div>
                         </div>
-
-                        <div class="row admin-form-modal__grid">
-                            <div class="col-md-12">
-                                <h4 class="admin-form-modal__section-title">Traveller Payouts</h4>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Normal Items Payout (per kg)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="normal_payout_rate" value="<?php echo html_escape(number_format($route['normal_payout_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Fish/Meat &amp; Medication Payout (per kg)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="special_payout_rate" value="<?php echo html_escape(number_format($route['special_payout_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Documents &amp; Small Electronics Payout (per item)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="premium_small_payout_rate" value="<?php echo html_escape(number_format($route['premium_small_payout_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Laptop Payout (per item)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="premium_laptop_payout_rate" value="<?php echo html_escape(number_format($route['premium_laptop_payout_rate'], 2, '.', '')); ?>" required>
-                            </div>
-                        </div>
-
                     </div>
                 </div>
                 <div class="modal-footer admin-form-modal__footer">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="las la-save"></i> Save Pricing
-                    </button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary smb-dark"><i class="las la-save" aria-hidden="true"></i> Save pricing</button>
                 </div>
                 <?php echo form_close(); ?>
             </div>

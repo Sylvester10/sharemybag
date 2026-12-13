@@ -1150,18 +1150,28 @@ class Bookings_model extends \MY_Model
 	{
 		$bulk_action_type = $this->input->post('bulk_action_type', TRUE);
 
-		if (is_array($selected_rows)) {
-			foreach ($selected_rows as $id) {
-				switch ($bulk_action_type) {
-				    case 'update_new_status':
-						$this->update_new_status($id);
-						break;
-				    case 'confirm':
-						$this->confirm_booking($id);
-						break;
+		if (!is_array($selected_rows) || !$selected_rows) {
+			return;
+		}
+		$ids = array_unique(array_map('intval', $selected_rows));
+		if ($bulk_action_type === 'confirm') {
+			$confirmed = 0;
+			foreach ($ids as $id) {
+				if ($this->confirm_booking($id)) {
+					$confirmed++;
 				}
 			}
-			$this->session->set_flashdata('status_msg', count($selected_rows) . " Bookings deleted.");
+			$failed = count($ids) - $confirmed;
+			$message = sprintf('%d booking%s confirmed.', $confirmed, $confirmed === 1 ? '' : 's');
+			if ($failed) {
+				$message .= sprintf(' %d could not be confirmed.', $failed);
+			}
+			$this->session->set_flashdata($failed ? 'status_msg_error' : 'status_msg', $message);
+		} elseif ($bulk_action_type === 'update_new_status') {
+			foreach ($ids as $id) {
+				$this->update_new_status($id);
+			}
+			$this->session->set_flashdata('status_msg', 'Selected bookings marked as seen.');
 		}
 	}
 }

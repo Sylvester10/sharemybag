@@ -15,7 +15,7 @@ class Admin_pricing extends MY_Controller
     public function index()
     {
         $inner_page_title = 'Pricing Settings';
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header('Admin', $inner_page_title, true);
         $data['pricing_routes'] = $this->pricing_settings_model->get_all_routes();
         $data['pricing_table_ready'] = $this->pricing_settings_model->has_pricing_table();
         $this->load->view('admin/pricing/index', $data);

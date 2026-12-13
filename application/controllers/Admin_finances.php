@@ -37,7 +37,7 @@ class Admin_finances extends MY_Controller
     public function index()
     {
         $inner_page_title = 'All GBP Finances';
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header('Admin', $inner_page_title, true);
 
         $data['finance_cards'] = $this->finance_read_model->get_finance_cards('GBP');
         $data['payout_summary'] = $this->traveller_payout_model->get_outstanding_summary();
@@ -58,7 +58,6 @@ class Admin_finances extends MY_Controller
         $list = $this->current_model->get_records($month, $year, $route);
 
         $data = array();
-        $rowNumber = 1;
         foreach ($list as $y) {
             $sign = '&pound;';
             $payment_status = $this->booking_presenter->format_payment_status_text($y->payment_status);
@@ -73,16 +72,16 @@ class Admin_finances extends MY_Controller
             $commission = payment_status_normalize($y->payment_status) == 'completed'
                 ? $this->booking_presenter->format_money_with_sign($sign, $traveller_commission)
                 : 'N/A';
-            $payment_method = $this->booking_presenter->format_payment_method($y->payment_method, 'Bank');
+            $payment_method = $this->payment_method_label($y->payment_method);
             $exchange_rate = strtolower(trim((string) $y->payment_method)) === 'paystack'
                 ? $this->format_exchange_rate($y->paystack_exchange_rate, $sign)
-                : 'N/A';
+                : '—';
 
+            // Booking ID first (kept in view while scrolling); then the same columns as before.
             $row = array();
-            $row[] = $rowNumber++;
-            // Traveller's departure date.
-            $row[] = x_date_full($y->traveller_departure_date);
-            $row[] = html_escape($y->traveller_name);
+            $row[] = '<span class="smb-mono">' . (!empty($y->tracking_id) ? html_escape($y->tracking_id) : 'N/A') . '</span>';
+            $row[] = $y->traveller_departure_date ? date('j M Y', strtotime($y->traveller_departure_date)) : 'N/A';
+            $row[] = $this->traveller_with_route($y);
             $row[] = $this->format_kg_offered($y->traveller_kg_offered ?? null);
             $row[] = $finance_metrics['total_kg'] . 'KG';
             $row[] = $this->booking_presenter->format_money_with_sign($sign, $y->total_amount);
@@ -92,12 +91,11 @@ class Admin_finances extends MY_Controller
             $row[] = $this->booking_presenter->format_money_with_sign($sign, $y->insurance);
             $row[] = $finance_metrics['commission_per_kg'] === null
                 ? 'N/A'
-                : $this->booking_presenter->format_money_with_sign($sign, $finance_metrics['commission_per_kg']);
-            $row[] = $this->booking_presenter->format_money_with_sign($sign, $finance_metrics['total_commission']);
+                : $this->signed_money($sign, $finance_metrics['commission_per_kg']);
+            $row[] = $this->signed_money($sign, $finance_metrics['total_commission']);
             $row[] = $commission;
             $row[] = $exchange_rate;
             $row[] = $payment_method;
-            $row[] = !empty($y->tracking_id) ? html_escape($y->tracking_id) : 'N/A';
             $data[] = $row;
         }
 
@@ -116,7 +114,7 @@ class Admin_finances extends MY_Controller
     public function cad_finances()
     {
         $inner_page_title = 'All CAD Finances'; // Updated title
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header('Admin', $inner_page_title, true);
 
         $data['finance_cards'] = $this->finance_read_model->get_finance_cards('CAD');
         $data['payout_summary'] = $this->traveller_payout_model->get_outstanding_summary();
@@ -137,7 +135,6 @@ class Admin_finances extends MY_Controller
         $list = $this->current_model->get_records($month, $year, $route);
 
         $data = array();
-        $rowNumber = 1;
         foreach ($list as $y) {
             $sign = '$';
             $payment_status = $this->booking_presenter->format_payment_status_text($y->payment_status);
@@ -152,16 +149,16 @@ class Admin_finances extends MY_Controller
             $commission = payment_status_normalize($y->payment_status) == 'completed'
                 ? $this->booking_presenter->format_money_with_sign($sign, $traveller_commission)
                 : 'N/A';
-            $payment_method = $this->booking_presenter->format_payment_method($y->payment_method, 'Bank');
+            $payment_method = $this->payment_method_label($y->payment_method);
             $exchange_rate = strtolower(trim((string) $y->payment_method)) === 'paystack'
                 ? $this->format_exchange_rate($y->paystack_exchange_rate, $sign)
-                : 'N/A';
+                : '—';
 
+            // Booking ID first (kept in view while scrolling); then the same columns as before.
             $row = array();
-            $row[] = $rowNumber++;
-            // Traveller's Date
-            $row[] = x_date_full($y->traveller_departure_date);
-            $row[] = html_escape($y->traveller_name);
+            $row[] = '<span class="smb-mono">' . (!empty($y->tracking_id) ? html_escape($y->tracking_id) : 'N/A') . '</span>';
+            $row[] = $y->traveller_departure_date ? date('j M Y', strtotime($y->traveller_departure_date)) : 'N/A';
+            $row[] = $this->traveller_with_route($y);
             $row[] = $this->format_kg_offered($y->traveller_kg_offered ?? null);
             $row[] = $finance_metrics['total_kg'] . 'KG';
             $row[] = $this->booking_presenter->format_money_with_sign($sign, $y->total_amount);
@@ -171,12 +168,11 @@ class Admin_finances extends MY_Controller
             $row[] = $this->booking_presenter->format_money_with_sign($sign, $y->insurance);
             $row[] = $finance_metrics['commission_per_kg'] === null
                 ? 'N/A'
-                : $this->booking_presenter->format_money_with_sign($sign, $finance_metrics['commission_per_kg']);
-            $row[] = $this->booking_presenter->format_money_with_sign($sign, $finance_metrics['total_commission']);
+                : $this->signed_money($sign, $finance_metrics['commission_per_kg']);
+            $row[] = $this->signed_money($sign, $finance_metrics['total_commission']);
             $row[] = $commission;
             $row[] = $exchange_rate;
             $row[] = $payment_method;
-            $row[] = !empty($y->tracking_id) ? html_escape($y->tracking_id) : 'N/A';
             $data[] = $row;
         }
 
@@ -189,6 +185,33 @@ class Admin_finances extends MY_Controller
         );
 
         echo json_encode($output);
+    }
+
+
+    // Traveller's full name with the trip route underneath.
+    private function traveller_with_route($y)
+    {
+        $route = trim((string) ($y->traveller_route_origin ?? '')) !== '' && trim((string) ($y->traveller_route_destination ?? '')) !== ''
+            ? '<span class="smb-route">' . smb_country($y->traveller_route_origin) . ' <span aria-hidden="true">→</span> ' . smb_country($y->traveller_route_destination) . '</span>'
+            : '';
+        return '<span class="smb-who"><b>' . html_escape($y->traveller_name) . '</b>'
+            . ($route !== '' ? '<span class="smb-sub">' . $route . '</span>' : '') . '</span>';
+    }
+
+
+    private function payment_method_label($method)
+    {
+        $method = strtolower(trim((string) $method));
+        $labels = array('stripe' => 'Stripe', 'paystack' => 'Paystack');
+        return $labels[$method] ?? 'Bank';
+    }
+
+
+    // Negative amounts show in red so they can't be missed.
+    private function signed_money($sign, $value)
+    {
+        $text = $this->booking_presenter->format_money_with_sign($sign, $value);
+        return (float) $value < 0 ? '<span class="smb-neg">' . $text . '</span>' : $text;
     }
 
 

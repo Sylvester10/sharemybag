@@ -6,7 +6,7 @@ function manual_payout_fixture() {
     [$model,$db] = payout_fixture();
     $create = 'CREATE TABLE ';
     $engine = $mysql ? ' ENGINE=InnoDB' : '';
-    $db->query($create . 'admins (id INTEGER PRIMARY KEY, role VARCHAR(30))' . $engine);
+    $db->query($create . 'admins (id INTEGER PRIMARY KEY, name TEXT, role VARCHAR(30))' . $engine);
     $db->query($create . 'shipping_records (id INTEGER PRIMARY KEY, booking_id INTEGER UNIQUE, status VARCHAR(30))' . $engine);
     $db->insert('admins',['id'=>9,'role'=>'super_admin']);
     $db->insert('admins',['id'=>10,'role'=>'traveller_support']);
@@ -24,6 +24,7 @@ $db->insert('shipping_records',['id'=>1,'booking_id'=>5,'status'=>'Awaiting Coll
 $db->insert('shipping_records',['id'=>2,'booking_id'=>13,'status'=>'Awaiting Collection']);
 $context = $model->get_payout_context(3)['context'];
 payout_check($context['eligible'] && $context['arrived'] && $context['currencies']['GBP']['amount'] === '30.25' && $context['currencies']['CAD']['amount'] === '4.75', 'Arrived and all shipping arranged, amounts remain separate.');
+payout_check($context['currencies']['GBP']['earned'] === '30.25' && $context['currencies']['GBP']['paid'] === '0.00', 'Cards show earned and allocated amounts independently.');
 $request['snapshot_token'] = $context['snapshot_token'];
 $missing = $request; $missing['confirm_paid']='';
 payout_check(isset($model->record_manual_payout(3,9,$missing)['field_errors']['confirm_paid']), 'Missing confirmation has an inline field error.');
@@ -41,7 +42,7 @@ $amounts = [];
 foreach ($history as $payout) $amounts[$payout->currency] = number_format((float) $payout->amount,2,'.','');
 payout_check($amounts === ['CAD'=>'4.75','GBP'=>'30.35'], 'Client amount is ignored; exact stored commission is allocated.');
 payout_check($model->get_payout_context(3)['context']['paid'], 'Traveller is now paid.');
-payout_check($model->get_arrival_payout_statuses([2,3])[3] === 'paid' && $model->get_arrival_payout_statuses([2,3])[2] === 'unpaid', 'Arrivals bulk status reflects unpaid and settled travellers.');
+payout_check($model->get_arrival_payout_summaries([2,3])[3]['status'] === 'paid' && $model->get_arrival_payout_summaries([2,3])[2]['status'] === 'unpaid', 'Arrivals bulk status reflects unpaid and settled travellers.');
 payout_check($model->get_outstanding_summary()['currencies']['GBP']['outstanding'] === '35.61', 'Finance outstanding decreases by the committed GBP payout.');
 payout_check($model->record_manual_payout(3,9,$request)['already_recorded'] && count($model->get_traveller_history(3)) === 2, 'Retry does not duplicate payouts.');
 
@@ -110,8 +111,8 @@ payout_check(!$response['status'] && isset($response['field_errors']['confirm_pa
 require APPPATH . 'models/ajax/travellers/Arrivals_ajax.php';
 $arrivalModel = (new ReflectionClass('Arrivals_ajax'))->newInstanceWithoutConstructor();
 $trip = (object)['id'=>3,'fullname'=>'Fixture Traveller','booking_count'=>2,'shipping_count'=>2];
-$actions = $arrivalModel->action_menu($trip,true,'paid');
-payout_check(strpos($actions,'open-traveller-payout') !== false && strpos($actions,'Paid') !== false, 'Arrivals exposes the payout action and paid status to Super Admin.');
-$restrictedActions = $arrivalModel->action_menu($trip,false,'paid');
+$actions = $arrivalModel->action_menu($trip,true);
+payout_check(strpos($actions,'open-traveller-payout') !== false && strpos($actions,'Paid') === false, 'Arrivals exposes the payout action without displaying a badge inside the action cell.');
+$restrictedActions = $arrivalModel->action_menu($trip,false);
 payout_check(strpos($restrictedActions,'open-traveller-payout') === false && strpos($restrictedActions,'Paid') === false, 'Non-Super Admin actions disclose no payout controls or status.');
 echo 'PASS: actual payout model/controller: eligibility, immutable GBP/CAD allocations, role/POST guards, stale confirmation, retries, new bookings and rollback (' . ($mysql?'isolated MySQL databases':'SQLite memory') . ").\n";

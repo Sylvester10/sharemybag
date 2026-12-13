@@ -45,7 +45,7 @@ class Admin extends MY_Controller
 	/* ====== Dashboard ====== */
 	public function index()
 	{ //admin dashboard, routed as dashboard
-		$this->admin_header('Admin', 'Dashboard');
+		$this->admin_header('Admin', 'Dashboard', true);
 		$this->load->model('dashboard_read_model');
 		// Activity Overview and Recent Activity are suspended on the dashboard.
 		$data['overview'] = $this->dashboard_read_model->get_overview($this->get_admin_role(), 7, false);
@@ -177,7 +177,7 @@ class Admin extends MY_Controller
 	public function admins()
 	{
 		$this->admin_role_restricted(['super_admin']);
-		$this->admin_header('Admins', 'Manage Admin Accounts');
+		$this->admin_header('Admins', 'Manage Admin Accounts', true);
 		$data['admins'] = $this->admin_model->get_all_admins();
 		$this->load->view('admin/admins/all_admins', $data);
 		$this->admin_footer();
@@ -188,7 +188,7 @@ class Admin extends MY_Controller
 	public function add()
 	{
 		$this->admin_role_restricted(['super_admin']);
-		$this->admin_header('Admins', 'Add New Admin');
+		$this->admin_header('Admins', 'Add New Admin', true);
 		$this->load->view('admin/admins/add_admin');
 		$this->admin_footer();
 	}
@@ -233,7 +233,7 @@ class Admin extends MY_Controller
 	{
 		$this->admin_role_restricted(['super_admin']);
 		$this->check_data_exists($id, 'id', 'admins', 'edit-admin');
-		$this->admin_header('Admins', 'Edit Admin');
+		$this->admin_header('Admins', 'Edit Admin', true);
 		$data['y'] = $this->admin_model->get_admin_by_id($id);
 		$this->load->view('admin/admins/edit_admin', $data);
 		$this->admin_footer();
