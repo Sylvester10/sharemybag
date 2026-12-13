@@ -36,8 +36,25 @@ jQuery(function ($) {
         }
 
         var href = base_url + 'buy-bag-space/' + encodeURIComponent(traveller.hash);
-        return '<a href="' + escapeHtml(href) + '" class="sender-button sender-button-small">Book</a>';
+        return '<a href="' + escapeHtml(href) + '" class="sender-button sender-button-small" data-traveller-book>Book</a>';
     }
+
+    // Book opens the booking page: show it is loading and ignore repeat clicks on slow connections.
+    $(document).on('click', 'a[data-traveller-book]', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1) return;
+        var link = $(this);
+        if (link.attr('aria-busy') === 'true') {
+            event.preventDefault();
+            return;
+        }
+        link.attr('aria-busy', 'true').addClass('is-loading')
+            .prepend('<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>');
+    });
+    // Coming back with the browser's Back button restores the page from cache: reset the buttons.
+    window.addEventListener('pageshow', function () {
+        $('a[data-traveller-book][aria-busy="true"]').removeAttr('aria-busy').removeClass('is-loading')
+            .find('.spinner-border').remove();
+    });
 
     function buildTravellerCard(traveller) {
         var from = [traveller.area, traveller.current_state].filter(Boolean).join(', ');

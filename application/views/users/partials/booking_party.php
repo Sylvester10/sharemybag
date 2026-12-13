@@ -13,8 +13,8 @@ $fields = [
     ['postcode', 'Postcode', 'Postcode', 'text', 'postal-code'],
 ];
 ?>
-<h1 tabindex="-1"><?= $pickup ? 'Who has the parcel?' : 'Who receives it?' ?></h1>
-<?php if ($pickup): ?><p class="book-pickup-note">This person hands it to the traveller.</p><?php endif; ?>
+<h1 tabindex="-1"><?= $pickup ? 'Agent' : 'Who receives it?' ?></h1>
+<?php if ($pickup): ?><p class="book-pickup-note">Who is currently in possession of this parcel?</p><?php endif; ?>
 <div class="sender-card book-card">
 <div class="booking-choice-options" role="group" aria-label="<?= $pickup ? 'Parcel holder' : 'Parcel recipient' ?>">
     <?php foreach ($options as $choice_id => $value): ?>
