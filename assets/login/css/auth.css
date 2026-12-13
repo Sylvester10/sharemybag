@@ -338,6 +338,8 @@
     .auth-button { min-height: 44px; }
     .auth-content input.form-control,
     .auth-content .form-select { height: 44px; padding-block: 9px; }
+    .auth-content .smb-phone-input select,
+    .auth-content .smb-phone-input input { height: 44px; min-height: 44px; padding-block: 9px; }
     .auth-content .otp-input-container .otp-input { min-height: 44px; height: 44px; }
     .auth-segment button { min-height: 36px; padding-block: 6px; }
 }
