@@ -117,7 +117,7 @@ function sender_home_parcels(array $parcels, array $routes, array $manifested, D
         $dropoffs = [];
         $in_transit = isset($manifested[(int) $parcel->id]);
         $departure = sender_date($parcel->traveller_departure_date, $timezone);
-        $arrival = sender_date($parcel->traveller_arrival_date, $timezone);
+        $arrival = sender_date(sender_booking_trip($parcel, $route)->arrival_date ?? '', $timezone) ?: sender_date($parcel->traveller_arrival_date, $timezone);
         if (!$in_transit) {
             foreach ([1, 2] as $slot) {
                 $date = sender_date($parcel->{'traveller_drop_date' . $slot}, $timezone);
@@ -163,6 +163,34 @@ function sender_short_name($name)
     return count($names) > 1 ? $short . ' ' . mb_strtoupper(mb_substr(end($names), 0, 1)) . '.' : $short;
 }
 
+/**
+ * The traveller's record, when it is still the trip this booking was made for. Corrections
+ * made by admin show from it; a record since reused for another trip is ignored.
+ */
+function sender_booking_trip($booking, $route)
+{
+    $booked = substr(trim((string) ($booking->traveller_departure_date ?? '')), 0, 10);
+    $travels = substr(trim((string) ($route->travel_date ?? '')), 0, 10);
+    return $route && $booked !== '' && $booked === $travels ? $route : null;
+}
+
+// Traveller and flight rows for a paid booking: label => [value, small print]. Blanks are left out.
+function sender_booking_flight($booking, $trip, $departure, $arrival)
+{
+    $text = static function ($value) {
+        $value = trim((string) $value);
+        return strcasecmp($value, 'N/A') === 0 ? '' : $value;
+    };
+    $time = $trip && !empty($trip->arrival_time) ? strtotime((string) $trip->arrival_time) : false;
+    return array_filter([
+        'Name' => [sender_short_name($booking->traveller_name ?? ''), ''],
+        'Airline' => [$text($trip->airline ?? ''), ''],
+        'Departs' => [$departure ? $departure->format('D j M Y') : '', $text($trip->departure_state ?? $booking->traveller_departure_state ?? '')],
+        'Arrives' => [$arrival ? $arrival->format('D j M Y') : '', $text($trip->arrival_airport ?? $booking->traveller_arrival_airport ?? '')],
+        'Estimated arrival time' => [$time !== false ? date('g:i A', $time) : '', ''],
+    ], static function ($row) { return $row[0] !== ''; });
+}
+
 // One display row per booking for the Bookings page: list cells plus the detail drawer.
 function sender_bookings(array $bookings, array $routes, array $manifested, array $checkouts, DateTimeImmutable $today)
 {
@@ -183,7 +211,8 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
         $delivered = delivery_status_normalize($booking->delivery_status ?? '') === 'Completed';
         $recovery = $payment !== 'completed' && isset($checkouts[$id]) && is_array($checkouts[$id]) ? $checkouts[$id] : null;
         $departure = sender_date($booking->traveller_departure_date ?? '', $timezone);
-        $arrival = sender_date($booking->traveller_arrival_date ?? '', $timezone);
+        $trip = sender_booking_trip($booking, $route);
+        $arrival = sender_date($trip->arrival_date ?? '', $timezone) ?: sender_date($booking->traveller_arrival_date ?? '', $timezone);
         $in_transit = isset($manifested[$id]);
 
         $items = [];
@@ -198,6 +227,7 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
                 'name' => trim((string) ($item->item_name ?? '')) ?: 'Item',
                 'category' => trim((string) ($item->category ?? '')),
                 'size' => rtrim(rtrim(number_format($size, 3, '.', ''), '0'), '.') . ' ' . $unit,
+                'price' => $symbol . number_format((float) ($item->unit_price ?? 0) * $size, 2),
             ];
         }
 
@@ -262,10 +292,15 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
             'paid' => $stage !== null,
             'recovery' => $recovery && empty($recovery['recovery_expired']) ? $recovery : null,
             'hash' => (string) ($booking->hash ?? ''),
-            'dropoffs' => $stage !== null && $stage < 2 ? $dropoffs : [],
+            'flight' => $stage !== null ? sender_booking_flight($booking, $trip, $departure, $arrival) : [],
+            'dropoffs' => $stage !== null ? $dropoffs : [],
             'due' => $stage === 1 && $upcoming ? ($upcoming[0]['date'] == $today ? 'today, ' : '') . $upcoming[0]['date']->format('D j M') : '',
             'items' => $items,
             'pickup' => trim(implode(' · ', array_filter([sender_short_name($booking->agent_name ?? ''), trim((string) ($booking->agent_phone ?? ''))]))),
+            'pickup_details' => array_filter([
+                trim((string) ($booking->agent_email ?? '')),
+                implode(', ', array_filter(array_map('trim', [(string) ($booking->agent_address ?? ''), (string) ($booking->agent_locality ?? ''), (string) ($booking->agent_postcode ?? '')]))),
+            ]),
             'receiver' => trim(implode(' · ', array_filter([sender_short_name($booking->receiver_name ?? ''), trim((string) ($booking->receiver_locality ?? ''))]))),
             'payment' => array_filter([
                 'Space' => $space > 0 ? $symbol . number_format($space, 2) : '',
