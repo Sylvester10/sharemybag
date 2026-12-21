@@ -126,7 +126,7 @@ $route_label = static function ($row) {
                                             <?php foreach ($row['dropoffs'] as $index => $drop): ?>
                                                 <li>
                                                     <?php if ($drop['date']): ?><time class="bk-day" datetime="<?= $drop['date']->format('Y-m-d') ?>"><span><?= $drop['date']->format('M') ?></span> <b><?= $drop['date']->format('j') ?></b></time><?php else: ?><div class="bk-day" role="img" aria-label="No date set"><span>Date</span> <b>–</b></div><?php endif; ?>
-                                                    <div><small><?= $index ? 'Second address' : 'First address' ?><?= $drop['date'] ? ' · ' . $drop['date']->format('D') : '' ?></small><p><?= html_escape($drop['address']) ?></p></div>
+                                                    <div><small><?= $index ? 'Second drop off' : 'First drop off' ?><?= $drop['date'] ? ' · ' . $drop['date']->format('D') : '' ?></small><p><?= html_escape($drop['address']) ?></p></div>
                                                 </li>
                                             <?php endforeach; ?>
                                         </ul>
