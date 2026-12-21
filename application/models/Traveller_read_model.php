@@ -29,7 +29,7 @@ class Traveller_read_model extends \MY_Model
         if (!$ids) { return []; }
         // Retain historical route labels even after a traveller is archived.
         $fields = array_flip(['id', 'location', 'destination', 'area', 'current_state', 'destination_area', 'arrival_state',
-            'departure_state', 'arrival_airport', 'airline', 'travel_date', 'arrival_date', 'arrival_time']);
+            'departure_state', 'arrival_airport', 'airline', 'flight_type', 'travel_date', 'arrival_date', 'arrival_time']);
         $routes = [];
         foreach ($this->db->where_in('id', $ids)->get($this->table)->result_array() as $row) {
             $routes[(int) $row['id']] = (object) array_intersect_key($row, $fields);

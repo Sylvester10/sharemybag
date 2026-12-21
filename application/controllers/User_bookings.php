@@ -104,6 +104,7 @@ class User_bookings extends MY_Controller
                     'departure_state' => $traveller->departure_state,
                     'arrival_airport' => $traveller->arrival_airport,
                     'arrival_state' => $traveller->arrival_state,
+                    'flight_type' => flight_types()[$traveller->flight_type ?? ''] ?? '',
                     'destination_area' => isset($traveller->destination_area) ? $traveller->destination_area : '',
                     'available_space' => $traveller->available_space,
                     'hash' => $traveller->hash,

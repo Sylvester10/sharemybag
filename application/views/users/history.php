@@ -55,7 +55,7 @@ $route_label = static function ($row) {
                         <span class="bk-ref"><?= html_escape($row['reference']) ?></span>
                         <span class="bk-route">
                             <button type="button" class="bk-open" data-bookings-open aria-haspopup="dialog" aria-controls="bk-detail"><?= $route_label($row) ?></button>
-                            <small class="bk-sub"><span class="bk-mobile-meta"><?= html_escape($row['size'] . ' · ' . $row['total'] . ' · ' . $row['reference']) ?></span><span class="bk-desktop-meta"><?= html_escape($row['schedule'] ?: 'Booked ' . $row['booked']) ?></span></small>
+                            <small class="bk-sub"><span class="bk-mobile-meta"><?= html_escape($row['size'] . ' · ' . $row['total'] . ' · ' . $row['reference']) ?><?php if ($row['flight_type'] !== ''): ?><span class="bk-flight-type"><?= html_escape($row['flight_type']) ?></span><?php endif; ?></span><span class="bk-desktop-meta"><?= html_escape(($row['schedule'] ?: 'Booked ' . $row['booked']) . ($row['flight_type'] !== '' ? ' · ' . $row['flight_type'] : '')) ?></span></small>
                         </span>
                         <span class="bk-traveller"><?= $row['traveller'] !== '' ? html_escape($row['traveller']) : '<span class="bk-muted">—</span>' ?></span>
                         <span class="bk-num"><?= html_escape($row['size']) ?></span>
@@ -100,7 +100,7 @@ $route_label = static function ($row) {
                                             <?php foreach (['Traveller', 'Airline'] as $label): if (isset($flight[$label])): ?>
                                                 <div class="bk-trip-<?= strtolower($label) ?>">
                                                     <?php if ($label === 'Traveller'): ?><span class="bk-trip-avatar" aria-hidden="true"><?= html_escape(implode('', array_map(static function ($name) { return mb_strtoupper(mb_substr($name, 0, 1)); }, explode(' ', $flight[$label][0])))) ?></span><?php endif; ?>
-                                                    <dt><?= $label ?></dt><dd><?= html_escape($flight[$label][0]) ?></dd>
+                                                    <dt><?= $label ?></dt><dd><?= html_escape($flight[$label][0]) ?><?php if ($flight[$label][1] !== ''): ?><small class="bk-flight-type"><?= html_escape($flight[$label][1]) ?></small><?php endif; ?></dd>
                                                 </div>
                                             <?php endif; endforeach; ?>
                                         </dl>

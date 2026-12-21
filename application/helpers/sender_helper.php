@@ -184,7 +184,7 @@ function sender_booking_flight($booking, $trip, $departure, $arrival)
     $time = $trip && !empty($trip->arrival_time) ? strtotime((string) $trip->arrival_time) : false;
     return array_filter([
         'Traveller' => [sender_short_name($booking->traveller_name ?? ''), ''],
-        'Airline' => [$text($trip->airline ?? ''), ''],
+        'Airline' => [$text($trip->airline ?? ''), flight_types()[$trip->flight_type ?? ''] ?? ''],
         'Departs' => [$departure ? $departure->format('D j M Y') : '', $text($trip->departure_state ?? $booking->traveller_departure_state ?? '')],
         'Arrives' => [$arrival ? $arrival->format('D j M Y') : '', $text($trip->arrival_airport ?? $booking->traveller_arrival_airport ?? '')],
         'Estimated arrival time' => [$time !== false ? date('g:i A', $time) : '', ''],
@@ -286,6 +286,7 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
             'from' => $from_country,
             'to' => $to_country,
             'schedule' => $schedule,
+            'flight_type' => flight_types()[$trip->flight_type ?? ''] ?? '',
             'booked' => date('j M Y', strtotime((string) $booking->date_added)),
             'traveller' => $stage !== null ? sender_short_name($booking->traveller_name ?? '') : '',
             'size' => sender_parcel_size($booking) ?: '—',
