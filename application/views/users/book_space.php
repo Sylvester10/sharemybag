@@ -65,6 +65,7 @@ $last_dropoff = $dropoff_dates ? max($dropoff_dates) : null;
             <h1 tabindex="-1">What are you sending?</h1>
             <div class="sender-card book-card">
             <p class="book-note book-weight-note"><i class="ti ti-info-circle" aria-hidden="true"></i><span>If you don’t know the exact weight of your item, you should book an underestimated weight. You can pay the difference once the traveller confirms the weight.</span></p>
+            <p class="book-note book-weight-note"><i class="ti ti-package" aria-hidden="true"></i><span>If you want your items to arrive in their boxes, you will be charged by volume, not by weight.</span></p>
             <section class="book-item-editor" id="item-options" aria-label="Add an item">
                 <div class="book-field book-item-name">
                     <label for="item-name">Item</label>
