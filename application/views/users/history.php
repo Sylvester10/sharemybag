@@ -94,25 +94,42 @@ $route_label = static function ($row) {
                                     <p class="bk-note"><span class="badge bk-pill bk-pill-<?= $row['tone'] ?>"><?= html_escape($row['status']) ?></span> Traveller details show once payment is complete.</p>
                                 <?php endif; ?>
 
-                                <?php if ($row['flight']): ?>
-                                    <section class="bk-section">
-                                        <h3>Traveller</h3>
-                                        <dl class="bk-kv">
-                                            <?php foreach ($row['flight'] as $label => [$value, $note]): ?>
-                                                <div><dt><?= html_escape($label) ?></dt><dd><?= html_escape($value) ?><?php if ($note !== ''): ?><small><?= html_escape($note) ?></small><?php endif; ?></dd></div>
-                                            <?php endforeach; ?>
+                                <?php if ($row['flight']): $flight = $row['flight']; ?>
+                                    <section class="bk-section" aria-label="Traveller and flight">
+                                        <dl class="bk-trip">
+                                            <?php foreach (['Traveller', 'Airline'] as $label): if (isset($flight[$label])): ?>
+                                                <div class="bk-trip-<?= strtolower($label) ?>">
+                                                    <?php if ($label === 'Traveller'): ?><span class="bk-trip-avatar" aria-hidden="true"><?= html_escape(implode('', array_map(static function ($name) { return mb_strtoupper(mb_substr($name, 0, 1)); }, explode(' ', $flight[$label][0])))) ?></span><?php endif; ?>
+                                                    <dt><?= $label ?></dt><dd><?= html_escape($flight[$label][0]) ?></dd>
+                                                </div>
+                                            <?php endif; endforeach; ?>
                                         </dl>
+                                        <?php if (isset($flight['Departs']) || isset($flight['Arrives'])): ?>
+                                            <dl class="bk-flight">
+                                                <?php foreach (['Departs', 'Arrives'] as $label): if (isset($flight[$label])): ?>
+                                                    <div class="bk-flight-<?= strtolower($label) ?>">
+                                                        <dt><?= $label ?></dt>
+                                                        <dd><strong><?= html_escape($flight[$label][0]) ?></strong><?php if ($flight[$label][1] !== ''): ?><small><?= html_escape($flight[$label][1]) ?></small><?php endif; ?>
+                                                            <?php if ($label === 'Arrives' && isset($flight['Estimated arrival time'])): ?><span class="bk-eta"><abbr title="Estimated arrival time">Est.</abbr> <?= html_escape($flight['Estimated arrival time'][0]) ?></span><?php endif; ?></dd>
+                                                    </div>
+                                                <?php endif; endforeach; ?>
+                                                <?php if (isset($flight['Departs'], $flight['Arrives'])): ?><div class="bk-flight-line" aria-hidden="true"><span><i class="ti ti-plane"></i></span></div><?php endif; ?>
+                                            </dl>
+                                        <?php endif; ?>
                                     </section>
                                 <?php endif; ?>
 
                                 <?php if ($row['dropoffs']): ?>
                                     <section class="bk-section">
                                         <div class="bk-section-head"><h3>Drop off</h3><?php if ($row['due']): ?><span class="badge bk-pill bk-pill-orange">By <?= html_escape($row['due']) ?></span><?php endif; ?></div>
-                                        <dl class="bk-kv">
+                                        <ul class="bk-drops" role="list">
                                             <?php foreach ($row['dropoffs'] as $index => $drop): ?>
-                                                <div><dt><?= $index ? 'Second address' : 'First address' ?></dt><dd><?= html_escape($drop['address']) ?><?php if ($drop['date']): ?><small><?= $drop['date']->format('D j M') ?></small><?php endif; ?></dd></div>
+                                                <li>
+                                                    <?php if ($drop['date']): ?><time class="bk-day" datetime="<?= $drop['date']->format('Y-m-d') ?>"><span><?= $drop['date']->format('M') ?></span> <b><?= $drop['date']->format('j') ?></b></time><?php endif; ?>
+                                                    <div><small><?= $index ? 'Second address' : 'First address' ?><?= $drop['date'] ? ' · ' . $drop['date']->format('D') : '' ?></small><p><?= html_escape($drop['address']) ?></p></div>
+                                                </li>
                                             <?php endforeach; ?>
-                                        </dl>
+                                        </ul>
                                         <ul class="bk-rules" role="list">
                                             <li><i class="ti ti-alert-circle" aria-hidden="true"></i>Missed drop-offs can’t be refunded or moved to another traveller.</li>
                                             <li><i class="ti ti-tag" aria-hidden="true"></i>If you are posting your items, label your parcel like this: name of traveller + SMB[sender’s name].</li>
@@ -124,14 +141,19 @@ $route_label = static function ($row) {
 
                                 <section class="bk-section">
                                     <h3>Parcel</h3>
-                                    <dl class="bk-kv">
+                                    <dl class="bk-kv bk-items">
                                         <?php foreach ($row['items'] as $item): ?>
-                                            <div><dt><?= html_escape(implode(' · ', array_filter([$item['name'], $item['category']]))) ?></dt><dd class="bk-num"><?= html_escape($item['size'] . ' · ' . $item['price']) ?></dd></div>
+                                            <div><dt><?= html_escape($item['name']) ?><small><?= html_escape(implode(' · ', array_filter([strcasecmp($item['category'], $item['name']) ? $item['category'] : '', $item['size']]))) ?></small></dt><dd class="bk-num"><?= html_escape($item['price']) ?></dd></div>
                                         <?php endforeach; ?>
                                         <?php if (!$row['items']): ?><div><dt>Space</dt><dd class="bk-num"><?= html_escape($row['size']) ?></dd></div><?php endif; ?>
-                                        <?php if ($row['pickup'] !== ''): ?><div><dt>Pickup</dt><dd><?= html_escape($row['pickup']) ?><?php foreach ($row['pickup_details'] as $detail): ?><small><?= html_escape($detail) ?></small><?php endforeach; ?></dd></div><?php endif; ?>
-                                        <?php if ($row['receiver'] !== ''): ?><div><dt>Receiver</dt><dd><?= html_escape($row['receiver']) ?></dd></div><?php endif; ?>
                                     </dl>
+                                    <?php if ($row['pickup'] || $row['receiver']): ?>
+                                        <dl class="bk-people">
+                                            <?php foreach (['Pickup' => $row['pickup'], 'Receiver' => $row['receiver']] as $label => $lines): if ($lines): ?>
+                                                <div class="bk-people-<?= strtolower($label) ?>"><dt><?= $label ?></dt><dd><strong><?= html_escape($lines[0]) ?></strong><?php foreach (array_slice($lines, 1) as $line): ?><small><?= html_escape($line) ?></small><?php endforeach; ?></dd></div>
+                                            <?php endif; endforeach; ?>
+                                        </dl>
+                                    <?php endif; ?>
                                 </section>
 
                                 <section class="bk-section">

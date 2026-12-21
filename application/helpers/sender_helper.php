@@ -174,7 +174,7 @@ function sender_booking_trip($booking, $route)
     return $route && $booked !== '' && $booked === $travels ? $route : null;
 }
 
-// Traveller and flight rows for a paid booking: label => [value, small print]. Blanks are left out.
+// Traveller and flight details for a paid booking: label => [value, small print]. Blanks are left out.
 function sender_booking_flight($booking, $trip, $departure, $arrival)
 {
     $text = static function ($value) {
@@ -183,12 +183,17 @@ function sender_booking_flight($booking, $trip, $departure, $arrival)
     };
     $time = $trip && !empty($trip->arrival_time) ? strtotime((string) $trip->arrival_time) : false;
     return array_filter([
-        'Name' => [sender_short_name($booking->traveller_name ?? ''), ''],
+        'Traveller' => [sender_short_name($booking->traveller_name ?? ''), ''],
         'Airline' => [$text($trip->airline ?? ''), ''],
         'Departs' => [$departure ? $departure->format('D j M Y') : '', $text($trip->departure_state ?? $booking->traveller_departure_state ?? '')],
         'Arrives' => [$arrival ? $arrival->format('D j M Y') : '', $text($trip->arrival_airport ?? $booking->traveller_arrival_airport ?? '')],
         'Estimated arrival time' => [$time !== false ? date('g:i A', $time) : '', ''],
     ], static function ($row) { return $row[0] !== ''; });
+}
+
+function sender_contact_lines($name, array $details)
+{
+    return array_values(array_filter(array_map('trim', array_merge([sender_short_name($name)], array_map('strval', $details))), 'strlen'));
 }
 
 // One display row per booking for the Bookings page: list cells plus the detail drawer.
@@ -296,12 +301,10 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
             'dropoffs' => $stage !== null ? $dropoffs : [],
             'due' => $stage === 1 && $upcoming ? ($upcoming[0]['date'] == $today ? 'today, ' : '') . $upcoming[0]['date']->format('D j M') : '',
             'items' => $items,
-            'pickup' => trim(implode(' · ', array_filter([sender_short_name($booking->agent_name ?? ''), trim((string) ($booking->agent_phone ?? ''))]))),
-            'pickup_details' => array_filter([
-                trim((string) ($booking->agent_email ?? '')),
-                implode(', ', array_filter(array_map('trim', [(string) ($booking->agent_address ?? ''), (string) ($booking->agent_locality ?? ''), (string) ($booking->agent_postcode ?? '')]))),
-            ]),
-            'receiver' => trim(implode(' · ', array_filter([sender_short_name($booking->receiver_name ?? ''), trim((string) ($booking->receiver_locality ?? ''))]))),
+            // First entry is the name, the rest is small print.
+            'pickup' => sender_contact_lines($booking->agent_name ?? '', [$booking->agent_phone ?? '', $booking->agent_email ?? '',
+                implode(', ', array_filter(array_map('trim', [(string) ($booking->agent_address ?? ''), (string) ($booking->agent_locality ?? ''), (string) ($booking->agent_postcode ?? '')])))]),
+            'receiver' => sender_contact_lines($booking->receiver_name ?? '', [$booking->receiver_locality ?? '']),
             'payment' => array_filter([
                 'Space' => $space > 0 ? $symbol . number_format($space, 2) : '',
                 'Service charge' => (float) ($booking->service_charge ?? 0) > 0 ? $symbol . number_format((float) $booking->service_charge, 2) : '',
