@@ -138,6 +138,16 @@ echo form_open_multipart('admin_travellers/update_traveller_ajax/' . $y->id, 'id
                     <?php echo form_error('airline'); ?>
                 </div>
             </div>
+            <div class="form-group">
+                <label class="form-control-label">Direct or Transit *</label>
+                <select class="form-control" name="flight_type" required>
+                    <option value="">Select</option>
+                    <?php foreach (flight_types() as $type => $label) { ?>
+                        <option value="<?php echo $type; ?>" <?php echo ($y->flight_type ?? '') === $type ? 'selected' : ''; ?>><?php echo $label; ?></option>
+                    <?php } ?>
+                </select>
+                <div class="form-error"><?php echo form_error('flight_type'); ?></div>
+            </div>
 <div class="form-group">
                 <label class="form-control-label">Travel Date *</label>
                 <div class="input-group date calendar_date_datepicker">

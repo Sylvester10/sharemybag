@@ -15,7 +15,7 @@ $db = DB(array('dbdriver' => 'sqlite3', 'database' => ':memory:', 'db_debug' => 
 support_check($sourceDb->conn_id->backup($db->conn_id), 'Recycle test uses a separate in-memory database.');
 $columns = array('fullname','phone','alt_phone','email','current_state','drop_date1','departure_state',
     'arrival_airport','arrival_state','destination_area','drop_address2','drop_date2','travel_date','arrival_date',
-    'airline','address','available_space','original_bag_space','unwanted_items','itinerary_photo','itinerary_photo_thumb','status','hash');
+    'airline','flight_type','address','available_space','original_bag_space','unwanted_items','itinerary_photo','itinerary_photo_thumb','status','hash');
 $existingFields = $db->list_fields('travellers');
 foreach ($columns as $column) {
     if (!in_array($column, $existingFields, true)) $db->query('ALTER TABLE travellers ADD COLUMN ' . $column . ' TEXT');
@@ -25,7 +25,7 @@ $originalShipment = $db->where('booking_id', 1)->get('shipping_records')->row_ar
 $_POST = array_fill_keys($columns, '');
 $_POST = array_merge($_POST, array('fullname'=>'Recycled Traveller','email'=>'kodevros@gmail.com',
     'c_code1'=>'+44','phone'=>'7424591497','c_code2'=>'','location'=>'United Kingdom','destination'=>'Nigeria',
-    'travel_date'=>'2026-11-18','arrival_date'=>'2026-11-19','available_space'=>'10','airline'=>'Fixture Airline',
+    'travel_date'=>'2026-11-18','arrival_date'=>'2026-11-19','available_space'=>'10','airline'=>'Fixture Airline','flight_type'=>'Transit',
     'additional_info'=>"Collection point, Benin\nAsk for the traveler."));
 $recycle = (new ReflectionClass('Travellers_model'))->newInstanceWithoutConstructor();
 $recycle->db = $db;
@@ -37,6 +37,7 @@ $saved = $db->where('id', $newTravellerId)->get('travellers')->row();
 support_check($newTravellerId !== 1 && $saved->additional_info === $_POST['additional_info'], 'The first recycle insert must retain the submitted pickup address, including line breaks.');
 support_check($db->where('id', 1)->get('travellers')->row_array() === $originalTraveller, 'The original traveler trip is unchanged.');
 support_check($db->where('booking_id', 1)->get('shipping_records')->row_array() === $originalShipment, 'Existing shipment address snapshots are unchanged.');
+support_check($saved->flight_type === 'Transit', 'The recycled trip saves direct or transit.');
 support_check($recycle->traveller_read_model->clears === 1, 'Successful recycling retains count-cache invalidation.');
 $booking = $db->where('id', 1)->get('bookings')->row_array();
 $booking['id'] = 4;
@@ -86,6 +87,12 @@ foreach (array(array(str_repeat('a', 101), false), array(str_repeat('é', 100), 
     $validator->set_data(array('additional_info' => $case[0]))->set_rules('additional_info', $label, $rules);
     support_check($validator->run() === $case[1], 'The actual recycle rule enforces 100 characters and preserves optional input.');
     if (!$case[1]) support_check(isset($validator->error_array()['additional_info']), 'An oversized address produces an inline field error.');
+}
+list($label, $rules) = $handler->form_validation->rules['flight_type'];
+foreach (array('Direct' => true, 'Transit' => true, '' => false, 'Other' => false) as $type => $valid) {
+    $validator = new CI_Form_validation();
+    $validator->set_data(array('flight_type' => $type))->set_rules('flight_type', $label, $rules);
+    support_check($validator->run() === $valid, 'Admin must choose direct or transit.');
 }
 $view = file_get_contents(APPPATH . 'views/admin/travellers/recycle_traveller.php');
 support_check(strpos($view, 'name="additional_info" maxlength="100"') !== false && strpos($view, "form_error('additional_info')") !== false, 'The form retains its inline error slot and matches the server length limit.');

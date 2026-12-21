@@ -63,7 +63,7 @@ jQuery(function ($) {
         var locked = Number(traveller.bag_locked) === 1;
         var full = Number(traveller.available_space) <= 0;
         var space = locked ? lockIcon + '<strong>Bag locked</strong>'
-            : (full ? '<strong>Full</strong>' : '<strong>' + escapeHtml(traveller.available_space) + ' kg</strong> <small>free</small>');
+            : (full ? '<strong>Full</strong>' : '<strong>' + escapeHtml(traveller.available_space) + ' KG</strong> <small>available</small>');
         return `
             <article class="sender-card sender-result${locked ? ' sender-result-unavailable sender-result-locked' : (full ? ' sender-result-unavailable' : '')}">
                 <header class="sender-result-header">
@@ -73,6 +73,7 @@ jQuery(function ($) {
                 <div class="sender-result-route">
                     <h3>${escapeHtml(from || 'Origin')} <span class="sender-result-to">to</span> ${escapeHtml(to || traveller.destination)}</h3>
                     ${airports ? '<p>' + escapeHtml(airports) + '</p>' : ''}
+                    ${traveller.flight_type ? '<p class="sender-result-flight"><i class="ti ti-plane" aria-hidden="true"></i>' + escapeHtml(traveller.flight_type) + '</p>' : ''}
                 </div>
                 <footer class="sender-result-footer">
                     <span class="sender-result-space">${space}</span>

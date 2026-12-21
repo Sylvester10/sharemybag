@@ -120,6 +120,9 @@ class Travellers_model extends \MY_Model
 		$data['travel_date'] = $this->input->post('travel_date', TRUE);
 		$data['arrival_date'] = $this->input->post('arrival_date', TRUE);
 		$data['airline'] = $this->input->post('airline', TRUE);
+		if ($this->db->field_exists('flight_type', 'travellers')) {
+			$data['flight_type'] = $this->input->post('flight_type', TRUE) ?: NULL;
+		}
 		$data['address'] = ucfirst($this->input->post('address', TRUE));
 		$data['available_space'] = $this->input->post('available_space', TRUE);
 		$data['original_bag_space'] = $this->input->post('available_space', TRUE);
@@ -214,6 +217,9 @@ class Travellers_model extends \MY_Model
 		$data['travel_date'] = $this->input->post('travel_date', TRUE);
 		$data['arrival_date'] = $this->input->post('arrival_date', TRUE);
 		$data['airline'] = $this->input->post('airline', TRUE);
+		if ($this->db->field_exists('flight_type', 'travellers')) {
+			$data['flight_type'] = $this->input->post('flight_type', TRUE) ?: NULL;
+		}
 		$data['address'] = ucfirst($this->input->post('address', TRUE));
 		$data['available_space'] = $this->input->post('available_space', TRUE);
 		$data['original_bag_space'] = $this->input->post('available_space', TRUE);

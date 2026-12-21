@@ -962,6 +962,11 @@ a.sender-stat:hover,
     color: var(--sender-muted);
     font-size: 14px;
 }
+.sender-result-flight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 .sender-result-header .sender-closes-today {
     color: var(--sender-orange-text);
     font-weight: 600;

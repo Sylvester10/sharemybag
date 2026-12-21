@@ -255,6 +255,12 @@ function airlines()
 	return $airlines;
 }
 
+// Saved value => what customers read.
+function flight_types()
+{
+	return array('Direct' => 'Direct flight', 'Transit' => 'Transit');
+}
+
 function datatable_search_value()
 {
 	if (!isset($_POST['search']) || !is_array($_POST['search'])) {

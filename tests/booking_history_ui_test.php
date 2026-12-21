@@ -42,12 +42,12 @@ recovery_view_check(strpos($namedDetail,'Funmilayo')===false && strpos($namedDet
 recovery_view_check(history_text($named,'//*[@data-history-status]')==='Paid','A paid booking awaiting drop-off dates reads Paid.');
 // Traveller, flight and drop-off details stay for good on a paid booking.
 $trip=[81=>(object)['location'=>'United Kingdom','destination'=>'Nigeria','area'=>'Hayes','current_state'=>'Greater London','destination_area'=>'Oshodi','arrival_state'=>'Lagos',
-    'departure_state'=>'London Heathrow Airport','arrival_airport'=>'Lagos International Airport','airline'=>'British Airways','travel_date'=>'2026-10-19','arrival_date'=>'2026-10-20','arrival_time'=>'14:30:00']];
+    'departure_state'=>'London Heathrow Airport','arrival_airport'=>'Lagos International Airport','airline'=>'British Airways','flight_type'=>'Transit','travel_date'=>'2026-10-19','arrival_date'=>'2026-10-20','arrival_time'=>'14:30:00']];
 $old=['traveller_id'=>81,'traveller_drop_address1'=>'Existing first drop','traveller_drop_address2'=>'Existing second drop','traveller_drop_date1'=>'2026-10-16',
     'traveller_drop_date2'=>'2026-10-17','traveller_departure_date'=>'2026-10-19','traveller_arrival_date'=>'2026-09-20'];
 foreach (['Departed'=>[], 'Delivered'=>['delivery_status'=>'Delivered']] as $case=>$extra) {
     $text=preg_replace('/\s+/u',' ',recovery_history([],$old+['payment_status'=>'completed']+$extra,$trip)->query('//template[@data-bookings-detail]')->item(0)->textContent);
-    foreach (['Existing first drop','Oct 16','First drop off · Fri','Existing second drop','Oct 17','Second drop off · Sat','Missed drop-offs','British Airways','Mon 19 Oct 2026','Tue 20 Oct 2026','2:30 PM','fixture@example.invalid','Fixture address, London, SW1A 1AA','2 KG','£13.00'] as $needle) {
+    foreach (['Existing first drop','Oct 16','First drop off · Fri','Existing second drop','Oct 17','Second drop off · Sat','Missed drop-offs','British Airways','Transit','Mon 19 Oct 2026','Tue 20 Oct 2026','2:30 PM','fixture@example.invalid','Fixture address, London, SW1A 1AA','2 KG','£13.00'] as $needle) {
         recovery_view_check(strpos($text,$needle)!==false,"{$case} booking still shows {$needle}.");
     }
     recovery_view_check(strpos($text,'Current location')===false && strpos($text,'Final destination')===false,'Location rows are not shown.');
@@ -56,6 +56,7 @@ foreach (['Departed'=>[], 'Delivered'=>['delivery_status'=>'Delivered']] as $cas
 $reused=[81=>(object)array_merge((array)$trip[81],['travel_date'=>'2027-01-05','arrival_date'=>'2027-01-06'])];
 $reusedText=recovery_history([],$old+['payment_status'=>'completed'],$reused)->query('//template[@data-bookings-detail]')->item(0)->textContent;
 recovery_view_check(strpos($reusedText,'2027')===false && strpos($reusedText,'British Airways')===false,'Details of a later trip never appear on an old booking.');
+recovery_view_check(strpos(history_text(recovery_history([],$old+['payment_status'=>'completed'],$trip),'//*[contains(@class,"bk-desktop-meta")]'),' · Transit')!==false,'The list shows direct or transit.');
 $unpaidText=recovery_history([],$old,$trip)->query('//template[@data-bookings-detail]')->item(0)->textContent;
 recovery_view_check(strpos($unpaidText,'British Airways')===false && strpos($unpaidText,'Existing first drop')===false,'Unpaid bookings never show traveller details.');
 $cancelled=recovery_history([],['payment_status'=>'canceled']);
