@@ -37,8 +37,8 @@ recovery_view_check($paid->query('//template[@data-bookings-detail]//li[@aria-cu
 
 $named=recovery_history([],['payment_status'=>'completed','receiver_name'=>'Funmilayo Grace Adebayo','receiver_locality'=>'Lekki']);
 $namedDetail=$named->query('//template[@data-bookings-detail]')->item(0)->textContent;
-recovery_view_check(strpos($namedDetail,'Fixture A.')!==false && strpos($namedDetail,'Fixture Agent')===false,'Pickup shows a first name and last initial only.');
-recovery_view_check(strpos($namedDetail,'Funmilayo A.')!==false && strpos($namedDetail,'Adebayo')===false,'Receiver shows a first name and last initial only.');
+recovery_view_check(strpos($namedDetail,'Fixture A.')!==false && strpos($namedDetail,'Fixture Agent')===false,'Agent shows a first name and last initial only.');
+recovery_view_check(strpos($namedDetail,'Funmilayo')===false && strpos($namedDetail,'Receiver')===false && strpos($namedDetail,'Agent details')!==false,'Agent has its own card and the receiver is not shown.');
 recovery_view_check(history_text($named,'//*[@data-history-status]')==='Paid','A paid booking awaiting drop-off dates reads Paid.');
 // Traveller, flight and drop-off details stay for good on a paid booking.
 $trip=[81=>(object)['location'=>'United Kingdom','destination'=>'Nigeria','area'=>'Hayes','current_state'=>'Greater London','destination_area'=>'Oshodi','arrival_state'=>'Lagos',
