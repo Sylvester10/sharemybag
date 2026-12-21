@@ -1272,6 +1272,18 @@ a.sender-stat:hover,
     gap: 6px;
 }
 
+/* The To do card is narrow here, so its button goes under the step it belongs to. */
+@media (min-width: 768px) and (max-width: 1439px) {
+    .sender-setup .sender-checklist li { padding-block: 5px; }
+    .sender-setup .sender-step-current > a { grid-column: 2; justify-self: start; }
+    .sender-setup .sender-step-current:has(> a) { row-gap: 8px; }
+}
+
+/* No room for the drawing beside the steps, same as on phones. */
+@media (max-width: 1240px) {
+    .sender-home-side.sender-setup > .sender-illustration { display: none; }
+}
+
 @media (min-width: 768px) and (max-width: 1040px) {
     .sender-main {
         padding-inline: 24px;
