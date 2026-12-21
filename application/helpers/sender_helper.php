@@ -299,12 +299,10 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
             'hash' => (string) ($booking->hash ?? ''),
             'flight' => $stage !== null ? sender_booking_flight($booking, $trip, $departure, $arrival) : [],
             'dropoffs' => $stage !== null ? $dropoffs : [],
-            'due' => $stage === 1 && $upcoming ? ($upcoming[0]['date'] == $today ? 'today, ' : '') . $upcoming[0]['date']->format('D j M') : '',
             'items' => $items,
             // First entry is the name, the rest is small print.
-            'pickup' => sender_contact_lines($booking->agent_name ?? '', [$booking->agent_phone ?? '', $booking->agent_email ?? '',
+            'agent' => sender_contact_lines($booking->agent_name ?? '', [$booking->agent_phone ?? '', $booking->agent_email ?? '',
                 implode(', ', array_filter(array_map('trim', [(string) ($booking->agent_address ?? ''), (string) ($booking->agent_locality ?? ''), (string) ($booking->agent_postcode ?? '')])))]),
-            'receiver' => sender_contact_lines($booking->receiver_name ?? '', [$booking->receiver_locality ?? '']),
             'payment' => array_filter([
                 'Space' => $space > 0 ? $symbol . number_format($space, 2) : '',
                 'Service charge' => (float) ($booking->service_charge ?? 0) > 0 ? $symbol . number_format((float) $booking->service_charge, 2) : '',

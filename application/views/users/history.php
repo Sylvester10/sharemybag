@@ -121,11 +121,11 @@ $route_label = static function ($row) {
 
                                 <?php if ($row['dropoffs']): ?>
                                     <section class="bk-section">
-                                        <div class="bk-section-head"><h3>Drop off</h3><?php if ($row['due']): ?><span class="badge bk-pill bk-pill-orange">By <?= html_escape($row['due']) ?></span><?php endif; ?></div>
+                                        <h3>Drop off</h3>
                                         <ul class="bk-drops" role="list">
                                             <?php foreach ($row['dropoffs'] as $index => $drop): ?>
                                                 <li>
-                                                    <?php if ($drop['date']): ?><time class="bk-day" datetime="<?= $drop['date']->format('Y-m-d') ?>"><span><?= $drop['date']->format('M') ?></span> <b><?= $drop['date']->format('j') ?></b></time><?php endif; ?>
+                                                    <?php if ($drop['date']): ?><time class="bk-day" datetime="<?= $drop['date']->format('Y-m-d') ?>"><span><?= $drop['date']->format('M') ?></span> <b><?= $drop['date']->format('j') ?></b></time><?php else: ?><div class="bk-day" role="img" aria-label="No date set"><span>Date</span> <b>–</b></div><?php endif; ?>
                                                     <div><small><?= $index ? 'Second address' : 'First address' ?><?= $drop['date'] ? ' · ' . $drop['date']->format('D') : '' ?></small><p><?= html_escape($drop['address']) ?></p></div>
                                                 </li>
                                             <?php endforeach; ?>
@@ -139,6 +139,13 @@ $route_label = static function ($row) {
                                     </section>
                                 <?php endif; ?>
 
+                                <?php if ($row['agent']): ?>
+                                    <section class="bk-section bk-agent">
+                                        <h3>Agent details</h3>
+                                        <div><strong><?= html_escape($row['agent'][0]) ?></strong><?php foreach (array_slice($row['agent'], 1) as $line): ?><small><?= html_escape($line) ?></small><?php endforeach; ?></div>
+                                    </section>
+                                <?php endif; ?>
+
                                 <section class="bk-section">
                                     <h3>Parcel</h3>
                                     <dl class="bk-kv bk-items">
@@ -147,13 +154,6 @@ $route_label = static function ($row) {
                                         <?php endforeach; ?>
                                         <?php if (!$row['items']): ?><div><dt>Space</dt><dd class="bk-num"><?= html_escape($row['size']) ?></dd></div><?php endif; ?>
                                     </dl>
-                                    <?php if ($row['pickup'] || $row['receiver']): ?>
-                                        <dl class="bk-people">
-                                            <?php foreach (['Pickup' => $row['pickup'], 'Receiver' => $row['receiver']] as $label => $lines): if ($lines): ?>
-                                                <div class="bk-people-<?= strtolower($label) ?>"><dt><?= $label ?></dt><dd><strong><?= html_escape($lines[0]) ?></strong><?php foreach (array_slice($lines, 1) as $line): ?><small><?= html_escape($line) ?></small><?php endforeach; ?></dd></div>
-                                            <?php endif; endforeach; ?>
-                                        </dl>
-                                    <?php endif; ?>
                                 </section>
 
                                 <section class="bk-section">
