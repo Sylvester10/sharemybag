@@ -3380,3 +3380,14 @@ function ci_where_not_deleted($db, $table = NULL)
 	$db->where($column . ' IS NULL', NULL, FALSE);
 	return $db;
 }
+
+
+/* URL of an uploaded private file, or '' when it is missing. */
+function smb_protected_file($type, $name)
+{
+	$name = (string) $name;
+	if ($name === '' || basename($name) !== $name || !is_file(FCPATH . 'assets/' . $type . '/' . $name)) {
+		return '';
+	}
+	return base_url('file/' . $type . '/' . rawurlencode($name));
+}

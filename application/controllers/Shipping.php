@@ -66,9 +66,12 @@ class Shipping extends MY_Controller
             $payoutStates = $this->traveller_payout_model->get_arrival_payout_statuses(array_map(function ($row) { return (int) $row->id; }, $list));
         }
 
+        $this->load->model('parcel_handover_model');
+        $arrivals = $this->parcel_handover_model->arrival_summary(array_map(function ($row) { return (int) $row->id; }, $list));
+
         foreach ($list as $traveller) {
             $data[] = array(
-                $this->arrivals_model->action_menu($traveller, $canRecordPayout, $payoutStates[(int) $traveller->id] ?? ''),
+                $this->arrivals_model->action_menu($traveller, $canRecordPayout, $payoutStates[(int) $traveller->id] ?? '') . $this->arrivedControl($traveller, $arrivals[(int) $traveller->id] ?? null),
                 $traveller->arrival_date ? x_date($traveller->arrival_date) : 'N/A',
                 html_escape($traveller->fullname),
                 html_escape($traveller->phone),
@@ -87,6 +90,29 @@ class Shipping extends MY_Controller
         ));
     }
 
+    // Under the Actions button: one click moves their parcels to Arrived.
+    private function arrivedControl($traveller, $summary)
+    {
+        if (!$summary) { return ''; }
+        if ($summary['ready']) {
+            return '<div class="text-center"><button type="button" class="btn btn-primary btn-xs admin-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button></div>';
+        }
+        $badge = $summary['arrived'] ? '<div class="text-center">' . smb_badge('Arrived', 'badge-success') . '</div>' : '';
+        return $badge . ($summary['waiting'] ? '<div class="text-center"><small class="text-muted">' . count($summary['waiting']) . ' without a photo</small></div>' : '');
+    }
+
+    public function mark_arrived_ajax($travellerId)
+    {
+        if ($this->input->method() !== 'post') { show_error('Method not allowed.', 405); return; }
+        if (!$this->arrivals_model->get_eligible_traveller((int) $travellerId)) {
+            $this->jsonResponse(false, 'This traveller has no parcels to mark as arrived.');
+            return;
+        }
+        $this->load->model('parcel_handover_model');
+        $result = $this->parcel_handover_model->mark_arrived((int) $travellerId, (int) $this->admin_details->id);
+        $this->jsonResponse($result['status'], $result['msg']);
+    }
+
     public function arrival_traveller($id)
     {
         $traveller = $this->arrivals_model->get_eligible_traveller((int) $id);
@@ -98,6 +124,8 @@ class Shipping extends MY_Controller
         $pageTitle = 'Arrival: ' . $traveller->fullname;
         $data['y'] = $traveller;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id((int) $id);
+        $this->load->model('parcel_handover_model');
+        $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();
         $data['current_admin_id'] = (int) $this->admin_details->id;

@@ -858,6 +858,46 @@ jQuery(document).ready(function ($) {
         });
     }
 
+    // Mark all of a traveller's parcels as arrived
+    var arrivedTravellerId = 0;
+    $(document).on('click', '.admin-mark-arrived', function () {
+        var button = $(this);
+        var ready = Number(button.data('ready'));
+        var waiting = Number(button.data('waiting'));
+        arrivedTravellerId = Number(button.data('traveller-id'));
+        $('#markArrivedModal [data-arrived-name]').text(button.data('name'));
+        $('#markArrivedModal [data-arrived-text]').text(
+            (ready === 1 ? '1 booking' : ready + ' bookings') + ' will show Arrived.' +
+            (waiting ? ' ' + waiting + ' without a photo will stay on Paid.' : '')
+        );
+        $('#markArrivedModal [data-arrived-error]').prop('hidden', true);
+        $('#markArrivedModal').modal('show');
+    });
+    $('#mark_arrived_submit').on('click', function () {
+        var button = $(this).prop('disabled', true);
+        function fail(result) {
+            updateCsrfHash(result && result.csrf_hash);
+            $('#markArrivedModal [data-arrived-error]').text((result && result.msg) || 'Not marked as arrived. Please try again.').prop('hidden', false);
+        }
+        $.ajax({
+            url: base_url + 'shipping/mark_arrived_ajax/' + arrivedTravellerId,
+            type: 'POST', timeout: 20000, data: { q2r_secure: getCsrfHash() },
+            success: function (response) {
+                var result = parseJsonResponse(response);
+                if (!result || !result.status) { fail(result); return; }
+                sessionStorage.setItem('parcel_success_msg', result.msg);
+                location.reload();
+            },
+            error: function (xhr) { fail(parseJsonResponse(xhr.responseText)); },
+            complete: function () { button.prop('disabled', false); },
+        });
+    });
+
+    $(document).on('click', '.admin-copy-link', function () {
+        var label = $(this).find('span').text('Copied');
+        setTimeout(function () { label.text('Copy link'); }, 2000);
+    });
+
     /////////////////////////////////////////////////////////
 
     initializeDataTable(

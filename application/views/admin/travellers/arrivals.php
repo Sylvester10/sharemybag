@@ -41,3 +41,24 @@ if (!empty($can_record_payout)) {
     $this->load->view('admin/travellers/modal/traveller_payout');
 }
 ?>
+
+<div class="modal fade admin-form-modal admin-form-modal--compact" id="markArrivedModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="markArrivedModalTitle">
+    <div class="modal-dialog modal-md admin-form-modal__dialog">
+        <div class="modal-content admin-form-modal__content">
+            <div class="modal-header">
+                <div class="pull-right">
+                    <button type="button" class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" aria-label="Close" title="Close">&times;</button>
+                </div>
+                <h4 class="modal-title admin-form-modal__title" id="markArrivedModalTitle">Mark as arrived: <span data-arrived-name></span></h4>
+            </div>
+            <div class="modal-body admin-form-modal__body">
+                <p data-arrived-text></p>
+                <div class="alert alert-danger" data-arrived-error hidden></div>
+            </div>
+            <div class="modal-footer admin-form-modal__footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="mark_arrived_submit">Mark arrived</button>
+            </div>
+        </div>
+    </div>
+</div>

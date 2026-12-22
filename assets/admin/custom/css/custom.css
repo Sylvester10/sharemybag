@@ -1640,3 +1640,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
     gap: 18px;
   }
 }
+
+.admin-parcel-photo { display: inline-block; width: 60px; height: 60px; border-radius: 4px; overflow: hidden; }
+.admin-parcel-photo img { width: 100%; height: 100%; object-fit: cover; }
+.admin-mark-arrived { margin-top: 6px; }

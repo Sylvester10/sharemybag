@@ -1,4 +1,7 @@
-<?php $is_arrival_profile = !empty($is_arrival_profile); ?>
+<?php
+$is_arrival_profile = !empty($is_arrival_profile);
+$handovers_ready = isset($handovers);
+?>
 <div class="new-item admin-page-actions">
     <?php if (get_instance()->get_admin_role() !== 'customer_support'): ?>
     <a class="btn btn-default btn-sm button-adjust"
@@ -118,6 +121,7 @@ if (get_instance()->get_admin_role() !== 'customer_support') echo modal_bulk_act
             <tr>
                 <th class="w-15-p"> <?php if (get_instance()->get_admin_role() !== 'customer_support'): ?><input type="checkbox" class="radio-box select_all" /><?php endif; ?> </th>
                 <th> Actions </th>
+                <?php if ($handovers_ready): ?><th class="min-w-150">Parcel Photo</th><?php endif; ?>
                 <th class="min-w-300">SMB User Details</th>
                 <th class="min-w-300">Agent Details</th>
                 <th class="min-w-300">Receiver Details</th>
@@ -187,6 +191,23 @@ if (get_instance()->get_admin_role() !== 'customer_support') echo modal_bulk_act
 
 
                         ?>
+                        <?php if ($handovers_ready): $handover = $handovers[(int) $booking->id] ?? null; ?>
+                            <td>
+                                <?php if ($handover && $handover->received_at): ?>
+                                    <?php $photo = get_instance()->get_admin_role() === 'customer_support' ? '' : smb_protected_file('parcel_photos', $handover->photo); ?>
+                                    <?php if ($photo !== ''): ?>
+                                        <a class="admin-parcel-photo" href="<?php echo html_escape($photo); ?>" target="_blank" rel="noopener" title="Open photo"><img src="<?php echo html_escape($photo); ?>" alt="Parcel <?php echo html_escape($booking->tracking_id); ?>" loading="lazy"></a>
+                                    <?php else: ?>
+                                        <?php echo smb_badge('Received', 'badge-success'); ?>
+                                    <?php endif; ?>
+                                    <br><small class="text-muted"><?php echo date('jS M, Y g:i A', strtotime($handover->received_at)); ?></small>
+                                <?php elseif ($handover && !(int) $handover->photo_required): ?>
+                                    Not needed
+                                <?php elseif ($handover && $handover->token): ?>
+                                    <button type="button" class="btn btn-default btn-sm clipboard_copy admin-copy-link" data-clipboard-text="<?php echo base_url('parcel-photo/' . $handover->token); ?>"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
 
                         <?php
 
@@ -231,6 +252,9 @@ if (get_instance()->get_admin_role() !== 'customer_support') echo modal_bulk_act
 
                         $items .= '</tbody>';
                         $items .= '</table>';
+                        if (royal_mail_label($booking) !== '') {
+                            $items .= smb_badge('Royal Mail ' . royal_mail_label($booking), 'badge-warning');
+                        }
 
                         switch ($booking->payment_method) {
                             case 'stripe':
@@ -265,7 +289,7 @@ if (get_instance()->get_admin_role() !== 'customer_support') echo modal_bulk_act
                 <?php } ?>
             <?php } else { ?>
                 <tr>
-                    <td colspan="10" class="text-center text-muted">No completed bookings are currently attached to this traveller.</td>
+                    <td colspan="<?php echo $handovers_ready ? 11 : 10; ?>" class="text-center text-muted">No completed bookings are currently attached to this traveller.</td>
                 </tr>
             <?php } ?>
 

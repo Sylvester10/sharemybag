@@ -65,6 +65,9 @@ class Shipping_model extends \MY_Model
         if ($this->shipping_read_model->get_shipping_record_by_booking_id($bookingId)) {
             return array('status' => false, 'msg' => 'A shipping record already exists for this booking.');
         }
+        if (!$this->traveller_has_parcel($booking)) {
+            return array('status' => false, 'msg' => 'The traveller hasn’t confirmed this parcel yet. Send them the photo link first.');
+        }
 
         $data = $this->prepareShippingRecordData($booking, $payload);
         if ($data['pickup_address'] === '') {
@@ -101,6 +104,14 @@ class Shipping_model extends \MY_Model
             'msg' => 'Shipping record created successfully.',
             'record' => $this->shipping_read_model->get_shipping_record_by_booking_id($bookingId),
         );
+    }
+
+    // The traveller's photo comes first. Trips that had left before this rule started are exempt.
+    private function traveller_has_parcel($booking)
+    {
+        if (!$this->db->table_exists('parcel_handovers')) { return true; }
+        $row = $this->db->where('booking_id', (int) $booking->id)->where('traveller_id', (int) $booking->traveller_id)->get('parcel_handovers')->row();
+        return $row && ($row->received_at || !(int) $row->photo_required);
     }
 
     public function update_shipping_record($bookingId, array $payload)

@@ -288,6 +288,12 @@ foreach (($booking_action_logs ?? array()) as $actionLog) {
                             <td><b>Parcel Guarantee</b></td>
                             <td><?php echo html_escape($parcelGuarantee); ?></td>
                         </tr>
+                        <?php if ((float) ($y->royal_mail_fee ?? 0) > 0) { ?>
+                            <tr>
+                                <td><b>Royal Mail <?php echo html_escape(royal_mail_label($y)); ?></b></td>
+                                <td><?php echo html_escape($currencySymbol . number_format((float) $y->royal_mail_fee, 2)); ?></td>
+                            </tr>
+                        <?php } ?>
                         <tr>
                             <td><b>Subtotal</b></td>
                             <td><?php echo html_escape($currencySymbol . number_format((float) $y->sub_total, 2)); ?></td>
