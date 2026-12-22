@@ -88,7 +88,7 @@ class Admin_Users extends MY_Controller
             $row[] = '<div class="smb-who">' . $contact . '</div>';
             $row[] = smb_country($user->country);
             $row[] = user_verification_badge($user->is_verified);
-            $row[] = account_status_badge($user->account_status);
+            $row[] = account_status_badge($user->account_status, $user->is_verified);
             $row[] = get_last_login_ago($user->last_login);
             $row[] = x_date($user->date_registered);
             $rows[] = $row;

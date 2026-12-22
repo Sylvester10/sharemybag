@@ -3326,11 +3326,16 @@ function user_verification_badge($status)
 }
 
 
-function account_status_badge($status)
+// An account only becomes active once the user has been approved.
+function account_status_badge($status, $verification)
 {
-	return ((int) $status === 0)
-		? smb_badge('Blocked', 'badge-danger')
-		: smb_badge('Active', 'badge-success');
+	if ((int) $status === 0) {
+		return smb_badge('Blocked', 'badge-danger');
+	}
+
+	return (int) $verification === VERIFY_APPROVED
+		? smb_badge('Active', 'badge-success')
+		: smb_badge('Inactive', 'badge-default');
 }
 
 

@@ -69,7 +69,7 @@ $summary = array_filter(array(
             <h3><i class="las la-shield-alt" aria-hidden="true"></i> Account</h3>
             <dl>
                 <dt>Verification</dt><dd><?= user_verification_badge($user->is_verified ?? 0) ?></dd>
-                <dt>Account status</dt><dd><?= account_status_badge($user->account_status ?? 1) ?></dd>
+                <dt>Account status</dt><dd><?= account_status_badge($user->account_status ?? 1, $user->is_verified) ?></dd>
                 <dt>Registered</dt><dd><?= html_escape(x_date($user->date_registered)) ?></dd>
                 <dt>Last login</dt><dd><?= $last_login !== '' ? html_escape($last_login) : '<span class="smb-na">Never</span>' ?></dd>
                 <?php if (!$is_support): ?>
