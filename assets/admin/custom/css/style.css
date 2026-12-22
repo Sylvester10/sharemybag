@@ -481,7 +481,7 @@ table.cal_table .today {
 	overflow-y: auto;
 }
 .schedule-table tbody tr td {
-	font-size: 15px;
+	font-size: 13px;
 	font-weight: normal;
 }
 
@@ -581,7 +581,7 @@ body.print_page {
 .report_table th, td {
 	border: 1px solid black;
 	border-collapse: collapse;
-	font-size: 14px;
+	font-size: 13px;
 	line-height: 20px;
 }
 .report_table .legend {
@@ -720,7 +720,7 @@ body.print_page {
 
 .lesson_shift_body tr td {
 	font-weight: 300;
-	font-size: 15px;
+	font-size: 13px;
 }
 
 
@@ -1156,7 +1156,7 @@ body.nav-md > .modal .btn {
 	min-height: 38px;
 	padding: 8px 16px;
 	border-radius: 4px;
-	font-size: 14px;
+	font-size: 13px;
 	font-weight: 600;
 	line-height: 20px;
 	text-align: center;

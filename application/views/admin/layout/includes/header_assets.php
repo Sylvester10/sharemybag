@@ -1,6 +1,6 @@
 	<!-- Bootstrap -->
 	<link rel="stylesheet" href="<?php echo base_url(); ?>assets/admin/vendors/selectpicker/dist/css/bootstrap-select.min.css">
-	<link href="<?php echo base_url(); ?>assets/admin/vendors/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="<?php echo base_url(); ?>assets/admin/vendors/bootstrap/dist/css/bootstrap.min.css?v=<?php echo filemtime(FCPATH . 'assets/admin/vendors/bootstrap/dist/css/bootstrap.min.css'); ?>" rel="stylesheet">
 	<link rel="stylesheet" href="<?php echo base_url(); ?>assets/admin/vendors/datepicker/css/bootstrap-datepicker3.min.css">
 	<link rel="stylesheet" href="<?php echo base_url(); ?>assets/admin/vendors/timepicker/css/bootstrap-timepicker.min.css">
 	<link rel="stylesheet" href="<?php echo base_url(); ?>assets/admin/vendors/toggle/css/bootstrap-toggle.min.css">
@@ -24,8 +24,8 @@
 	<link rel="stylesheet" href="<?php echo base_url(); ?>assets/admin/vendors/dropzone/min/dropzone.min.css" />
 
 	<!-- Custom Theme Style -->
-	<link href="<?php echo base_url(); ?>assets/admin/build/css/custom.css" rel="stylesheet">
-	<link href="<?php echo base_url(); ?>assets/admin/custom/css/style.css" rel="stylesheet" media="all">
+	<link href="<?php echo base_url(); ?>assets/admin/build/css/custom.css?v=<?php echo filemtime(FCPATH . 'assets/admin/build/css/custom.css'); ?>" rel="stylesheet">
+	<link href="<?php echo base_url(); ?>assets/admin/custom/css/style.css?v=<?php echo filemtime(FCPATH . 'assets/admin/custom/css/style.css'); ?>" rel="stylesheet" media="all">
 	<link href="<?php echo base_url(); ?>assets/admin/custom/css/helper.css" rel="stylesheet" media="all">
 	<link href="<?php echo base_url(); ?>assets/admin/custom/css/admin-tables.css?v=<?php echo filemtime(FCPATH . 'assets/admin/custom/css/admin-tables.css'); ?>" rel="stylesheet" media="all">
 

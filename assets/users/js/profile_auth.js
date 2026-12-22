@@ -7,13 +7,30 @@
     var phoneVerified = root.getAttribute('data-phone-verified') === '1';
     var savedMethods = JSON.parse(root.getAttribute('data-methods') || '["email"]');
     var $switches = $(root).find('.pf-switch[data-method]');
+    // WhatsApp is not offered here for now, so it does not count towards the choices shown.
+    savedMethods = savedMethods.filter(function (method) {
+        return $switches.is('[data-method="' + method + '"]');
+    });
     var savingMethod = false;
     var opener = null;
+    var themeSlide = null;
 
-    // Dark mode: applied at once and remembered in this browser for a year.
+    // Dark mode: the new theme slides across the screen and is remembered in this browser for a year.
     $('#pf-dark-mode').on('change', function () {
         var theme = this.checked ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-bs-theme', theme);
+        var page = document.documentElement;
+        function applyTheme() { page.setAttribute('data-bs-theme', theme); }
+        if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            page.classList.add('is-theme-sliding');
+            var slide = document.startViewTransition(applyTheme);
+            themeSlide = slide;
+            slide.ready.catch(function () {}); // a quick second tap skips the first slide
+            slide.finished.finally(function () {
+                if (themeSlide === slide) page.classList.remove('is-theme-sliding');
+            });
+        } else {
+            applyTheme();
+        }
         document.cookie = 'smb_theme=' + theme + '; path=/; max-age=31536000; samesite=lax' +
             (location.protocol === 'https:' ? '; secure' : '');
     });
@@ -236,10 +253,10 @@
                 row.querySelector('[data-profile-phone]').textContent = phone.trim() || row.querySelector('[data-profile-phone]').textContent;
                 var action = row.querySelector('[data-profile-open]');
                 var badge = document.createElement('span');
-                badge.className = 'pf-verified';
-                badge.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Verified';
+                badge.className = 'pf-pill pf-pill-green';
+                badge.textContent = 'Verified';
                 action.replaceWith(badge);
-                root.querySelector('[data-profile-codes-note]').textContent = 'Where we send your sign-in codes. Choose up to two.';
+                $(root).find('[data-profile-codes-note]').remove();
                 renderMethods(savedMethods);
                 opener = null;
                 closeDialog(phoneDialog);

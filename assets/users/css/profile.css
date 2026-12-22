@@ -10,7 +10,7 @@
 .sender-avatar.pf-avatar { width: 56px; height: 56px; flex: none; font-size: 18px; }
 .pf-head-copy { display: grid; gap: 4px; min-width: 0; }
 .sender-main .pf-head h1 { font-size: 26px; overflow-wrap: anywhere; }
-.pf-head p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--sender-muted); font-size: 14px; }
+.pf-head p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--sender-muted); font-size: 13px; }
 .pf-email { overflow-wrap: anywhere; }
 .pf-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--sender-neutral); color: var(--sender-ink-soft); font-size: 13px; }
 .pf-pill-green { background: var(--sender-green-tint); color: var(--sender-green); }
@@ -19,8 +19,10 @@
 .pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .pf-col { display: grid; gap: 22px; min-width: 0; }
 .pf-group { display: grid; gap: 8px; }
-.sender-main .pf-group > h2 { padding: 0 4px; color: var(--sender-muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.pf-note { padding: 0 4px; color: var(--sender-muted); font-size: 14px; }
+.sender-main .pf-group > h2, .sender-main .pf-group-head > h2 { padding: 0 4px; color: var(--sender-muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.pf-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pf-group-head > h2 { margin: 0; }
+.pf-note { padding: 0 4px; color: var(--sender-muted); font-size: 13px; }
 .pf-note a { color: var(--sender-ink); text-decoration: underline; text-underline-offset: 3px; }
 
 .pf-rows { margin: 0; padding: 0; overflow: hidden; }
@@ -36,7 +38,7 @@
     border-top: 1px solid var(--sender-line);
     background: transparent;
     color: var(--sender-ink);
-    font-size: 15px;
+    font-size: 13px;
     text-decoration: none;
 }
 .pf-row:first-child { border-top: 0; }
@@ -46,9 +48,7 @@
 .pf-link:hover { background: var(--sender-bg); color: var(--sender-ink); }
 .pf-link > i { color: var(--sender-muted); font-size: 18px; }
 .pf-link:focus-visible, .pf-card-link:focus-visible { outline: 2px solid var(--sender-brand); outline-offset: -2px; }
-.pf-verified { display: inline-flex; align-items: center; gap: 4px; color: var(--sender-green); font-size: 13px; }
-.pf-verified i { font-size: 16px; }
-.sender-button.pf-small { min-height: var(--sender-control); padding: 10px 14px; font-size: 15px; }
+.sender-button.pf-small { min-height: var(--sender-control); padding: 10px 14px; font-size: 13px; }
 .pf-signout { color: var(--sender-red); }
 .pf-signout:hover { color: var(--sender-red); }
 
@@ -86,9 +86,17 @@
 
 .pf-card-link { display: flex; align-items: center; gap: 12px; padding: 16px 18px; color: var(--sender-ink); text-decoration: none; transition: box-shadow 150ms ease; }
 .pf-card-link:hover { color: var(--sender-ink); box-shadow: var(--sender-shadow-hover); }
-.pf-card-link small { color: var(--sender-muted); font-size: 14px; }
+.pf-card-link small { color: var(--sender-muted); font-size: 13px; }
 .pf-card-link > i { color: var(--sender-muted); font-size: 18px; }
 .pf-mobile-only { display: none; }
+
+/* Switching theme: dark slides in from the right, light from the left */
+.is-theme-sliding::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.is-theme-sliding::view-transition-new(root) { animation: pf-theme-light 550ms cubic-bezier(.65, 0, .35, 1) both; mix-blend-mode: normal; }
+.is-theme-sliding[data-bs-theme="dark"]::view-transition-new(root) { animation-name: pf-theme-dark; }
+.is-theme-sliding *, .is-theme-sliding *::before, .is-theme-sliding *::after { transition: none !important; }
+@keyframes pf-theme-dark { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes pf-theme-light { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* Forms */
 .pf-address-form { display: grid; gap: 16px; padding: 22px; border-color: var(--sender-brand); box-shadow: 0 0 0 3px var(--sender-orange-tint); }
@@ -96,7 +104,7 @@
 .pf-form { display: grid; gap: 14px; }
 .pf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pf-field { display: grid; gap: 6px; min-width: 0; margin: 0; }
-.pf-field label, .pf-field .form-label { margin: 0; color: var(--sender-ink); font-size: 14px; font-weight: 600; }
+.pf-field label, .pf-field .form-label { margin: 0; color: var(--sender-ink); font-size: 13px; font-weight: 600; }
 .pf-field input:not([type=checkbox]), .pf .smb-phone-input .form-control {
     width: 100%;
     height: var(--sender-control);
@@ -105,7 +113,7 @@
     border-radius: 10px;
     background: #fff;
     color: var(--sender-ink);
-    font-size: 15px;
+    font-size: 13px;
     box-shadow: none;
 }
 .pf-field input:focus, .pf .smb-phone-input .form-control:focus { outline: 0; border-color: var(--sender-brand); box-shadow: var(--sender-field-focus); }
@@ -114,7 +122,7 @@
 .pf .smb-phone-input { flex-wrap: nowrap; gap: 8px; }
 .pf .smb-phone-input .smb-phone-input__country { flex: 0 0 108px; border-radius: 10px !important; }
 .pf .smb-phone-input .smb-phone-input__number { border-radius: 10px !important; }
-.pf-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--sender-muted); font-size: 14px; }
+.pf-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--sender-muted); font-size: 13px; }
 .pf-hint i { font-size: 18px; }
 .pf-save { justify-self: start; }
 
@@ -164,7 +172,7 @@
 .pf-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pf-dialog-head > div { display: grid; gap: 6px; }
 .pf-dialog h2 { margin: 0; font-size: 20px; font-weight: 600; }
-.pf-dialog-head p { margin: 0; font-size: 14px; }
+.pf-dialog-head p { margin: 0; font-size: 13px; }
 .pf-close { display: grid; flex: none; place-items: center; width: 36px; height: 36px; margin: -6px -8px 0 0; border: 0; border-radius: 10px; background: none; color: var(--sender-ink); font-size: 20px; }
 .pf-close:hover { background: var(--sender-bg); }
 .pf-dialog-actions { display: flex; justify-content: space-between; gap: 10px; }
@@ -179,7 +187,7 @@
     border: 1px solid var(--sender-field-line);
     border-radius: 10px;
     color: var(--sender-ink);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -187,9 +195,9 @@
 }
 .pf .otp-input-container .otp-input:focus { outline: 0; border-color: var(--sender-brand); box-shadow: var(--sender-field-focus); }
 .pf .otp-input-container.is-invalid .otp-input { border-color: var(--sender-red); }
-.pf-status { min-height: 20px; margin: 0; color: var(--sender-muted); font-size: 14px; }
+.pf-status { min-height: 20px; margin: 0; color: var(--sender-muted); font-size: 13px; }
 .pf-code-actions { display: flex; justify-content: space-between; gap: 12px; }
-.pf-text-button { padding: 0; border: 0; background: none; color: var(--sender-ink); font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.pf-text-button { padding: 0; border: 0; background: none; color: var(--sender-ink); font-size: 13px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 .pf-text-button:disabled { color: var(--sender-muted); text-decoration: none; cursor: default; }
 
 @media (max-width: 900px) {
@@ -201,7 +209,7 @@
     .pf-col { gap: 18px; }
     .sender-avatar.pf-avatar { width: 52px; height: 52px; font-size: 17px; }
     .sender-main .pf-head h1 { font-size: 20px; }
-    .pf-row { min-height: 50px; padding: 12px 14px; font-size: 14px; }
+    .pf-row { min-height: 50px; padding: 12px 14px; font-size: 13px; }
     .pf-row dt { width: 72px; }
     .pf-mobile-only { display: block; }
     .pf-save { justify-self: stretch; }
