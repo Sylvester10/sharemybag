@@ -483,7 +483,8 @@ class Users_model extends MY_Model
         $service_charge = isset($calculations->serviceCharge) ? (float) $calculations->serviceCharge : 0;
         $insurance_val = isset($calculations->insurance) ? (float) $calculations->insurance : 0;
         $base_total = isset($calculations->totalAmount) ? (float) $calculations->totalAmount : ($sub_total + $insurance_val);
-        $pricing = booking_price_breakdown($base_total, $traveller_commission, $service_charge, $insurance_val, $payment_method);
+        $royal_mail_fee = isset($calculations->royalMail) ? (float) $calculations->royalMail : 0;
+        $pricing = booking_price_breakdown($base_total, $traveller_commission, $service_charge, $insurance_val, $payment_method, $royal_mail_fee);
 
         // ── EXPLICIT FIELD ALLOWLIST (SEC-007) ──
         // Only these fields are written. Server-controlled fields (payment_status,
@@ -553,6 +554,12 @@ class Users_model extends MY_Model
             'payment_method'  => $payment_method,
             'items'           => $this->input->post('items', TRUE),
         );
+        if ($this->db->field_exists('royal_mail_fee', 'bookings')) {
+            $data += array(
+                'royal_mail_service' => $this->input->post('royal_mail', TRUE) ?: null,
+                'royal_mail_fee' => round($royal_mail_fee, 2),
+            );
+        }
 
         if ($existing) {
             unset($data['payment_status'],$data['status'],$data['delivery_status'],$data['tracking_id'],$data['hash']);

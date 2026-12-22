@@ -332,6 +332,8 @@ class Admin_travellers extends MY_Controller
         $this->admin_header($page_title, $page_title, true);
         $data['y'] = $traveller_details;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id($id);
+        $this->load->model('parcel_handover_model');
+        $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['is_super_admin'] = $this->get_admin_role() === 'super_admin';
         $this->load->view('admin/travellers/traveller_profile', $data);
         $this->admin_footer();

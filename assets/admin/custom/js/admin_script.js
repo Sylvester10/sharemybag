@@ -1,4 +1,22 @@
 jQuery(document).ready(function ($) {
+    // Traveller forms: the arrival date can't be before the travel date.
+    (function () {
+        const $travel = $('input[name="travel_date"]').closest('.calendar_date_datepicker');
+        const $arrival = $('input[name="arrival_date"]').closest('.calendar_date_datepicker');
+        if (!$travel.length || !$arrival.length) return;
+        const limitArrival = function () {
+            const travelDate = $travel.find('input').val();
+            if (travelDate) $arrival.datepicker('setStartDate', travelDate);
+        };
+        limitArrival();
+        $travel.on('changeDate', function () {
+            const $input = $arrival.find('input');
+            // Dates are yyyy-mm-dd, so they compare correctly as text.
+            if ($input.val() && $input.val() < $travel.find('input').val()) $arrival.datepicker('clearDates');
+            limitArrival();
+        });
+    })();
+
     ('use strict');
 
     $(document).on('click', 'a[data-traveller-back]', function (event) {
@@ -964,6 +982,7 @@ jQuery(document).ready(function ($) {
     if ($('#traveller_bookings_table').length) {
         var tripTable = $('#traveller_bookings_table');
         var tripHeadings = tripTable.find('thead th').map(function () { return $(this).text().trim(); }).get();
+        var tripPhoto = tripHeadings.indexOf('Parcel photo') === 1;
         var tripApi = tripTable.DataTable(applyCardLayout({
             __smbId: 'traveller_bookings_table',
             order: [],
@@ -973,14 +992,14 @@ jQuery(document).ready(function ($) {
             noun: 'bookings',
             searchPlaceholder: 'Search bookings',
             exportColumns: function (index, data, header) { return index >= 1 && header.parentNode !== null; },
-            columnDefs: [{ targets: [0, 6], orderable: false, searchable: false }],
+            columnDefs: [{ targets: [0, tripHeadings.indexOf('Items')].concat(tripPhoto ? [1] : []), orderable: false, searchable: false }],
         }));
         $(tripApi.rows().nodes()).each(function () {
             $(this).children('td').each(function (index) {
                 this.dataset.label = tripHeadings[index];
             });
         });
-        pinTableColumns(tripTable, tripApi, [0, 1]);
+        pinTableColumns(tripTable, tripApi, tripPhoto ? [0, 1, 2] : [0, 1]);
     }
 
     // Initialize DataTables
@@ -1089,6 +1108,46 @@ jQuery(document).ready(function ($) {
             arrivalsTable.ajax.reload();
         });
     }
+
+    // Mark all of a traveller's parcels as arrived
+    var arrivedTravellerId = 0;
+    $(document).on('click', '.smb-mark-arrived', function () {
+        var button = $(this);
+        var ready = Number(button.data('ready'));
+        var waiting = Number(button.data('waiting'));
+        arrivedTravellerId = Number(button.data('traveller-id'));
+        $('#markArrivedModal [data-arrived-name]').text(button.data('name'));
+        $('#markArrivedModal [data-arrived-text]').text(
+            (ready === 1 ? '1 booking' : ready + ' bookings') + ' will show Arrived.' +
+            (waiting ? ' ' + waiting + ' without a photo will stay on Paid.' : '')
+        );
+        $('#markArrivedModal').modal('show');
+    });
+    $('#mark_arrived_submit').on('click', function () {
+        var button = $(this).prop('disabled', true);
+        $.ajax({
+            url: base_url + 'shipping/mark_arrived_ajax/' + arrivedTravellerId,
+            type: 'POST', timeout: 20000, data: { q2r_secure: getCsrfHash() },
+            success: function (response) {
+                var result = parseJsonResponse(response) || {};
+                updateCsrfHash(result.csrf_hash);
+                if (!result.status) { smbToast('Not marked as arrived', result.msg || 'Please try again.'); return; }
+                sessionStorage.setItem('parcel_success_msg', result.msg);
+                location.reload();
+            },
+            error: function (xhr) {
+                var result = parseJsonResponse(xhr.responseText) || {};
+                updateCsrfHash(result.csrf_hash);
+                smbToast('Not marked as arrived', result.msg || 'Please try again.');
+            },
+            complete: function () { button.prop('disabled', false); $('#markArrivedModal').modal('hide'); },
+        });
+    });
+
+    $(document).on('click', '.smb-copy-link', function () {
+        var label = $(this).find('span').text('Copied');
+        setTimeout(function () { label.text('Copy link'); }, 2000);
+    });
 
     /////////////////////////////////////////////////////////
 

@@ -1905,3 +1905,8 @@ body[data-admin-role] .right_col .btn[data-toggle="modal"]:has(> .la-bars):hover
 a.smb-stat:hover, a.smb-stat:focus-visible { background: var(--smb-brand-hover) !important; border-color: var(--smb-brand-hover) !important; }
 .smb-card .smb-bulk { background: var(--smb-brand); }
 ul.dt-button-collection.dropdown-menu > li.buttons-columnVisibility.active > a::before { background-color: var(--smb-btn); border-color: var(--smb-btn); }
+
+/* Traveller's photo of the parcel */
+.smb-parcel-photo { display: inline-block; width: 44px; height: 44px; overflow: hidden; border-radius: 5px; background: #f0f1f3; }
+.smb-parcel-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.smb-card .btn.smb-mark-arrived { min-height: 28px; height: 28px; margin-left: 6px; padding: 0 10px !important; font-size: 12px; line-height: 26px; }

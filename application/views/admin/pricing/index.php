@@ -155,3 +155,65 @@ $status_error = $this->session->flashdata('status_msg_error');
         </div>
     </div>
 <?php endforeach; ?>
+
+<?php if (!empty($royal_mail_rates)):
+    $royal_mail_from = array(2 => '1–2 KG', 10 => '3–10 KG', 15 => '11–15 KG');
+?>
+<div class="smb-card">
+    <div class="smb-bar">
+        <div class="smb-bar-title"><h2>Royal Mail delivery</h2><span class="smb-count">Nigeria → United Kingdom</span></div>
+        <div class="smb-acts" style="margin-left: auto">
+            <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#royalMailPrices"><i class="las la-pen" aria-hidden="true"></i> Edit</button>
+        </div>
+    </div>
+    <div class="smb-scroll">
+        <table class="table smb-table">
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <?php foreach ($royal_mail_from as $label): ?><th class="smb-num"><?php echo $label; ?></th><?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($royal_mail_rates as $service => $bands): ?>
+                    <tr>
+                        <td><span class="smb-who"><b><?php echo royal_mail_services()[$service]['label']; ?></b></span></td>
+                        <?php foreach ($royal_mail_from as $max_kg => $label): ?>
+                            <td class="smb-num"><?php echo isset($bands[$max_kg]) ? '£' . number_format($bands[$max_kg], 2) : '—'; ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade admin-form-modal smb-modal" id="royalMailPrices" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="royalMailPricesTitle">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <?php echo smb_modal_header('Edit Royal Mail prices', 'Nigeria → United Kingdom', 'royalMailPricesTitle'); ?>
+            <?php echo form_open('admin_pricing/update_royal_mail', 'class="admin-form-modal__form"'); ?>
+            <div class="modal-body">
+                <?php foreach ($royal_mail_rates as $service => $bands): ?>
+                    <div class="smb-modal-section">
+                        <h5><?php echo royal_mail_services()[$service]['label']; ?></h5>
+                        <div class="smb-modal-grid">
+                            <?php foreach ($bands as $max_kg => $price): $field = 'royal_mail_' . $service . '_' . $max_kg; ?>
+                                <div class="form-group">
+                                    <label for="<?php echo $field; ?>"><?php echo $royal_mail_from[$max_kg] ?? 'Up to ' . $max_kg . ' KG'; ?> (£)</label>
+                                    <input type="number" step="0.01" min="0.01" max="1000" class="form-control" id="<?php echo $field; ?>" name="price[<?php echo $service; ?>][<?php echo $max_kg; ?>]" value="<?php echo number_format($price, 2, '.', ''); ?>" required>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary smb-dark">Save prices</button>
+            </div>
+            <?php echo form_close(); ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>

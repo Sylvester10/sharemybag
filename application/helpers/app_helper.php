@@ -2610,13 +2610,81 @@ function booking_vat_amount($payment_method, $platform_commission, $service_char
 }
 
 
-function booking_price_breakdown($base_total, $traveller_commission, $service_charge = 0, $insurance = 0, $payment_method = 'unknown')
+function royal_mail_services()
+{
+	return array(
+		'tracked_24' => array('label' => 'Tracked 24', 'promise' => 'Aims for next-day delivery'),
+		'special' => array('label' => 'Special Delivery', 'promise' => 'Guaranteed by 1pm the next day'),
+	);
+}
+
+
+/* Prices by service and top weight, e.g. ['tracked_24' => [2 => 5.30, 10 => 9.30, 15 => 19.80]]. Empty until the table exists. */
+function royal_mail_rates()
+{
+	$ci = function_exists('get_instance') ? get_instance() : null;
+	if (!$ci || !isset($ci->db) || !is_object($ci->db) || !$ci->db->table_exists('royal_mail_rates')) {
+		return array();
+	}
+
+	$rates = array();
+	foreach ($ci->db->order_by('max_kg')->get('royal_mail_rates')->result() as $row) {
+		if (isset(royal_mail_services()[$row->service])) {
+			$rates[$row->service][(int) $row->max_kg] = round((float) $row->price, 2);
+		}
+	}
+
+	return $rates;
+}
+
+
+/* What one service costs for these items, or null when it can't carry them. Keep in step with royalMailPrice() in pricing_payout.js. */
+function royal_mail_price(array $items, array $bands)
+{
+	$weight = 0;
+	$laptops = 0;
+	$small = 0;
+	foreach ($items as $item) {
+		$type = booking_category_price_type($item['category']);
+		$weight += (float) $item['size'];
+		if ($type === 'premium_laptop') { $laptops += (float) $item['size']; }
+		if ($type === 'premium_small') { $small += (float) $item['size']; }
+	}
+	if ($weight <= 0) { return null; }
+
+	// A piece counts as 1 KG and a laptop as 2. A laptop, or more than one phone, always starts at the 3-10 KG price.
+	$weight += $laptops;
+	if ($laptops > 0 || $small > 1) { $weight = max(3, $weight); }
+
+	// Above 15 KG it goes as separate parcels of up to 10 KG.
+	if ($weight > 15) {
+		return isset($bands[10]) ? round(ceil($weight / 10) * $bands[10], 2) : null;
+	}
+	foreach ($bands as $max_kg => $price) {
+		if ($weight <= $max_kg) { return $price; }
+	}
+
+	return null;
+}
+
+
+function royal_mail_label($booking)
+{
+	$services = royal_mail_services();
+	$service = (string) ($booking->royal_mail_service ?? '');
+
+	return isset($services[$service]) ? $services[$service]['label'] : '';
+}
+
+
+function booking_price_breakdown($base_total, $traveller_commission, $service_charge = 0, $insurance = 0, $payment_method = 'unknown', $royal_mail = 0)
 {
 	$base_total = round((float) $base_total, 2);
 	$traveller_commission = round((float) $traveller_commission, 2);
 	$service_charge = round((float) $service_charge, 2);
 	$insurance = round((float) $insurance, 2);
-	$platform_commission = booking_platform_commission_amount($base_total, $traveller_commission, $service_charge, $insurance);
+	// Royal Mail money is passed on, so it is never counted as commission.
+	$platform_commission = booking_platform_commission_amount($base_total, $traveller_commission, $service_charge, $insurance + $royal_mail);
 	$vat = booking_vat_amount($payment_method, $platform_commission, $service_charge);
 
 	return array(

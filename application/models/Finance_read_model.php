@@ -87,9 +87,10 @@ class Finance_read_model extends \MY_Model
         $start = $this->db->escape(date('Y-m-d'));
         $end = $this->db->escape(date('Y-m-d', strtotime('+1 day')));
         $today = 'date_added >= ' . $start . ' AND date_added < ' . $end;
-        // Preserve the previous Gross Profit card: collected total less payout and VAT.
+        // Preserve the previous Gross Profit card: collected total less payout and VAT. Royal Mail money is passed on, not profit.
         // Use the booking's stored amounts, never current pricing.
-        $commission = '(COALESCE(total_amount, 0) - COALESCE(traveller_commission, 0) - COALESCE(vat, 0))';
+        $commission = '(COALESCE(total_amount, 0) - COALESCE(traveller_commission, 0) - COALESCE(vat, 0)'
+            . ($this->db->field_exists('royal_mail_fee', 'bookings') ? ' - royal_mail_fee' : '') . ')';
         $this->db->select('COALESCE(SUM(total_amount), 0) AS payments,
             COALESCE(SUM(' . $commission . '), 0) AS commission,
             COALESCE(SUM(traveller_commission), 0) AS payouts,

@@ -29,7 +29,7 @@ $paid=recovery_history([],['payment_status'=>'completed','tracking_id'=>'SMB7654
     'traveller_drop_address2'=>'Existing second drop','traveller_drop_date1'=>'2026-11-03','traveller_drop_date2'=>'2026-11-04','traveller_departure_date'=>'2026-11-06'],$routes);
 $paidDetail=$paid->query('//template[@data-bookings-detail]')->item(0)->textContent;
 recovery_view_check(strpos($paidDetail,'Existing first drop')!==false && strpos($paidDetail,'Existing second drop')!==false,'Details keep every permitted drop-off.');
-recovery_view_check(history_text($paid,'//*[@data-history-status]')==='Drop off today','A drop-off due today is called out.');
+recovery_view_check(history_text($paid,'//*[@data-history-status]')==='Paid','A drop-off date never moves the tracking on by itself.');
 recovery_view_check($paid->query('//template[@data-bookings-detail]//a[contains(@href,"invoice/7")]')->length===1,'A paid booking keeps its invoice link.');
 recovery_view_check(strpos($paidDetail,'Help with this parcel')!==false,'A paid booking offers WhatsApp help.');
 recovery_view_check($paid->query('//*[@data-booking-resume]')->length===0,'A paid booking has no recovery action.');
@@ -62,7 +62,7 @@ recovery_view_check(strpos($unpaidText,'British Airways')===false && strpos($unp
 $cancelled=recovery_history([],['payment_status'=>'canceled']);
 recovery_view_check(strpos($cancelled->query('//template[@data-bookings-detail]')->item(0)->textContent,'once payment')===false,'Canceled details need no payment note.');
 $delivered=recovery_history([],['payment_status'=>'completed','delivery_status'=>'Delivered']);
-recovery_view_check(history_text($delivered,'//*[@data-history-status]')==='Delivered' && $delivered->query('//*[@data-history-row][@data-group="past"]')->length===1,'Delivered bookings move to Past.');
+recovery_view_check(history_text($delivered,'//*[@data-history-status]')==='Collected by courier' && $delivered->query('//*[@data-history-row][@data-group="past"]')->length===1,'Delivered bookings move to Past.');
 $legacy=recovery_history([],['items'=>'[]','selected_space'=>8,'traveller_current_state'=>'Nigeria','traveller_destination'=>'United Kingdom']);
 recovery_view_check(history_text($legacy,'//*[contains(@class,"bk-row")]/*[contains(@class,"bk-num")]')==='8 KG','Legacy bookings without item JSON keep the stored space.');
 recovery_view_check(history_text($legacy,'//*[@data-bookings-open]')==='Nigeria → United Kingdom','Legacy country fields remain usable.');

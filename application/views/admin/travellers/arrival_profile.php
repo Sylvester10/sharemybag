@@ -6,6 +6,7 @@ if (!empty($is_super_admin)) {
 $this->load->view('admin/travellers/traveller_profile', array(
     'y' => $y,
     'booking_details' => $booking_details,
+    'handovers' => $handovers ?? null,
     'is_super_admin' => $is_super_admin,
     'is_arrival_profile' => true,
     'staff_options' => $staff_options,

@@ -22,7 +22,7 @@ class History extends MY_Controller
     public function index()
     {
         $this->load->helper('sender');
-        $this->load->model('shipping_read_model');
+        $this->load->model('parcel_handover_model');
         $this->load->library('booking_checkout_flow');
         $this->load->model('booking_checkout_model');
         $user_id = $this->user_details->id;
@@ -30,7 +30,7 @@ class History extends MY_Controller
         $filter = $this->input->get('filter', true);
         $bookings = $this->booking_read_model->get_bookings_by_user_id($user_id);
         $routes = $this->traveller_read_model->get_routes_by_ids(array_map(static function ($booking) { return (int) $booking->traveller_id; }, $bookings));
-        $manifested = $this->shipping_read_model->get_manifested_booking_ids(array_column($bookings, 'id'));
+        $stages = $this->parcel_handover_model->stages($bookings);
 
         $checkouts = [];
         if ($this->booking_checkout_model->ready()) {
@@ -41,7 +41,7 @@ class History extends MY_Controller
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
-        $rows = sender_bookings($bookings, $routes, $manifested, $checkouts, $now->setTime(0, 0));
+        $rows = sender_bookings($bookings, $routes, $stages, $checkouts, $now->setTime(0, 0));
         $counts = ['active' => 0, 'past' => 0];
         foreach ($rows as $row) { $counts[$row['group']]++; }
         $open = null;

@@ -18,8 +18,17 @@ class Admin_pricing extends MY_Controller
         $this->admin_header('Admin', $inner_page_title, true);
         $data['pricing_routes'] = $this->pricing_settings_model->get_all_routes();
         $data['pricing_table_ready'] = $this->pricing_settings_model->has_pricing_table();
+        $data['royal_mail_rates'] = royal_mail_rates();
         $this->load->view('admin/pricing/index', $data);
         $this->admin_footer();
+    }
+
+    public function update_royal_mail()
+    {
+        if ($this->input->method() !== 'post') { redirect(site_url('admin_pricing')); }
+        $result = $this->pricing_settings_model->save_royal_mail_rates((array) $this->input->post('price', true), $this->admin_details);
+        $this->session->set_flashdata($result['status'] ? 'status_msg_success' : 'status_msg_error', $result['msg']);
+        redirect(site_url('admin_pricing'));
     }
 
     public function update($route_key = '')

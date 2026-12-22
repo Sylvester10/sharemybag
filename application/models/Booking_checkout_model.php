@@ -30,6 +30,7 @@ class Booking_checkout_model extends CI_Model
         'receiver_locality',
         'receiver_postcode',
         'payment_method',
+        'royal_mail',
         '_booking_step'
     ];
 

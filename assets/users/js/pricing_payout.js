@@ -46,7 +46,32 @@
     return Number(total.toFixed(2));
   }
 
+  // The price of one Royal Mail service, or null when it can't carry the items.
+  // Keep in step with royal_mail_price() in app_helper.php, which has the final say.
+  function royalMailPrice(items, bands) {
+    let weight = 0;
+    let laptops = 0;
+    let small = 0;
+    items.forEach(function (item) {
+      const size = Number(item.size) || 0;
+      weight += size;
+      if (item.category === 'Laptop') laptops += size;
+      else if (['Documents/Small Electronics', 'Documents/Electronics', 'Gold'].includes(item.category)) small += size;
+    });
+    if (weight <= 0) return null;
+    weight += laptops;
+    if (laptops > 0 || small > 1) weight = Math.max(3, weight);
+    const parcels = weight > 15 ? Math.ceil(weight / 10) : 1;
+    if (parcels > 1) {
+      return bands[10] ? { price: Number((parcels * bands[10]).toFixed(2)), parcels: parcels } : null;
+    }
+    const top = Object.keys(bands).map(Number).sort(function (a, b) { return a - b; })
+      .find(function (max) { return weight <= max; });
+    return top ? { price: Number(bands[top]), parcels: 1 } : null;
+  }
+
   return {
     calculateConfiguredTravellerCommission,
+    royalMailPrice,
   };
 });

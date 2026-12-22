@@ -89,6 +89,8 @@ $route['continue-verification'] = 'user_login';
 $route['forgot-password'] = 'recover_password';
 $route['change-password/(:any)'] = 'recover_password/change_password/$1';
 $route['buy-bag-space/(:any)'] = 'user_bookings/buy_bag_space/$1';
+$route['parcel-photo/(:any)/submit'] = 'parcel_photo/submit/$1';
+$route['parcel-photo/(:any)'] = 'parcel_photo/index/$1';
 $route['invoice/(:num)'] = 'invoice/booking/$1';
 $route['invoice/download/(:num)'] = 'invoice/download/$1';
 

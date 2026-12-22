@@ -74,6 +74,34 @@ class Pricing_settings_model extends MY_Model
         return array_values($rows);
     }
 
+    public function save_royal_mail_rates(array $posted, $admin)
+    {
+        $rates = royal_mail_rates();
+        if (!$rates) { return array('status' => false, 'msg' => 'Royal Mail prices are not available yet. Run the setup SQL first.'); }
+        foreach ($rates as $service => $bands) {
+            foreach ($bands as $max_kg => $price) {
+                $new = $posted[$service][$max_kg] ?? null;
+                if (!is_numeric($new) || (float) $new <= 0 || (float) $new > 1000) {
+                    return array('status' => false, 'msg' => 'Enter every Royal Mail price as an amount above 0.');
+                }
+            }
+        }
+        $this->db->trans_start();
+        foreach ($rates as $service => $bands) {
+            foreach ($bands as $max_kg => $price) {
+                $this->db->where('service', $service)->where('max_kg', $max_kg)->update('royal_mail_rates', array(
+                    'price' => round((float) $posted[$service][$max_kg], 2),
+                    'updated_by' => isset($admin->id) ? (int) $admin->id : null,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ));
+            }
+        }
+        $this->db->trans_complete();
+        return $this->db->trans_status()
+            ? array('status' => true, 'msg' => 'Royal Mail prices updated.')
+            : array('status' => false, 'msg' => 'Royal Mail prices could not be updated. Please try again.');
+    }
+
     public function save_route_pricing($route_key, array $payload, $admin)
     {
         if (!$this->has_pricing_table()) {

@@ -96,7 +96,9 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
     </div>
 
     <?php
+    $handovers_ready = isset($handovers);
     $labels = array('Actions', 'Booking reference', 'Help', 'SMB user', 'Agent', 'Receiver', 'Items', 'Amount', 'Traveller payout', 'Payment method', 'Payment status');
+    if ($handovers_ready) array_splice($labels, 1, 0, 'Parcel photo');
     ?>
     <span id="parcels"></span>
     <div class="smb-card smb-booting">
@@ -163,12 +165,31 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                                 </div></div>
                             </div>
                         </td>
-                        <td class="table-pin-1"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
+                        <?php if ($handovers_ready): $handover = $handovers[$id] ?? null; ?>
+                            <td class="table-pin-1">
+                                <?php if ($handover && $handover->received_at): ?>
+                                    <?php $photo = $is_support ? '' : smb_protected_file('parcel_photos', $handover->photo); ?>
+                                    <?php if ($photo !== ''): ?>
+                                        <a class="smb-parcel-photo" href="<?php echo html_escape($photo); ?>" target="_blank" rel="noopener" title="Open photo"><img src="<?php echo html_escape($photo); ?>" alt="Parcel <?php echo $reference; ?>" loading="lazy"></a>
+                                    <?php else: ?>
+                                        <span class="smb-pill smb-pill-ok">Received</span>
+                                    <?php endif; ?>
+                                    <span class="smb-sub"><?php echo date('jS M, g:i A', strtotime($handover->received_at)); ?></span>
+                                <?php elseif ($handover && !(int) $handover->photo_required): ?>
+                                    <span class="smb-na">Not needed</span>
+                                <?php elseif ($completed && $handover && $handover->token && !$has_shipping): ?>
+                                    <button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="<?php echo base_url('parcel-photo/' . $handover->token); ?>"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
+                        <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
                         <td><?php echo html_escape(($booking->need_help ?? '') ?: '—'); ?></td>
                         <td><?php echo $contact($booking->user_fullname, $sender_lines); ?></td>
                         <td><?php echo $contact($booking->agent_name, array($booking->agent_phone, $booking->agent_email, $agent_address)); ?></td>
                         <td><?php echo $contact($booking->receiver_name, array($booking->receiver_phone, $booking->receiver_email, $receiver_address)); ?></td>
-                        <td><?php echo $count . ($count === 1 ? ' item' : ' items'); ?><span class="smb-sub"><?php echo $presenter->format_item_size($metrics, $booking->selected_space ?? null); ?></span></td>
+                        <td><?php echo $count . ($count === 1 ? ' item' : ' items'); ?><span class="smb-sub"><?php echo $presenter->format_item_size($metrics, $booking->selected_space ?? null); ?></span><?php if (royal_mail_label($booking) !== ''): ?><span class="smb-pill smb-pill-warn">Royal Mail <?php echo royal_mail_label($booking); ?></span><?php endif; ?></td>
                         <td class="smb-num"><?php echo $presenter->format_money($booking->currency, $booking->total_amount); ?></td>
                         <td class="smb-num"><?php echo $presenter->format_commission($booking->currency, $booking->payment_status, booking_stored_traveller_commission($booking)); ?></td>
                         <td><?php echo $presenter->format_payment_method(strtolower($booking->payment_method ?? ''), html_escape(ucfirst($booking->payment_method ?: 'offline'))); ?></td>

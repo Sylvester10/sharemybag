@@ -61,6 +61,9 @@ class Shipping extends MY_Controller
             $payoutStates = $this->traveller_payout_model->get_arrival_payout_summaries(array_map(function ($row) { return (int) $row->id; }, $list));
         }
 
+        $this->load->model('parcel_handover_model');
+        $arrivals = $this->parcel_handover_model->arrival_summary(array_map(function ($row) { return (int) $row->id; }, $list));
+
         $sub = static function ($text) {
             return trim((string) $text) === '' ? '' : '<span class="smb-sub">' . html_escape($text) . '</span>';
         };
@@ -71,7 +74,7 @@ class Shipping extends MY_Controller
             $row = array(
                 $this->arrivals_model->action_menu($traveller, $canRecordPayout),
                 $traveller->arrival_date ? x_date($traveller->arrival_date) : '—',
-                html_escape($traveller->fullname) . smb_contact('phone', $traveller->phone) . smb_contact('email', $traveller->email),
+                html_escape($traveller->fullname) . $this->arrivedControl($traveller, $arrivals[(int) $traveller->id] ?? null) . smb_contact('phone', $traveller->phone) . smb_contact('email', $traveller->email),
                 smb_country($traveller->destination) . $sub(implode(', ', array_filter(array($traveller->destination_area ?? '', $traveller->arrival_state)))) . $sub($traveller->arrival_airport) . $sub($traveller->airline),
                 (int) $traveller->booking_count . ((int) $traveller->booking_count === 1 ? ' booking' : ' bookings') . $sub((float) $traveller->booked_kg . ' kg'),
                 '<span class="smb-pill smb-pill-' . $shippingTones[$shipping] . '">' . html_escape($shippingLabels[$shipping]) . '</span>',
@@ -99,6 +102,29 @@ class Shipping extends MY_Controller
         ));
     }
 
+    // Beside the traveller's name: one click moves their parcels to Arrived.
+    private function arrivedControl($traveller, $summary)
+    {
+        if (!$summary) { return ''; }
+        if ($summary['ready']) {
+            return ' <button type="button" class="btn btn-default btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button>';
+        }
+        $pill = $summary['arrived'] ? ' <span class="smb-pill smb-pill-ok">Arrived</span>' : '';
+        return $pill . ($summary['waiting'] ? '<span class="smb-sub">' . count($summary['waiting']) . ' without a photo</span>' : '');
+    }
+
+    public function mark_arrived_ajax($travellerId)
+    {
+        if ($this->input->method() !== 'post') { show_error('Method not allowed.', 405); return; }
+        if (!$this->arrivals_model->get_eligible_traveller((int) $travellerId)) {
+            $this->jsonResponse(false, 'This traveller has no parcels to mark as arrived.');
+            return;
+        }
+        $this->load->model('parcel_handover_model');
+        $result = $this->parcel_handover_model->mark_arrived((int) $travellerId, (int) $this->admin_details->id);
+        $this->jsonResponse($result['status'], $result['msg']);
+    }
+
     public function arrival_traveller($id)
     {
         $traveller = $this->arrivals_model->get_eligible_traveller((int) $id);
@@ -110,6 +136,8 @@ class Shipping extends MY_Controller
         $pageTitle = 'Arrival: ' . $traveller->fullname;
         $data['y'] = $traveller;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id((int) $id);
+        $this->load->model('parcel_handover_model');
+        $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();
         $data['current_admin_id'] = (int) $this->admin_details->id;

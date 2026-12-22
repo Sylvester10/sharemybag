@@ -622,3 +622,8 @@
     .booking-page .wizard > .content .body .booking-choice-card { min-height: 38px; }
     .book-top [data-book-close], .book-top [data-book-mobile-back] { min-width: 36px; min-height: 36px; }
 }
+
+/* Royal Mail delivery, on Review and pay */
+.booking-page .book-royal-mail h2 { margin: 0 0 4px; }
+.booking-page .book-royal-mail p { margin: 0; }
+.booking-page .wizard > .content .body .book-option[hidden] { display: none; }

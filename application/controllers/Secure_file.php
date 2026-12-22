@@ -22,7 +22,7 @@ class Secure_file extends MY_Controller
     /**
      * Serve a protected file.
      *
-     * @param string $type   One of: id_cards, selfie, utility, itinerary
+     * @param string $type   One of: id_cards, selfie, utility, itinerary, parcel_photos
      * @param string $filename  The filename to serve
      */
     public function serve($type = '', $filename = '')
@@ -52,7 +52,7 @@ class Secure_file extends MY_Controller
         }
 
         // ── Validate type ──
-        $allowed_types = ['id_cards', 'selfie', 'utility', 'itinerary'];
+        $allowed_types = ['id_cards', 'selfie', 'utility', 'itinerary', 'parcel_photos'];
         if (!in_array($type, $allowed_types, true)) {
             show_404();
             return;
@@ -61,6 +61,12 @@ class Secure_file extends MY_Controller
         // ── Sanitize filename (prevent directory traversal) ──
         if ($filename !== basename($filename) || empty($filename) || strpos($filename, '..') !== false) {
             show_404();
+            return;
+        }
+
+        // Parcel photos are for admin only; senders just see the status.
+        if (!$is_admin && $type === 'parcel_photos') {
+            show_error('You do not have permission to access this file.', 403, 'Access Denied');
             return;
         }
 

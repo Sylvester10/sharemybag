@@ -113,6 +113,35 @@ $last_dropoff = $dropoff_dates ? max($dropoff_dates) : null;
         <fieldset>
             <h1 tabindex="-1">Review and pay</h1>
             <div class="sender-card book-card">
+            <?php if (!empty($royal_mail_rates)): ?>
+                <section class="book-protection book-royal-mail" data-royal-mail="<?= html_escape(json_encode($royal_mail_rates)) ?>" aria-labelledby="book-royal-mail-heading">
+                    <div>
+                        <h2 id="book-royal-mail-heading">Add Royal Mail delivery?</h2>
+                        <p class="book-meta">Royal Mail takes your parcel from the traveller to the receiver once it arrives in the UK.</p>
+                    </div>
+                    <div class="book-plans" role="group" aria-labelledby="book-royal-mail-heading">
+                        <label class="sender-card book-option">
+                            <input type="radio" name="royal_mail" value="" checked>
+                            <span><strong>No thanks</strong><small>I’ll arrange delivery myself</small></span>
+                            <span><?= $symbol ?>0</span>
+                        </label>
+                        <?php foreach (royal_mail_services() as $service => $details): ?>
+                            <label class="sender-card book-option" data-royal-mail-option hidden>
+                                <input type="radio" name="royal_mail" value="<?= $service ?>">
+                                <span><strong><?= $details['label'] ?></strong><small><?= $details['promise'] ?></small></span>
+                                <span data-royal-mail-price></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="book-field" data-royal-mail-postcode hidden>
+                        <label for="royalMailPostcode">Receiver’s postcode</label>
+                        <input name="royal_mail_postcode" id="royalMailPostcode" type="text" class="form-control required" autocomplete="off" disabled>
+                        <small>Royal Mail needs this to deliver.</small>
+                    </div>
+                    <p class="book-note" data-royal-mail-fragile hidden>We recommend Special Delivery for laptops and phones because they can break. The price covers the weight of 2 laptops or 2 phones.</p>
+                    <p class="book-note" data-royal-mail-split hidden></p>
+                </section>
+            <?php endif; ?>
             <section class="book-protection" aria-labelledby="book-protection-heading">
                 <h2 id="book-protection-heading">Protection</h2>
                 <select hidden name="insurance" id="insuranceBox" aria-label="Selected protection">
@@ -171,6 +200,7 @@ $last_dropoff = $dropoff_dates ? max($dropoff_dates) : null;
                 <div><dt>Space <span data-book-summary-weight></span></dt><dd data-book-space-price></dd></div>
                 <div class="service_charge" charge="<?= round($route_pricing['service_charge'], 2) ?>"><dt>Service charge</dt><dd><span><span></span></span></dd></div>
                 <div class="insurance" hidden><dt>Protection</dt><dd id="insurance-value"></dd></div>
+                <div class="royal_mail" hidden><dt>Royal Mail</dt><dd id="royal-mail-value"></dd></div>
                 <div class="vat_row"><dt>VAT</dt><dd id="vat-value"></dd></div>
                 <div class="special_charge" hidden><dt>Special charge</dt><dd id="special-charge-value"></dd></div>
             </dl>
