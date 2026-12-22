@@ -6,9 +6,17 @@
 
     var phoneVerified = root.getAttribute('data-phone-verified') === '1';
     var savedMethods = JSON.parse(root.getAttribute('data-methods') || '["email"]');
-    var $switches = $(root).find('.pf-switch');
+    var $switches = $(root).find('.pf-switch[data-method]');
     var savingMethod = false;
     var opener = null;
+
+    // Dark mode: applied at once and remembered in this browser for a year.
+    $('#pf-dark-mode').on('change', function () {
+        var theme = this.checked ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        document.cookie = 'smb_theme=' + theme + '; path=/; max-age=31536000; samesite=lax' +
+            (location.protocol === 'https:' ? '; secure' : '');
+    });
 
     // Dialogs
     function openDialog(dialog) {

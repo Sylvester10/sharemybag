@@ -16,9 +16,11 @@ if (!isset($support_url)) {
     $this->load->helper('sender');
     $support_url = sender_support_url();
 }
+// Chosen on the Profile page and kept in this browser.
+$dark_mode = ($_COOKIE['smb_theme'] ?? '') === 'dark';
 ?>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="<?= $dark_mode ? 'dark' : 'light' ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,6 +48,7 @@ if (!isset($support_url)) {
     <?php if ($current_page === 'bookings'): ?>
         <link rel="stylesheet" href="<?= base_url('assets/users/css/bookings.css') ?>?v=<?= filemtime(FCPATH . 'assets/users/css/bookings.css') ?>">
     <?php endif; ?>
+    <link rel="stylesheet" href="<?= base_url('assets/users/css/sender-dark.css') ?>?v=<?= filemtime(FCPATH . 'assets/users/css/sender-dark.css') ?>">
     <noscript><style>.sender-page #preloader { display: none; }</style></noscript>
 </head>
 <body class="sender-page<?= $booking_layout ? ' booking-page' : '' ?><?= $current_page === 'kyc' ? ' kyc-page' : '' ?>">

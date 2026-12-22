@@ -341,7 +341,7 @@
 .book-card .book-items { display: grid; gap: 10px; }
 .book-card .booking-choice-options { justify-self: start; }
 .book-plans { display: grid; gap: 8px; }
-.booking-page .book-payment-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.booking-page .book-payment-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; margin: 0; }
 .book-pay-logo { flex: none; width: 48px; height: 20px; margin-left: auto; object-fit: contain; object-position: right center; }
 .book-pay-logo.is-paystack { width: 22px; height: 24px; object-fit: cover; object-position: left center; } /* the icon part of the logo */
 .booking-page .wizard > .content .body .book-option {

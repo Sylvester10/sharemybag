@@ -89,6 +89,16 @@ $methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
                 <p class="pf-note" data-profile-codes-note><?= $phone_verified ? 'Where we send your sign-in codes. Choose up to two.' : 'Where we send your sign-in codes. Verify your phone to use WhatsApp or SMS.' ?></p>
             </section>
 
+            <section class="pf-group" aria-labelledby="pf-appearance">
+                <h2 id="pf-appearance">Appearance</h2>
+                <div class="sender-card pf-rows">
+                    <label class="pf-row pf-toggle-row" for="pf-dark-mode">
+                        <span class="pf-grow">Dark mode</span>
+                        <input type="checkbox" role="switch" class="pf-switch" id="pf-dark-mode" autocomplete="off" <?= ($_COOKIE['smb_theme'] ?? '') === 'dark' ? 'checked' : '' ?>>
+                    </label>
+                </div>
+            </section>
+
             <?php if ((int) $user->is_verified === VERIFY_NONE && !$address_missing && trim((string) $user->number) !== ''): ?>
                 <a class="sender-card pf-card-link" href="<?= base_url('kyc') ?>">
                     <span class="pf-grow"><strong>Verify your identity</strong><small>Needed before you can book a space</small></span>
