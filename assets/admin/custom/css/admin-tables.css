@@ -397,7 +397,6 @@ div.dt-button-background { background: transparent !important; }
     line-height: 18px;
     white-space: nowrap;
 }
-.smb-pill-ok { background: #e6f4ea; color: #1b6535; }
 .smb-pill-warn { background: #fff2df; color: #7a4300; }
 .smb-pill-bad { background: #fdeaea; color: #a1201c; }
 .smb-pill-mute { background: #f0f1f3; color: #4a525c; }
@@ -816,8 +815,6 @@ body.nav-md .modal .btn.smb-dark:hover {
 .shipping-detail .badge-primary { color: #1d4b9e; background-color: #e8effd !important; }
 #shipping_records_table .badge-warning,
 .shipping-detail .badge-warning { color: #7a4300; background-color: #fff2df !important; }
-#shipping_records_table .badge-success,
-.shipping-detail .badge-success { color: #1b6535; background-color: #e6f4ea !important; }
 .shipping-route {
     min-width: 150px;
     max-width: 260px;
@@ -838,6 +835,13 @@ body.nav-md .modal .btn.smb-dark:hover {
 }
 .shipping-summary dt { color: var(--smb-soft); font-size: 12px; font-weight: 500; }
 .shipping-summary dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+/* View booking: three details down each column, then Items beside Payment breakdown. */
+@media (min-width: 992px) {
+    .shipping-summary.is-three-deep { grid-template-rows: repeat(3, auto); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1280px) {
+    .booking-cost-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+}
 
 @media (max-width: 767px) {
     #shipping_records_table thead {
@@ -1105,12 +1109,13 @@ body[data-admin-role] #manageShippingModal .modal-header .modal-title { color: #
     position: static;
     display: inline-block;
     margin-inline-start: 4px;
-    padding: 1px 5px;
-    vertical-align: super;
+    top: 0;
+    padding: 2px 8px;
+    vertical-align: middle;
     border-radius: 999px;
-    background: #e6f4ea;
-    color: #1b6535;
-    font: 600 10px/1.2 "Figtree", sans-serif;
+    background: #ffc107;
+    color: #332701;
+    font: 500 11px/16px "Figtree", sans-serif;
 }
 :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table) .smb-who + .smb-who {
     margin-top: 7px;
@@ -1118,10 +1123,10 @@ body[data-admin-role] #manageShippingModal .modal-header .modal-title { color: #
 
 @media (max-width: 767px) {
     :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list),
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) :is(tbody, thead) {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > :is(tbody, thead) {
         display: block;
     }
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) thead th {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > thead > tr > th {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1129,21 +1134,21 @@ body[data-admin-role] #manageShippingModal .modal-header .modal-title { color: #
         overflow: hidden;
         clip-path: inset(50%);
     }
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) thead th:has(.select_all) {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > thead > tr > th:has(.select_all) {
         position: static;
         width: auto;
         height: auto;
         padding: 8px 14px;
         clip-path: none;
     }
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) tbody tr {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > tbody > tr {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px 14px;
         padding: 14px;
         border-bottom: 1px solid var(--smb-line);
     }
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) tbody td {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > tbody > tr > td {
         position: static;
         min-width: 0;
         padding: 0;
@@ -1197,7 +1202,6 @@ body[data-admin-role] #manageShippingModal .modal-header .modal-title { color: #
     color: var(--smb-ink);
 }
 .smb-user-list .badge, .smb-user-profile .badge { padding: 4px 9px; border-radius: 999px; }
-.smb-user-list .badge-success, .smb-user-profile .badge-success { background-color: #e6f4ea !important; color: #1b6535; }
 .smb-user-list .badge-warning, .smb-user-profile .badge-warning { background-color: #fff2df !important; color: #7a4300; }
 .smb-user-list .badge-danger, .smb-user-profile .badge-danger { background-color: #fdeaea !important; color: #a1201c; }
 
@@ -1350,62 +1354,6 @@ body[data-admin-role] .smb-modal .modal-content > .modal-header .smb-mh-sub {
 }
 .smb-modal .smb-confirm-title { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--smb-ink); }
 .smb-modal .smb-confirm-text { margin: 0; color: var(--smb-muted); }
-
-/* Actions menu: grouped list of rows */
-.smb-acts-list { display: grid; gap: 2px; }
-.smb-acts-list p { margin: 0; }
-.smb-acts-group {
-    padding: 12px 10px 4px;
-    font-size: 11px;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: #9aa1a9;
-}
-.smb-acts-group:first-child { padding-top: 0; }
-.smb-act,
-.smb-modal .btn.smb-act {
-    display: flex !important;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 0;
-    padding: 9px 10px !important;
-    margin: 0 !important;
-    border: 0 !important;
-    border-radius: var(--smb-radius) !important;
-    background: transparent !important;
-    color: var(--smb-ink) !important;
-    text-align: left !important;
-    white-space: normal;
-    box-shadow: none !important;
-    font-size: 14px;
-    font-weight: 400;
-}
-.smb-act:hover,
-.smb-act:focus { background: var(--smb-hover) !important; color: var(--smb-ink) !important; text-decoration: none; }
-.smb-act-ic {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    background: #f0f1f3;
-    display: inline-grid;
-    grid-auto-flow: column;
-    place-items: center;
-    place-content: center;
-    font-size: 17px;
-}
-.smb-act-ic .las,
-.smb-act-ic i { font-size: 16px; margin: 0 !important; width: auto; line-height: 1; }
-.smb-act-go { margin: 0 !important; }
-.smb-act-text,
-.smb-modal .btn.smb-act .smb-act-text { flex: 1; min-width: 0; text-align: left !important; }
-.smb-act-text b { display: block; font-weight: 500; }
-.smb-act-text small { display: block; font-size: 12.5px; color: var(--smb-soft); }
-.smb-act-go { color: #9aa1a9; font-size: 14px; }
-.smb-act.is-danger,
-.smb-act.is-danger .smb-act-text b { color: #a1201c !important; }
-.smb-act.is-danger .smb-act-ic { background: #fdeaea; }
 
 /* Bag space: one bar showing used and available against the original space */
 .smb-space { background: #fff; border: 1px solid var(--smb-line); border-radius: 14px; padding: 16px 18px; }
@@ -1688,6 +1636,10 @@ body[data-admin-role] .smb-modal .modal-content > .modal-header .admin-parcel-mo
 /* Vertical three-dot action buttons: slightly larger glyph */
 .btn > .la-ellipsis-v { font-size: 18px; line-height: 1; }
 
+/* One green for every success badge (paid, verified, active, arrived), and a soft grey for Inactive. */
+body[data-admin-role] :is(.badge-success, .smb-pill-ok) { background-color: #d1f5de !important; color: #0b6b3a; }
+body[data-admin-role] .badge-default { background-color: #e6e9ed !important; color: #414b57; }
+
 /* Status badges and pills are never bold (all admin tables, cards and modals). */
 body[data-admin-role] .badge,
 body[data-admin-role] .badge b,
@@ -1746,7 +1698,7 @@ body[data-admin-role] .smb-pill b { font-weight: normal !important; }
         margin: 0;
     }
     /* With no checkbox (e.g. Customer Support), the ⋮ button still sits top-right. */
-    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) tbody tr {
+    :is(#bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table, .smb-traveller-list, .smb-user-list) > tbody > tr {
         grid-auto-flow: row dense;
     }
 }
@@ -1909,4 +1861,25 @@ ul.dt-button-collection.dropdown-menu > li.buttons-columnVisibility.active > a::
 /* Traveller's photo of the parcel */
 .smb-parcel-photo { display: inline-block; width: 44px; height: 44px; overflow: hidden; border-radius: 5px; background: #f0f1f3; }
 .smb-parcel-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.smb-card .btn.smb-mark-arrived { min-height: 28px; height: 28px; margin-left: 6px; padding: 0 10px !important; font-size: 12px; line-height: 26px; }
+.smb-card .btn.smb-mark-arrived { min-height: 30px; height: 30px; margin-left: 6px; padding: 0 12px !important; font-size: 12px; font-weight: 600; line-height: 28px; }
+
+.smb-photo-link { display: inline-flex; flex-direction: column; gap: 6px; }
+.smb-photo-link .btn { margin: 0; }
+.smb-photo-link .la-whatsapp { font-size: 16px; }
+.smb-card .btn.smb-whatsapp, .smb-card .btn.smb-whatsapp i { color: #fff !important; }
+.smb-card .btn.smb-whatsapp { background: #0f7f43 !important; border-color: #0f7f43 !important; }
+.smb-card .btn.smb-whatsapp:hover, .smb-card .btn.smb-whatsapp:focus { background: #0b6b3a !important; border-color: #0b6b3a !important; }
+
+/* Items inside a booking row */
+.smb-table table.smb-items { width: 100%; min-width: 320px; border-collapse: collapse; }
+.smb-table table.smb-items :is(th, td) { position: static; min-width: 0; padding: 6px 10px !important; border: 1px solid var(--smb-line) !important; background: none; text-align: left; vertical-align: top; }
+/* Rows of the outer table drop their last border; this table keeps it. */
+.smb-card .smb-table table.smb-items tr:last-child td { border-bottom: 1px solid var(--smb-line) !important; }
+.smb-table table.smb-items tfoot td { background: #f7f7f8; color: var(--smb-ink); font-weight: 600; white-space: nowrap; }
+.smb-table table.smb-items th { color: var(--smb-soft); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.smb-table table.smb-items :is(td, th):nth-child(n+3) { white-space: nowrap; }
+.smb-table table.smb-items :is(td, th):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+    .smb-table table.smb-items { min-width: 0; }
+    .smb-table table.smb-items tbody td:nth-child(-n+2) { overflow-wrap: anywhere; white-space: normal; }
+}

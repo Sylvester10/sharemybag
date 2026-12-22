@@ -103,29 +103,32 @@ class Admin_bookings extends MY_Controller
             $url = html_escape(base_url('admin_bookings/view_booking/' . $id));
             $new = (int) $booking->new === 0 ? ' <sup class="booking-new">New</sup>' : '';
             $metrics = $this->booking_presenter->collect_item_metrics($booking->items);
-            $count = count((array) $metrics['items']);
             $route = implode(' → ', array_filter(array($booking->traveller_current_state, $booking->traveller_arrival_state ?: $booking->traveller_destination)));
+            $travellerAddress = $this->travellerAddress($booking);
             $agentAddress = implode(', ', array_filter(array($booking->agent_address, $booking->agent_locality, $booking->agent_postcode)));
             $receiverAddress = implode(', ', array_filter(array($booking->receiver_address ?? null, $booking->receiver_locality ?? null, $booking->receiver_postcode ?? null)));
             $sender = $this->bookingContact($booking->user_fullname, array(array('email', $booking->user_email)));
             $agent = $this->bookingContact($booking->agent_name, array(array('phone', $booking->agent_phone), array('email', $booking->agent_email), array('address', $agentAddress)));
-            $rows[] = array(
+            $row = array(
                 $role !== 'customer_support' && $list !== 'canceled_bookings' ? checkbox_bulk_action($id) : '',
                 $this->current_model->options($id) . $this->current_model->modals($booking, $role === 'super_admin'),
                 '<a class="smb-mono" href="' . $url . '">' . $reference . '</a>' . $new . '<span class="smb-sub">' . date('jS M, Y g:i A', strtotime($booking->date_added)) . '</span>',
                 html_escape($booking->need_help ?: '—'),
-                $this->bookingContact($booking->traveller_name, array(array('phone', $booking->traveller_contact), array('route', $route), array('date', $this->booking_presenter->format_date($booking->traveller_departure_date)))),
+                $this->bookingContact($booking->traveller_name, array(array('phone', $booking->traveller_contact), array('address', $travellerAddress), array('route', $route), array('date', $this->booking_presenter->format_date($booking->traveller_departure_date)))),
                 $sender,
                 $agent,
                 $this->bookingContact($booking->receiver_name, array(array('phone', $booking->receiver_phone), array('email', $booking->receiver_email), array('address', $receiverAddress))),
-                $count . ($count === 1 ? ' item' : ' items') . '<span class="smb-sub">' . $this->booking_presenter->format_item_size($metrics, $booking->selected_space) . '</span>',
-                $this->booking_presenter->format_money($booking->currency, $booking->total_amount),
+                $this->booking_presenter->items_table($booking, $metrics),
                 $this->booking_presenter->format_commission($booking->currency, $booking->payment_status, booking_stored_traveller_commission($booking)),
                 $this->booking_presenter->format_payment_method(strtolower($booking->payment_method ?? ''), html_escape(ucfirst($booking->payment_method ?: 'offline')))
                     . (in_array(strtolower($booking->payment_method ?? ''), array('stripe', 'paystack'), true)
                         ? '<span class="sr-only">' . html_escape(ucfirst($booking->payment_method)) . '</span>' : ''),
                 $this->booking_presenter->format_payment_status_badge($booking->payment_status),
             );
+            if ($userId > 0) {
+                unset($row[5]);
+            }
+            $rows[] = array_values($row);
         }
         echo json_encode(array(
             'draw' => (int) $this->input->post('draw'),
@@ -134,6 +137,19 @@ class Admin_bookings extends MY_Controller
             'data' => $rows,
             'csrf_hash' => $this->security->get_csrf_hash(),
         ));
+    }
+
+    /** Where the traveller is now: street, area, city and country, leaving out parts the street already says. */
+    private function travellerAddress($booking)
+    {
+        $address = trim((string) ($booking->traveller_drop_address1 ?? ''), " \t\n\r,.");
+        foreach (array($booking->traveller_area ?? '', $booking->traveller_current_state ?? '', $booking->traveller_location ?? '') as $part) {
+            $part = trim((string) $part);
+            if ($part !== '' && !preg_match('/\b' . preg_quote($part, '/') . '\b/i', $address)) {
+                $address .= ($address === '' ? '' : ', ') . $part;
+            }
+        }
+        return $address;
     }
 
     private function bookingContact($name, $details)

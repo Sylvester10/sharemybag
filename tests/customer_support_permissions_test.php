@@ -223,7 +223,8 @@ foreach (array('all_bookings' => 'index', 'completed_bookings' => 'completed_boo
     $render('admin/bookings/' . $view, array('is_super_admin' => false));
     $columns = $controller->load->views['admin/partials/smb_datatable']['columns'];
     support_check(!$columns[0]['select_all'] && !isset($controller->load->views['admin/bookings/modal/move_parcel']), $view . ' keeps bulk and sensitive parcel actions out of Customer Support views.');
-    support_check(array_column($columns, 'label') === array('', 'Actions', 'Booking reference', 'Help', 'Traveller', 'SMB user', 'Agent', 'Receiver', 'Items', 'Amount', 'Traveller payout', 'Payment method', 'Payment status'), $view . ' has the common booking column order.');
+    // Prices and the booking total are inside Items, so there is no Amount column.
+    support_check(array_column($columns, 'label') === array('', 'Actions', 'Booking reference', 'Help', 'Traveller', 'SMB user', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status'), $view . ' has the common booking column order.');
 }
 
 $controller = support_controller('Admin_travellers', 'traveller_profile');

@@ -257,6 +257,7 @@ class Admin_travellers extends MY_Controller
             'destination',
             'travel_date',
             'arrival_date',
+            'arrival_time',
             'airline',
             'flight_type',
             'address',
@@ -279,6 +280,25 @@ class Admin_travellers extends MY_Controller
     }
 
 
+    // A traveller cannot arrive before they travel. Same-day arrival is allowed.
+    private function set_arrival_rules()
+    {
+        $this->form_validation->set_rules('arrival_date', 'Arrival Date', array(
+            'trim',
+            'required',
+            array('arrival_not_before_travel', function ($arrival_date) {
+                $travel_date = strtotime(trim((string) $this->input->post('travel_date')));
+                $arrival_date = strtotime((string) $arrival_date);
+                return $arrival_date !== false && ($travel_date === false || $arrival_date >= $travel_date);
+            }),
+        ), array('arrival_not_before_travel' => 'Arrival date can’t be before the travel date.'));
+        $this->form_validation->set_rules('arrival_time', 'Estimated Arrival Time', array(
+            'trim',
+            'regex_match[/^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/]',
+        ), array('regex_match' => 'Enter a valid arrival time.'));
+    }
+
+
     public function update_traveller_ajax($id, $error = array('error' => ''))
     {
         //check travellers exists
@@ -294,7 +314,7 @@ class Admin_travellers extends MY_Controller
             array('valid_email' => 'Enter a valid email.')
         );
         $this->form_validation->set_rules('travel_date', 'Travel Date', 'trim|required');
-        $this->form_validation->set_rules('arrival_date', 'Arrival Date', 'trim|required');
+        $this->set_arrival_rules();
         $this->form_validation->set_rules('location', 'Current Location', 'trim|required');
         $this->form_validation->set_rules('current_state', 'State', 'trim');
         $this->form_validation->set_rules('destination', 'Destination', 'trim|required');
@@ -327,12 +347,16 @@ class Admin_travellers extends MY_Controller
     public function traveller_profile($id)
     {
         $this->check_data_exists($id, 'id', 'travellers', 'admin_travellers');
+        $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id($id);
+        $this->load->model('parcel_handover_model');
+        if ($this->input->get('photos')) {
+            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']));
+            return;
+        }
         $traveller_details = $this->traveller_read_model->get_traveller_details_by_id($id);
         $page_title = 'Traveller Profile: ' . $traveller_details->fullname;
         $this->admin_header($page_title, $page_title, true);
         $data['y'] = $traveller_details;
-        $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id($id);
-        $this->load->model('parcel_handover_model');
         $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['is_super_admin'] = $this->get_admin_role() === 'super_admin';
         $this->load->view('admin/travellers/traveller_profile', $data);
@@ -532,7 +556,7 @@ class Admin_travellers extends MY_Controller
         $this->form_validation->set_rules('phone', 'Mobile', 'trim|required');
         $this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email', array('valid_email' => 'Enter a valid email.'));
         $this->form_validation->set_rules('travel_date', 'Travel Date', 'trim|required');
-        $this->form_validation->set_rules('arrival_date', 'Arrival Date', 'trim|required');
+        $this->set_arrival_rules();
         $this->form_validation->set_rules('location', 'Current Location', 'trim|required');
         $this->form_validation->set_rules('current_state', 'State', 'trim');
         $this->form_validation->set_rules('destination', 'Destination', 'trim|required');

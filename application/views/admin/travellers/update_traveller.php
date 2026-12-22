@@ -170,6 +170,11 @@ echo form_open_multipart('admin_travellers/update_traveller_ajax/' . $y->id, 'id
                     </div>
                 </div>
             </div>
+<div class="form-group">
+                <label class="form-control-label">Estimated Arrival Time <small>Optional, local time</small></label>
+                <input type="time" class="form-control" name="arrival_time" value="<?php echo set_value('arrival_time', substr((string) ($y->arrival_time ?? ''), 0, 5)); ?>" />
+                <div class="form-error"><?php echo form_error('arrival_time'); ?></div>
+            </div>
 <?php
             // Define the country constants for clarity
             $NIGERIA = 'Nigeria';

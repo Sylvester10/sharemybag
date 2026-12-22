@@ -86,12 +86,9 @@ class Unapproved_travellers_ajax extends CI_Model
 	public function actions($traveller)
 	{
 		$id = (int) $traveller->id;
-		return '<div class="smb-acts-list">'
-			. smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . base_url('admin_travellers/traveller_profile/' . $id) . '"')
+		return smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . base_url('admin_travellers/traveller_profile/' . $id) . '"')
 			. smb_action('Update Traveller', '<i class="las la-pen" style="color: green"></i>', 'href="' . base_url('admin_travellers/update_traveller/' . $id) . '"')
-			. smb_action_group('Danger zone')
-			. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', 'href="#" data-toggle="modal" data-target="#delete' . $id . '"', '', true)
-			. '</div>';
+			. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', 'href="#" data-toggle="modal" data-target="#delete' . $id . '"');
 	}
 
 

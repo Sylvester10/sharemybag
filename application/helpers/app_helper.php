@@ -2152,23 +2152,13 @@ function smb_modal_header($title, $sub = '', $title_id = '')
 		. '<button type="button" class="smb-mx" data-dismiss="modal" aria-label="Close">&times;</button></div>';
 }
 
-function smb_action_group($label)
+/* One button in an actions pop-up, the same as on the users and bookings lists. $attrs holds href / data-* attributes. */
+function smb_action($label, $icon, $attrs, $extra_class = '')
 {
-	return '<div class="smb-acts-group">' . html_escape($label) . '</div>';
-}
-
-/* One row in an actions menu. $attrs holds href / data-* attributes; $icon is the existing icon markup. */
-function smb_action($label, $icon, $attrs, $hint = '', $danger = false, $extra_class = '')
-{
-	$hint = $hint !== '' ? '<small>' . html_escape($hint) . '</small>' : '';
 	$tag = strpos($attrs, 'href=') === false ? 'button' : 'a';
-	if ($tag === 'button') {
-		$attrs = 'type="button" ' . $attrs;
-	}
-	return '<p><' . $tag . ' ' . $attrs . ' class="btn btn-default btn-sm btn-block action-btn clickable smb-act' . ($danger ? ' is-danger' : '') . ($extra_class !== '' ? ' ' . $extra_class : '') . '">'
-		. '<span class="smb-act-ic">' . $icon . '</span>'
-		. '<span class="smb-act-text"><b>' . $label . '</b>' . $hint . '</span>'
-		. '<i class="las la-angle-right smb-act-go" aria-hidden="true"></i></' . $tag . '></p>';
+
+	return '<p><' . $tag . ' type="button" ' . $attrs . ' class="btn btn-default btn-sm btn-block action-btn clickable' . ($extra_class !== '' ? ' ' . $extra_class : '') . '"> '
+		. $icon . ' &nbsp; ' . $label . ' </' . $tag . '></p>';
 }
 
 /* Bag space as one bar: used and available against the original space. */
@@ -2201,30 +2191,25 @@ function smb_traveller_actions($traveller)
 		return 'href="#" data-toggle="modal" data-target="#' . $target . $id . '"';
 	};
 	$view = smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . $profile . '"');
-	$parcels = smb_action('Manage Parcels', '<i class="las la-box-open" style="color: #f36b24"></i>', 'href="' . $profile . '#parcels"', 'Bookings on this trip');
+	$parcels = smb_action('Manage Parcels', '<i class="las la-box-open" style="color: #f36b24"></i>', 'href="' . $profile . '#parcels"');
 	$add = smb_action('Add Bag Space', '<i class="las la-plus" style="color: green"></i>', $modal('add_bag'));
 	$remove = smb_action('Remove Bag Space', '<i class="las la-minus" style="color: red"></i>', $modal('remove_bag'));
-	$offline = smb_action('Offline Booking', '<i class="las la-file-invoice" style="color: grey"></i>', $modal('offline'), 'Add a booking paid outside the site');
-	$lock = smb_action('Lock Bag', '<i class="las la-briefcase" style="color: green"></i>', 'href="' . base_url('admin_travellers/lock_traveller_bag/' . $id) . '"', 'Stop new bookings on this trip');
+	$offline = smb_action('Offline Booking', '<i class="las la-file-invoice" style="color: grey"></i>', $modal('offline'));
+	$lock = smb_action('Lock Bag', '<i class="las la-briefcase" style="color: green"></i>', 'href="' . base_url('admin_travellers/lock_traveller_bag/' . $id) . '"');
 
 	if (get_instance()->get_admin_role() === 'customer_support') {
-		return '<div class="smb-acts-list">' . smb_action_group('Traveller') . $view . $parcels
-			. smb_action_group('Bag space') . $add . $remove . (!$traveller->bag_locked ? $lock : '')
-			. smb_action_group('Bookings') . $offline . '</div>';
+		return $view . $parcels . $add . $remove . (!$traveller->bag_locked ? $lock : '') . $offline;
 	}
 
 	if (!empty($traveller->bag_locked)) {
-		$lock = smb_action('Unlock Bag', '<i class="las la-lock-open" style="color: orange"></i>', 'href="' . base_url('admin_travellers/unlock_traveller_bag/' . $id) . '"', 'Allow new bookings again');
+		$lock = smb_action('Unlock Bag', '<i class="las la-lock-open" style="color: orange"></i>', 'href="' . base_url('admin_travellers/unlock_traveller_bag/' . $id) . '"');
 	}
-	return '<div class="smb-acts-list">' . smb_action_group('Traveller') . $view . $parcels
+	return $view . $parcels
 		. smb_action('Update Traveller', '<i class="las la-pen" style="color: blue"></i>', 'href="' . base_url('admin_travellers/update_traveller/' . $id) . '"')
-		. smb_action('Recycle Traveller', '<i class="las la-recycle" style="color: blue"></i>', 'href="' . base_url('admin_travellers/recycle_traveller/' . $id) . '"', 'Start a new trip with these details')
-		. smb_action_group('Bag space') . $add . $remove . $lock
-		. smb_action_group('Bookings') . $offline
-		. smb_action_group('Danger zone')
-		. smb_action('Unapprove Traveller', '<i class="las la-ban" style="color: red"></i>', 'href="' . base_url('admin_travellers/unapprove_traveller/' . $id) . '"', 'Hide from senders until approved again', true)
-		. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', $modal('delete'), '', true)
-		. '</div>';
+		. smb_action('Recycle Traveller', '<i class="las la-recycle" style="color: blue"></i>', 'href="' . base_url('admin_travellers/recycle_traveller/' . $id) . '"')
+		. $add . $remove . $lock . $offline
+		. smb_action('Unapprove Traveller', '<i class="las la-ban" style="color: red"></i>', 'href="' . base_url('admin_travellers/unapprove_traveller/' . $id) . '"')
+		. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', $modal('delete'));
 }
 
 /* Route and date line under a traveller's name in modal headers. */
@@ -3502,6 +3487,34 @@ function currency_label($currency)
  * @param array|object $booking
  * @return string
  */
+/* The traveller's photo and when it came in. Customer Support only sees that it was received. */
+function parcel_photo_received_html($handover, $reference, $is_support)
+{
+	$photo = $is_support ? '' : html_escape(smb_protected_file('parcel_photos', $handover->photo));
+	$html = $photo !== ''
+		? '<a class="smb-parcel-photo" href="' . $photo . '" target="_blank" rel="noopener" title="Open photo"><img src="' . $photo . '" alt="Parcel ' . html_escape($reference) . '" loading="lazy"></a>'
+		: '<span class="smb-pill smb-pill-ok">Received</span>';
+	return $html . '<span class="smb-sub">' . date('jS M, g:i A', strtotime($handover->received_at)) . '</span>';
+}
+
+
+/* Opens the traveller's WhatsApp chat with the photo link already typed. Empty when the number can't be used. */
+function parcel_photo_whatsapp_url($phone, $name, $reference, $link)
+{
+	$number = split_phone_number($phone);
+	// WhatsApp needs the country code without the leading 0 of the local number, e.g. +44 07... becomes 447...
+	$digits = phone_number_digits($number['country_code']) . ltrim($number['local_number'], '0');
+	if (preg_match('/^\s*0(?!0)/', (string) $phone) || strlen($digits) < 10 || strlen($digits) > 15) {
+		return '';
+	}
+
+	$first_name = strtok(trim((string) $name), ' ');
+	$message = 'Hi' . ($first_name ? ' ' . $first_name : '') . ",\n\nPlease take a photo of parcel " . $reference
+		. " to confirm you have it with you. Open this link on your phone:\n" . $link . "\n\nThank you,\n" . business_name;
+	return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+}
+
+
 function booking_support_whatsapp_url($booking)
 {
 	$details = is_object($booking) ? get_object_vars($booking) : (array) $booking;

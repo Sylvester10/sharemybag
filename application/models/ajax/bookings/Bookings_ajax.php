@@ -42,10 +42,15 @@ class Bookings_ajax extends CI_Model
     public function get_records()
     {
         $this->filteredScope();
-        $this->db->select('bookings.*, travellers.destination AS traveller_destination, shipping_records.id AS shipping_record_id');
+        $this->db->select('bookings.*, travellers.destination AS traveller_destination, travellers.area AS traveller_area, travellers.location AS traveller_location, shipping_records.id AS shipping_record_id');
         $this->db->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left');
         $sortable = array(2 => 'date_added', 3 => 'need_help', 4 => 'traveller_name', 5 => 'user_fullname', 6 => 'agent_name',
-            7 => 'receiver_name', 9 => 'total_amount', 10 => 'traveller_commission', 11 => 'payment_method', 12 => 'payment_status');
+            7 => 'receiver_name', 9 => 'traveller_commission', 10 => 'payment_method', 11 => 'payment_status');
+        if ($this->userId !== null) {
+            // The profile table has no SMB user column.
+            $sortable = array(2 => 'date_added', 3 => 'need_help', 4 => 'traveller_name', 5 => 'agent_name', 6 => 'receiver_name',
+                8 => 'traveller_commission', 9 => 'payment_method', 10 => 'payment_status');
+        }
         $order = $_POST['order'][0] ?? array();
         $column = $sortable[(int) ($order['column'] ?? 2)] ?? 'date_added';
         $direction = ($order['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';

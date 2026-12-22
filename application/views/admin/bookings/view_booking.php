@@ -85,7 +85,7 @@ foreach (($booking_action_logs ?? array()) as $actionLog) {
 
 <section class="smb-card">
     <div class="smb-bar"><div class="smb-bar-title"><h2>Route and traveller</h2></div></div>
-    <dl class="shipping-summary">
+    <dl class="shipping-summary is-three-deep">
         <div><dt>Traveller</dt><dd><?php echo html_escape($valueOrDefault($y->traveller_name)); ?></dd></div>
         <div><dt>Phone Number</dt><dd><?php echo html_escape($valueOrDefault($y->traveller_contact)); ?></dd></div>
         <div><dt>Email Address</dt><dd><?php echo html_escape($valueOrDefault($y->traveller_email)); ?></dd></div>
@@ -100,6 +100,7 @@ foreach (($booking_action_logs ?? array()) as $actionLog) {
     </dl>
 </section>
 
+<div class="booking-cost-row">
 <section class="smb-card">
     <div class="smb-bar"><div class="smb-bar-title"><h2>Items</h2></div></div>
     <div class="smb-scroll">
@@ -184,6 +185,7 @@ foreach (($booking_action_logs ?? array()) as $actionLog) {
         </table>
     </div>
 </section>
+</div>
 
 <?php if (payment_status_normalize($y->payment_status) === 'canceled') {
     $refundStatusKey = property_exists($y, 'refund_status') ? (string) $y->refund_status : '';

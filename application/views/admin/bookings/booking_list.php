@@ -7,10 +7,14 @@ if ($can_bulk) {
     </div>
 <?php
 }
-$labels = array('', 'Actions', 'Booking reference', 'Help', 'Traveller', 'SMB user', 'Agent', 'Receiver', 'Items', 'Amount', 'Traveller payout', 'Payment method', 'Payment status');
+$labels = array('', 'Actions', 'Booking reference', 'Help', 'Traveller', 'SMB user', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status');
+// On a user's own profile there is no need to repeat the user.
+if ($table_id === 'user_bookings_table') {
+    $labels = array_values(array_diff($labels, array('SMB user')));
+}
 $columns = array();
 foreach ($labels as $i => $label) {
-    $columns[] = array('label' => $label, 'select_all' => $i === 0 && $can_bulk, 'num' => in_array($i, array(9, 10), true));
+    $columns[] = array('label' => $label, 'select_all' => $i === 0 && $can_bulk, 'num' => $label === 'Traveller payout');
 }
 $this->load->view('admin/partials/smb_datatable', array(
     'table_id' => $table_id,

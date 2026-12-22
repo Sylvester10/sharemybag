@@ -342,6 +342,8 @@
 .book-card .booking-choice-options { justify-self: start; }
 .book-plans { display: grid; gap: 8px; }
 .booking-page .book-payment-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.book-pay-logo { flex: none; width: 48px; height: 20px; margin-left: auto; object-fit: contain; object-position: right center; }
+.book-pay-logo.is-paystack { width: 22px; height: 24px; object-fit: cover; object-position: left center; } /* the icon part of the logo */
 .booking-page .wizard > .content .body .book-option {
     display: flex;
     justify-content: flex-start;
@@ -599,7 +601,8 @@
     .book-restrictions-banner { flex-direction: column; align-items: stretch; padding: 16px; }
     .book-restrictions-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     .book-restrictions-list li { width: auto; padding: 10px 2px; font-size: 11px; }
-    .booking-page .wizard > .content .body .booking-payment-card { padding: 12px; }
+    .booking-page .wizard > .content .body .booking-payment-card { padding: 12px; gap: 8px; }
+    .book-pay-logo:not(.is-paystack) { width: 40px; }
     .book-layout .booking-choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .book-party-fields { gap: 12px 10px; }
     .book-party-fields :is(.book-field-email, .book-field-phone) { grid-column: 1 / -1; }

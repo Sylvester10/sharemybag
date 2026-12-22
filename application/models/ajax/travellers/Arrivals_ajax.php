@@ -152,15 +152,15 @@ class Arrivals_ajax extends CI_Model
         $buttonLabel = $allShippingArranged ? 'Options: all shipping arranged' : 'Options: shipping still needed';
         $button = '<div class="text-center"><a href="#" class="btn ' . $buttonClass . ' btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#' . $modalId . '" title="' . $buttonLabel . '" aria-label="' . $buttonLabel . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></a></div>';
         $payoutAction = $canRecordPayout
-            ? smb_action('Traveller Payout', '<i class="las la-money-check" style="color: green"></i>', 'href="#" data-traveller-id="' . $id . '"', 'Payout history and mark as paid', false, 'open-traveller-payout')
+            ? smb_action('Traveller Payout', '<i class="las la-money-check" style="color: green"></i>', 'href="#" data-traveller-id="' . $id . '"', 'open-traveller-payout')
             : '';
         $modal = '<div class="modal fade smb-modal smb-modal-sm" id="' . $modalId . '" tabindex="-1" role="dialog">
             <div class="modal-dialog"><div class="modal-content">
                 ' . smb_modal_header(html_escape($traveller->fullname), smb_traveller_modal_sub($traveller)) . '
-                <div class="modal-body"><div class="smb-acts-list">
+                <div class="modal-body">
                     ' . smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . base_url('shipping/arrival_traveller/' . $id) . '"') . '
                     ' . $payoutAction . '
-                </div></div>
+                </div>
             </div></div>
         </div>';
 

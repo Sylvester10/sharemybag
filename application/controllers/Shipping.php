@@ -107,7 +107,7 @@ class Shipping extends MY_Controller
     {
         if (!$summary) { return ''; }
         if ($summary['ready']) {
-            return ' <button type="button" class="btn btn-default btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button>';
+            return ' <button type="button" class="btn btn-primary btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button>';
         }
         $pill = $summary['arrived'] ? ' <span class="smb-pill smb-pill-ok">Arrived</span>' : '';
         return $pill . ($summary['waiting'] ? '<span class="smb-sub">' . count($summary['waiting']) . ' without a photo</span>' : '');
@@ -137,6 +137,10 @@ class Shipping extends MY_Controller
         $data['y'] = $traveller;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id((int) $id);
         $this->load->model('parcel_handover_model');
+        if ($this->input->get('photos')) {
+            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']));
+            return;
+        }
         $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();

@@ -183,6 +183,11 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
             </div>
         </div>
 <div class="form-group">
+            <label class="form-control-label">Estimated Arrival Time <small>Optional, local time</small></label>
+            <input type="time" class="form-control" name="arrival_time" value="<?php echo set_value('arrival_time'); ?>" />
+            <div class="form-error"><?php echo form_error('arrival_time'); ?></div>
+        </div>
+<div class="form-group">
             <label class="form-control-label">Departure Airport*</label>
             <select class="form-control" name="departure_state" required>
                 <option selected value="<?php echo $y->departure_state; ?>"><?php echo $y->departure_state; ?></option>

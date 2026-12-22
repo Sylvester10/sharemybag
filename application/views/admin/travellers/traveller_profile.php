@@ -89,6 +89,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                 <dt>Airline</dt><dd><?php echo $value($y->airline); ?></dd>
                 <dt>Travel date</dt><dd><?php echo $date($y->travel_date); ?></dd>
                 <dt>Arrival date</dt><dd><?php echo $date($y->arrival_date); ?></dd>
+                <dt>Est. arrival time</dt><dd><?php echo $value(!empty($y->arrival_time) ? date('g:i A', strtotime($y->arrival_time)) : ''); ?></dd>
                 <dt>Unwanted items</dt><dd><?php if ($unwanted): ?><span class="smb-chips"><?php foreach ($unwanted as $item): ?><span class="smb-chip"><?php echo html_escape($item); ?></span><?php endforeach; ?></span><?php else: ?><span class="smb-na">None</span><?php endif; ?></dd>
                 <dt>Additional information</dt><dd><?php echo trim((string) $y->additional_info) === '' ? '<span class="smb-na">N/A</span>' : nl2br(html_escape($y->additional_info)); ?></dd>
             </dl>
@@ -97,7 +98,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
 
     <?php
     $handovers_ready = isset($handovers);
-    $labels = array('Actions', 'Booking reference', 'Help', 'SMB user', 'Agent', 'Receiver', 'Items', 'Amount', 'Traveller payout', 'Payment method', 'Payment status');
+    $labels = array('Actions', 'Booking reference', 'Help', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status');
     if ($handovers_ready) array_splice($labels, 1, 0, 'Parcel photo');
     ?>
     <span id="parcels"></span>
@@ -106,7 +107,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
             <thead>
                 <tr>
                     <?php foreach ($labels as $label): ?>
-                        <th<?php echo in_array($label, array('Amount', 'Traveller payout'), true) ? ' class="smb-num"' : ''; ?>><?php echo $label; ?></th>
+                        <th<?php echo $label === 'Traveller payout' ? ' class="smb-num"' : ''; ?>><?php echo $label; ?></th>
                     <?php endforeach; ?>
                 </tr>
             </thead>
@@ -122,38 +123,27 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                     $menu = smb_action('View Booking', '<i class="las la-eye" style="color: green"></i>', 'href="' . base_url('admin_bookings/view_booking/' . $id) . '"');
                     if ($is_arrival_profile && $completed) {
                         $menu .= smb_action($has_shipping ? 'Edit Shipping' : 'Book Shipping', '<i class="las la-truck"></i>',
-                            'data-booking-id="' . $id . '" data-dismiss="modal"', $has_shipping ? '' : 'No shipping record yet', false,
-                            $has_shipping ? 'open-edit-shipping' : 'open-create-shipping');
+                            'data-booking-id="' . $id . '" data-dismiss="modal"', $has_shipping ? 'open-edit-shipping' : 'open-create-shipping');
                     }
                     $menu .= smb_action('Add Parcel', '<i class="las la-plus"></i>', 'href="#" onclick="openAddParcelModal(' . $id . ')" data-dismiss="modal"');
                     if (!empty($is_super_admin)) {
-                        $menu .= smb_action_group('Super admin');
                         if (!$has_shipping) {
                             $menu .= smb_action('Move Parcel', '<i class="las la-exchange-alt"></i>',
-                                'data-booking-id="' . $id . '" data-booking-reference="' . html_escape($booking->tracking_id) . '"', 'To another traveller on this route', false, 'open-move-parcel');
+                                'data-booking-id="' . $id . '" data-booking-reference="' . html_escape($booking->tracking_id) . '"', 'open-move-parcel');
                         }
                         $menu .= smb_action('Remove Parcel', '<i class="las la-minus"></i>',
-                            'href="#" onclick="openRemoveParcelModal(' . $id . ', \'' . htmlspecialchars(addslashes($booking->items), ENT_QUOTES, 'UTF-8') . '\')" data-dismiss="modal"', '', true);
+                            'href="#" onclick="openRemoveParcelModal(' . $id . ', \'' . htmlspecialchars(addslashes($booking->items), ENT_QUOTES, 'UTF-8') . '\')" data-dismiss="modal"');
                         $menu .= smb_action('Cancel Parcel', '<i class="las la-times"></i>',
                             'data-booking-id="' . $id . '" data-booking-reference="' . html_escape($booking->tracking_id) . '" data-refund-amount="' . html_escape(number_format((float) $booking->total_amount, 2, '.', '')) . '" data-currency="' . html_escape(strtoupper((string) $booking->currency)) . '"',
-                            '', true, 'open-cancel-parcel');
+                            'open-cancel-parcel');
                     }
 
                     $metrics = $presenter->collect_item_metrics($booking->items);
-                    $count = count((array) $metrics['items']);
-                    $contact = function ($name, $details) {
-                        $html = '<div class="smb-who"><b>' . html_escape($name ?: '—') . '</b>';
-                        foreach ($details as $detail) {
-                            $html .= '<span class="smb-sub">' . html_escape(trim((string) $detail) !== '' ? $detail : '—') . '</span>';
-                        }
-                        return $html . '</div>';
+                    $contact = function ($name, $phone, $email, $address) {
+                        return '<div class="smb-who"><b>' . html_escape($name ?: '—') . '</b>' . smb_contact('phone', $phone) . smb_contact('email', $email) . smb_contact('address', $address) . '</div>';
                     };
                     $agent_address = implode(', ', array_filter(array($booking->agent_address, $booking->agent_locality ?? null, $booking->agent_postcode ?? null)));
                     $receiver_address = implode(', ', array_filter(array($booking->receiver_address, $booking->receiver_locality ?? null, $booking->receiver_postcode ?? null)));
-                    $sender_lines = array($booking->user_email);
-                    if (strtolower((string) $booking->payment_method) === 'offline') {
-                        $sender_lines[] = 'Offline booking';
-                    }
                     ?>
                     <tr>
                         <td class="table-pin-0">
@@ -161,24 +151,25 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                             <div class="modal fade smb-modal smb-modal-sm" id="options<?php echo $id; ?>" tabindex="-1" role="dialog" aria-labelledby="options_title_<?php echo $id; ?>">
                                 <div class="modal-dialog"><div class="modal-content">
                                     <?php echo smb_modal_header($reference, html_escape(trim(($booking->user_fullname ?? '') . ' · ' . x_date($booking->date_added), ' ·')), 'options_title_' . $id); ?>
-                                    <div class="modal-body"><div class="smb-acts-list"><?php echo $menu; ?></div></div>
+                                    <div class="modal-body"><?php echo $menu; ?></div>
                                 </div></div>
                             </div>
                         </td>
                         <?php if ($handovers_ready): $handover = $handovers[$id] ?? null; ?>
-                            <td class="table-pin-1">
+                            <td class="table-pin-1" data-parcel-photo="<?php echo $id; ?>">
                                 <?php if ($handover && $handover->received_at): ?>
-                                    <?php $photo = $is_support ? '' : smb_protected_file('parcel_photos', $handover->photo); ?>
-                                    <?php if ($photo !== ''): ?>
-                                        <a class="smb-parcel-photo" href="<?php echo html_escape($photo); ?>" target="_blank" rel="noopener" title="Open photo"><img src="<?php echo html_escape($photo); ?>" alt="Parcel <?php echo $reference; ?>" loading="lazy"></a>
-                                    <?php else: ?>
-                                        <span class="smb-pill smb-pill-ok">Received</span>
-                                    <?php endif; ?>
-                                    <span class="smb-sub"><?php echo date('jS M, g:i A', strtotime($handover->received_at)); ?></span>
+                                    <?php echo parcel_photo_received_html($handover, $booking->tracking_id ?: '#' . $id, $is_support); ?>
                                 <?php elseif ($handover && !(int) $handover->photo_required): ?>
                                     <span class="smb-na">Not needed</span>
                                 <?php elseif ($completed && $handover && $handover->token && !$has_shipping): ?>
-                                    <button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="<?php echo base_url('parcel-photo/' . $handover->token); ?>"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button>
+                                    <?php $photo_link = base_url('parcel-photo/' . $handover->token); ?>
+                                    <?php $whatsapp = parcel_photo_whatsapp_url($y->phone ?? '', $y->fullname ?? '', $booking->tracking_id ?: '#' . $id, $photo_link); ?>
+                                    <div class="smb-photo-link">
+                                        <?php if ($whatsapp !== ''): ?>
+                                            <a class="btn btn-default btn-sm smb-whatsapp" href="<?php echo html_escape($whatsapp); ?>" target="_blank" rel="noopener"><i class="lab la-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                                        <?php endif; ?>
+                                        <button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="<?php echo $photo_link; ?>"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button>
+                                    </div>
                                 <?php else: ?>
                                     —
                                 <?php endif; ?>
@@ -186,11 +177,9 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                         <?php endif; ?>
                         <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
                         <td><?php echo html_escape(($booking->need_help ?? '') ?: '—'); ?></td>
-                        <td><?php echo $contact($booking->user_fullname, $sender_lines); ?></td>
-                        <td><?php echo $contact($booking->agent_name, array($booking->agent_phone, $booking->agent_email, $agent_address)); ?></td>
-                        <td><?php echo $contact($booking->receiver_name, array($booking->receiver_phone, $booking->receiver_email, $receiver_address)); ?></td>
-                        <td><?php echo $count . ($count === 1 ? ' item' : ' items'); ?><span class="smb-sub"><?php echo $presenter->format_item_size($metrics, $booking->selected_space ?? null); ?></span><?php if (royal_mail_label($booking) !== ''): ?><span class="smb-pill smb-pill-warn">Royal Mail <?php echo royal_mail_label($booking); ?></span><?php endif; ?></td>
-                        <td class="smb-num"><?php echo $presenter->format_money($booking->currency, $booking->total_amount); ?></td>
+                        <td><?php echo $contact($booking->agent_name, $booking->agent_phone, $booking->agent_email, $agent_address); ?></td>
+                        <td><?php echo $contact($booking->receiver_name, $booking->receiver_phone, $booking->receiver_email, $receiver_address); ?></td>
+                        <td><?php echo $presenter->items_table($booking, $metrics); ?><?php if (royal_mail_label($booking) !== ''): ?><span class="smb-pill smb-pill-warn">Royal Mail <?php echo royal_mail_label($booking); ?></span><?php endif; ?></td>
                         <td class="smb-num"><?php echo $presenter->format_commission($booking->currency, $booking->payment_status, booking_stored_traveller_commission($booking)); ?></td>
                         <td><?php echo $presenter->format_payment_method(strtolower($booking->payment_method ?? ''), html_escape(ucfirst($booking->payment_method ?: 'offline'))); ?></td>
                         <td><?php echo $presenter->format_payment_status_badge($booking->payment_status); ?></td>

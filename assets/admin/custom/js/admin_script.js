@@ -1000,6 +1000,30 @@ jQuery(document).ready(function ($) {
             });
         });
         pinTableColumns(tripTable, tripApi, tripPhoto ? [0, 1, 2] : [0, 1]);
+
+        // Show a traveller's photo as soon as it comes in, while the page is in use and any are still missing.
+        var waitingForPhoto = function () { return $(tripApi.cells().nodes()).filter('[data-parcel-photo]').has('.smb-copy-link'); };
+        var lastActive = Date.now();
+        var checkingPhotos = false;
+        var checkPhotos = function () {
+            if (checkingPhotos || document.hidden || Date.now() - lastActive > 15 * 60000 || !waitingForPhoto().length) return;
+            checkingPhotos = true;
+            $.ajax({
+                url: location.pathname + '?photos=1', dataType: 'json', cache: false, timeout: 8000,
+                success: function (result) {
+                    waitingForPhoto().each(function () {
+                        var html = result && result.cells && result.cells[this.dataset.parcelPhoto];
+                        if (html) tripApi.cell(this).data(html);
+                    });
+                },
+                complete: function () { checkingPhotos = false; },
+            });
+        };
+        if (waitingForPhoto().length) {
+            $(document).on('mousemove keydown click touchstart scroll', function () { lastActive = Date.now(); });
+            document.addEventListener('visibilitychange', function () { lastActive = Date.now(); checkPhotos(); });
+            setInterval(checkPhotos, 10000);
+        }
     }
 
     // Initialize DataTables
@@ -1181,7 +1205,7 @@ jQuery(document).ready(function ($) {
             order: [[2, 'desc']],
             columnDefs: [
                 { targets: 0, visible: canBulk, orderable: false, searchable: false, className: 'noVis' },
-                { targets: [1, 8], orderable: false },
+                { targets: [1, headings.indexOf('Items')], orderable: false },
                 { targets: '_all', createdCell: function (cell, value, row, index, column) {
                     cell.dataset.label = headings[column];
                     if (column < 3) cell.classList.add('table-pin-' + column);
