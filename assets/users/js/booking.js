@@ -6,7 +6,7 @@ function restoreBookingFormFields(form, snapshot) {
         'agent_address', 'agent_locality', 'agent_postcode',
         'receiver_name', 'receiver_email', 'receiver_country_code', 'receiver_phone',
         'receiver_address', 'receiver_locality', 'receiver_postcode',
-        'insurance', 'payment_method',
+        'insurance', 'payment_method', 'royal_mail',
     ];
     editableFields.forEach(function (name) {
         if (!Object.prototype.hasOwnProperty.call(snapshot, name)) return;
@@ -559,6 +559,9 @@ jQuery(document).ready(function ($) {
     });
     updateParcelGuaranteeNotice();
 
+    $('input[name="royal_mail"]').change(updateBooking);
+    $('#royalMailPostcode').on('input', function () { $('#receiverPostcode').val(this.value); });
+
     $('input[name="payment_method"]').change(function () {
         syncPaymentMethod();
         updateBooking();
@@ -1077,6 +1080,46 @@ $('#items_input').change(function () {
     }
 });
 
+// Show the Royal Mail prices for the current items and return the chosen one.
+function syncRoyalMail() {
+    const card = document.querySelector('[data-royal-mail]');
+    if (!card) return 0;
+    const rates = JSON.parse(card.dataset.royalMail);
+    const items = $('.select_item').map(function () {
+        return {category: $(this).attr('category'), size: $(this).attr('size')};
+    }).get();
+    let fee = 0;
+    let parcels = 1;
+    card.querySelectorAll('[data-royal-mail-option]').forEach(function (option) {
+        const input = option.querySelector('input');
+        const quote = window.ShareMyBagPricing.royalMailPrice(items, rates[input.value] || {});
+        option.hidden = !quote;
+        if (!quote) {
+            if (input.checked && items.length) {
+                card.querySelector('input[value=""]').checked = true;
+                toastr.info('Royal Mail ' + option.querySelector('strong').textContent + ' isn’t available for this weight, so we removed it.');
+            }
+            return;
+        }
+        option.querySelector('[data-royal-mail-price]').textContent = $('#holdThisInfo').attr('symbol') + quote.price.toFixed(2);
+        parcels = quote.parcels;
+        if (input.checked) fee = quote.price;
+    });
+    card.querySelector('[data-royal-mail-fragile]').hidden = card.querySelector('input[value="special"]').closest('label').hidden
+        || !items.some(function (item) { return isPremiumLaptopCategory(item.category) || isPremiumSmallCategory(item.category); });
+    const split = card.querySelector('[data-royal-mail-split]');
+    split.hidden = parcels < 2;
+    split.textContent = 'Parcels above 15 KG are sent as ' + parcels + ' Royal Mail parcels. The price covers all ' + parcels + '.';
+    // The receiver's postcode is optional earlier, so ask for it here when it was left out.
+    const postcode = card.querySelector('[data-royal-mail-postcode]');
+    const input = postcode.querySelector('input');
+    const receiver = document.getElementById('receiverPostcode');
+    if (fee && !receiver.value.trim()) card.dataset.askPostcode = '1';
+    postcode.hidden = input.disabled = !fee || !card.dataset.askPostcode;
+    if (document.activeElement !== input) input.value = receiver.value;
+    return fee;
+}
+
 //Calculate selected items
 function calculateBooking() {
     let initialAvailableSpace = parseFloat($('.available_space').attr('space'));
@@ -1140,12 +1183,13 @@ function calculateBooking() {
     let currentAvailableSpace = initialAvailableSpace - selectedSpace;
     let specialCharge = getSpecialCharge();
     let subTotal = serviceCharge + selectedPrice;
-    let baseTotal = subTotal + insurance + specialCharge;
+    let royalMail = syncRoyalMail();
+    let baseTotal = subTotal + insurance + specialCharge + royalMail;
     let travellerCommission =
         calculateTravellerCommissionForSummary(selectedSpace);
     let platformCommission = Math.max(
         0,
-        baseTotal - travellerCommission - serviceCharge - insurance
+        baseTotal - travellerCommission - serviceCharge - insurance - royalMail
     );
     let vatBase = platformCommission + serviceCharge;
     let vatRate = Number($('#holdThisInfo').attr('vat_rate')) || 0;
@@ -1166,6 +1210,7 @@ function calculateBooking() {
         serviceCharge: parseFloat(serviceCharge.toFixed(2)),
         insurance: parseFloat(insurance.toFixed(2)),
         specialCharge: parseFloat(specialCharge.toFixed(2)),
+        royalMail: royalMail,
         paymentMethod: paymentMethod,
         currency: currency,
         onePound: onePound,
@@ -1179,6 +1224,7 @@ function calculateBooking() {
             subTotal: Number(quoted.sub_total),
             serviceCharge: Number(quoted.service_charge),
             insurance: Number(quoted.insurance),
+            royalMail: Number(quoted.royal_mail_fee),
             vat: Number(quoted.vat),
             totalAmount: Number(quoted.total_amount),
             baseTotal: Number(quoted.total_amount) - Number(quoted.vat),
@@ -1213,6 +1259,7 @@ function updateBooking() {
     $('#special-charge-value').html(
         `${displaySymbol}${specialCharge.toFixed(2)}`
     );
+    $('#royal-mail-value').text(displaySymbol + totals.royalMail.toFixed(2));
     $('.vat_row').toggle(vat > 0);
 
     // Explicitly update Service Charge with symbol (Fixes missing symbol on load/update)

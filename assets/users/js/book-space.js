@@ -74,6 +74,7 @@ jQuery(function ($) {
         root.querySelector('[data-book-edit]').hidden = current <= 0 || finalStep;
         root.querySelector('.insurance').hidden = !totals.insurance;
         root.querySelector('.special_charge').hidden = !totals.specialCharge;
+        root.querySelector('.royal_mail').hidden = !totals.royalMail;
         root.querySelector('[data-book-vat-copy]').hidden = Number(pricing.getAttribute('vat_rate')) === 0;
         root.querySelector('.book-desktop-warning').hidden = !finalStep;
         paymentDisplay.hidden = !finalStep || charge === total;

@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 $tabs = ['active' => 'Active', 'past' => 'Past', 'all' => 'All'];
-$steps = ['Paid', 'Drop off', 'In transit', 'Delivered'];
+$steps = sender_steps();
 $route_label = static function ($row) {
     if ($row['from'] === '' || $row['to'] === '') {
         return html_escape($row['route']);
@@ -87,7 +87,7 @@ $route_label = static function ($row) {
                                 <?php if ($row['paid']): ?>
                                     <ol class="bk-steps" aria-label="Progress">
                                         <?php foreach ($steps as $index => $step): ?>
-                                            <li class="<?= $index < $row['stage'] || $row['stage'] === 3 ? 'is-done' : ($index === $row['stage'] ? 'is-now' : '') ?>" <?= $index === $row['stage'] ? 'aria-current="step"' : '' ?>><?= $step ?></li>
+                                            <li class="<?= $index < $row['stage'] || $row['stage'] === count($steps) - 1 ? 'is-done' : ($index === $row['stage'] ? 'is-now' : '') ?>" <?= $index === $row['stage'] ? 'aria-current="step"' : '' ?>><?= $step ?></li>
                                         <?php endforeach; ?>
                                     </ol>
                                 <?php elseif ($row['tone'] !== 'red'): ?>

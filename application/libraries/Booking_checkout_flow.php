@@ -249,7 +249,8 @@ class Booking_checkout_flow
         $_POST['items'] = json_encode($quote['items']);
         $_POST['price_calculations'] = json_encode(['selectedSpace'=>$quote['selected_space'],'selectedPrice'=>$quote['selected_price'],
             'subTotal'=>$quote['sub_total'],'serviceCharge'=>$quote['service_charge'],'insurance'=>$quote['insurance'],
-            'totalAmount'=>$quote['base_total']]);
+            'royalMail'=>$quote['royal_mail_fee'],'totalAmount'=>$quote['base_total']]);
+        $_POST['royal_mail'] = $quote['royal_mail'];
         $_POST['traveller_commission'] = $quote['traveller_commission'];
         foreach (['name'=>'fullname','email'=>'email','contact'=>'phone','departure_date'=>'travel_date','arrival_date'=>'arrival_date',
             'departure_state'=>'departure_state','drop_address1'=>'drop_address1','drop_date1'=>'drop_date1',

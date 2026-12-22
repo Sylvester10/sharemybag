@@ -165,7 +165,7 @@
 
 /* Each part of the summary is its own card. */
 .bk-steps, .bk-note, .bk-section { border: 1px solid var(--sender-line); border-radius: 14px; background: #fff; }
-.bk-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 18px; list-style: none; }
+.bk-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 18px; list-style: none; }
 .bk-steps li { display: grid; gap: 8px; color: var(--sender-muted); font-size: 13px; }
 .bk-steps li::before { height: 4px; border-radius: 4px; background: var(--sender-neutral); content: ""; }
 .bk-steps .is-done::before { background: var(--sender-green); }
@@ -302,4 +302,14 @@
 @media (max-width: 767px) {
     .bk-tabs a { min-height: 36px; }
     .bk-pager-button { width: 44px; height: 44px; }
+}
+
+/* Five step names side by side on small phones */
+@media (max-width: 400px) {
+    .bk-steps { gap: 4px; }
+    .bk-steps li { font-size: 12px; }
+}
+@media (max-width: 350px) {
+    .bk-steps { padding: 14px 12px; }
+    .bk-steps li { font-size: 11px; }
 }

@@ -1,0 +1,11 @@
+/* The traveller's parcel photo page. Everything else comes from kyc.css. */
+.pp-parcel { display: grid; gap: 10px; padding: 16px 18px; font-size: 14px; }
+.pp-parcel ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pp-line { display: flex; justify-content: space-between; gap: 16px; }
+.pp-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pp-line > :last-child { flex: none; color: var(--sender-muted); }
+.pp-line strong { font-weight: 600; }
+/* The back camera is not a mirror. */
+[data-photo-camera] video { transform: none; }
+[data-photo-camera][hidden] { display: none; }
+.pp-tick { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--sender-green-tint); color: var(--sender-green); font-size: 32px; }

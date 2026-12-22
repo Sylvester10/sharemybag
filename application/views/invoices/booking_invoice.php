@@ -128,6 +128,17 @@
                                     <td class="text-right"><?php echo $currency_symbol . number_format($insurance_total, 2); ?></td>
                                 </tr>
                             <?php } ?>
+                            <?php if ($royal_mail_total > 0) { ?>
+                                <tr>
+                                    <td>
+                                        <div class="invoice-row-title">Royal Mail <?php echo html_escape(royal_mail_label($booking)); ?></div>
+                                        <div class="invoice-row-copy">Delivery from the traveller to the receiver in the UK.</div>
+                                    </td>
+                                    <td>-</td>
+                                    <td>Optional</td>
+                                    <td class="text-right"><?php echo $currency_symbol . number_format($royal_mail_total, 2); ?></td>
+                                </tr>
+                            <?php } ?>
                             <?php if ($vat_applies) { ?>
                                 <tr>
                                     <td>

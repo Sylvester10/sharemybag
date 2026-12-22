@@ -166,6 +166,8 @@ class User_bookings extends MY_Controller
         $data['currency'] = $route_currency;
         $data['symbol'] = currency_symbol($route_currency);
 
+        $data['royal_mail_rates'] = booking_route_key($traveller->location, $traveller->destination) === 'ng_uk' ? royal_mail_rates() : [];
+
         // Safely retrieve exchange rates
         $cad_rate_obj = $this->finance_read_model->get_most_recent_cad_exchange_rate();
         $pound_rate_obj = $this->finance_read_model->get_most_recent_pound_exchange_rate();
@@ -234,6 +236,7 @@ class User_bookings extends MY_Controller
         $this->form_validation->set_rules('receiver_address', 'receiver Address', 'trim|required', array('required' => 'Please enter receiver address'));
         $this->form_validation->set_rules('receiver_locality', 'receiver Local', 'trim|required', array('required' => 'Please enter receiver locale'));
         $this->form_validation->set_rules('receiver_postcode', 'receiver Postcode', 'trim');
+        $this->form_validation->set_rules('royal_mail', 'Royal Mail delivery', 'trim|in_list[tracked_24,special]', array('in_list' => 'Choose a delivery option.'));
         $this->form_validation->set_rules('payment_method', 'Payment Method', 'trim|required|in_list[stripe,paystack]', array('required' => 'Please select a payment method', 'in_list' => 'Invalid payment method selected.'));
 
         if (!$this->form_validation->run()) {

@@ -91,7 +91,13 @@ function sender_parcel_size($parcel)
     return implode(' · ', array_filter([$kg > 0 ? $kg . ' KG' : '', $pieces > 0 ? $pieces . ' pc' : '']));
 }
 
-function sender_home_parcels(array $parcels, array $routes, array $manifested, DateTimeImmutable $today)
+// The steps a sender follows, in order. Each one is something that really happened, never a guess from dates.
+function sender_steps()
+{
+    return ['Paid', 'With traveller', 'Arrived', 'Awaiting collection', 'Collected by courier'];
+}
+
+function sender_home_parcels(array $parcels, array $routes, array $stages, DateTimeImmutable $today)
 {
     $cards = [];
     $next = null;
@@ -104,7 +110,7 @@ function sender_home_parcels(array $parcels, array $routes, array $manifested, D
             'route' => $from && $to ? "$from → $to" : 'Route unavailable',
             'href' => base_url('history?booking=' . (int) $parcel->id),
             'size' => sender_parcel_size($parcel),
-            'status' => 'Paid',
+            'status' => sender_steps()[$stages[(int) $parcel->id] ?? 0],
             'country' => (string) ($route->destination ?? $parcel->traveller_destination),
         ];
 
@@ -115,10 +121,10 @@ function sender_home_parcels(array $parcels, array $routes, array $manifested, D
         }
 
         $dropoffs = [];
-        $in_transit = isset($manifested[(int) $parcel->id]);
+        $stage = $stages[(int) $parcel->id] ?? 0;
         $departure = sender_date($parcel->traveller_departure_date, $timezone);
         $arrival = sender_date(sender_booking_trip($parcel, $route)->arrival_date ?? '', $timezone) ?: sender_date($parcel->traveller_arrival_date, $timezone);
-        if (!$in_transit) {
+        if ($stage === 0) {
             foreach ([1, 2] as $slot) {
                 $date = sender_date($parcel->{'traveller_drop_date' . $slot}, $timezone);
                 $address = trim((string) $parcel->{'traveller_drop_address' . $slot});
@@ -134,19 +140,14 @@ function sender_home_parcels(array $parcels, array $routes, array $manifested, D
         if ($dropoffs) {
             $dropoff = $dropoffs[0];
             $date = $dropoff['date'];
-            $card['status'] = $date == $today ? 'Drop off today' : 'Drop off';
             $with = $card['traveller'] !== '' ? ' with ' . $card['traveller'] : '';
             $when = $date == $today ? ' today' : ' on ' . $date->format('l');
             $event = $dropoff + ['title' => 'Drop off' . $with . $when];
-        } elseif ($arrival && $arrival >= $today) {
+        } elseif ($stage < 2 && $arrival && $arrival >= $today) {
             $arrival_title = $to ? 'Arrives in ' . $to . ' on ' . $arrival->format('l') : 'Scheduled arrival';
             $event = ['date' => $arrival, 'title' => $arrival_title, 'address' => ''];
         }
-        if ($in_transit) {
-            $card['status'] = 'In transit';
-        }
-        $card['schedule'] = $in_transit && $arrival ? 'Arrives ' . $arrival->format('D j M')
-            : ($departure ? 'Departs ' . $departure->format('D j M') : '');
+        $card['schedule'] = sender_schedule($stage, $departure, $arrival, $today);
         $cards[] = $card;
 
         if ($event && (!$next || $event['date'] < $next['date'])) {
@@ -197,7 +198,15 @@ function sender_contact_lines($name, array $details)
 }
 
 // One display row per booking for the Bookings page: list cells plus the detail drawer.
-function sender_bookings(array $bookings, array $routes, array $manifested, array $checkouts, DateTimeImmutable $today)
+// "Arrived" is only said once admin has marked it; until then the dates are plans.
+function sender_schedule($stage, $departure, $arrival, DateTimeImmutable $today)
+{
+    if ($stage >= 2) { return $arrival && $arrival <= $today ? 'Arrived ' . $arrival->format('D j M') : ''; }
+    if (!$departure || $departure >= $today) { return $departure ? 'Departs ' . $departure->format('D j M') : ''; }
+    return $arrival && $arrival >= $today ? 'Arrives ' . $arrival->format('D j M') : 'Departed ' . $departure->format('D j M');
+}
+
+function sender_bookings(array $bookings, array $routes, array $stages, array $checkouts, DateTimeImmutable $today)
 {
     $rows = [];
     $timezone = $today->getTimezone();
@@ -218,7 +227,6 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
         $departure = sender_date($booking->traveller_departure_date ?? '', $timezone);
         $trip = sender_booking_trip($booking, $route);
         $arrival = sender_date($trip->arrival_date ?? '', $timezone) ?: sender_date($booking->traveller_arrival_date ?? '', $timezone);
-        $in_transit = isset($manifested[$id]);
 
         $items = [];
         $space = 0.0;
@@ -243,28 +251,15 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
                 $dropoffs[] = ['address' => $address, 'date' => sender_date($booking->{'traveller_drop_date' . $slot} ?? '', $timezone)];
             }
         }
-        $upcoming = array_values(array_filter($dropoffs, static function ($drop) use ($today) {
-            return $drop['date'] && $drop['date'] >= $today;
-        }));
-        usort($upcoming, static function ($a, $b) { return $a['date'] <=> $b['date']; });
-
-        // Stage: 0 paid, 1 drop off, 2 in transit, 3 delivered.
+        // The stage is the index of the current step; unpaid and cancelled bookings have none.
         $stage = null;
         $tone = 'gray';
         $group = 'past';
         if ($payment === 'completed' && !$cancelled) {
-            if ($delivered) {
-                [$stage, $status, $tone] = [3, 'Delivered', 'green'];
-            } elseif ($in_transit) {
-                [$stage, $status, $tone, $group] = [2, 'In transit', 'orange', 'active'];
-            } elseif ($upcoming && (!$departure || $upcoming[0]['date'] <= $departure)) {
-                $stage = 1;
-                $status = $upcoming[0]['date'] == $today ? 'Drop off today' : 'Drop off';
-                $group = 'active';
-            } else {
-                [$stage, $status, $group] = [$departure && $departure < $today ? 2 : 1, $departure && $departure < $today ? 'In transit' : 'Paid', 'active'];
-                $tone = $stage === 2 ? 'orange' : 'green';
-            }
+            $stage = $delivered ? 4 : ($stages[$id] ?? 0);
+            $status = sender_steps()[$stage];
+            $tone = $stage === 0 || $stage === 4 ? 'green' : 'orange';
+            $group = $stage === 4 ? 'past' : 'active';
         } elseif ($recovery && !empty($recovery['review_required'])) {
             [$status, $tone, $group] = ['Payment needs review', 'warning', 'active'];
         } elseif ($recovery && empty($recovery['recovery_expired']) && (!empty($recovery['checking_payment']) || !empty($recovery['resume_available']))) {
@@ -275,9 +270,7 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
             [$status, $tone] = ['Canceled', 'red'];
         }
 
-        $schedule = $arrival && $arrival < $today ? 'Arrived ' . $arrival->format('D j M')
-            : ($stage === 2 && $arrival ? 'Arrives ' . $arrival->format('D j M')
-            : ($departure ? ($departure < $today ? 'Departed ' : 'Departs ') . $departure->format('D j M') : ''));
+        $schedule = sender_schedule((int) $stage, $departure, $arrival, $today);
 
         $rows[] = [
             'id' => $id,
@@ -308,6 +301,7 @@ function sender_bookings(array $bookings, array $routes, array $manifested, arra
                 'Space' => $space > 0 ? $symbol . number_format($space, 2) : '',
                 'Service charge' => (float) ($booking->service_charge ?? 0) > 0 ? $symbol . number_format((float) $booking->service_charge, 2) : '',
                 'Protection' => (float) ($booking->insurance ?? 0) > 0 ? $symbol . number_format((float) $booking->insurance, 2) : '',
+                'Royal Mail ' . royal_mail_label($booking) => (float) ($booking->royal_mail_fee ?? 0) > 0 ? $symbol . number_format((float) $booking->royal_mail_fee, 2) : '',
                 'VAT' => (float) ($booking->vat ?? 0) > 0 ? $symbol . number_format((float) $booking->vat, 2) : '',
             ]),
             'invoice' => $stage !== null ? base_url('invoice/' . $id) : '',

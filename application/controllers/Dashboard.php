@@ -21,13 +21,15 @@ class Dashboard extends MY_Controller
     public function index()
     {
         $this->load->helper('sender');
-        $this->load->model('shipping_read_model');
+        $this->load->model('parcel_handover_model');
         $id = $this->user_details->id;
         $held = (int) $this->user_details->account_status === 0;
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
         $parcels = $held ? [] : $this->booking_read_model->get_active_parcels_by_user_id($id);
+        $stages = $this->parcel_handover_model->stages($parcels);
+        // Collected by courier is the last step, so those parcels are no longer active.
+        $parcels = array_values(array_filter($parcels, static function ($parcel) use ($stages) { return $stages[(int) $parcel->id] < 4; }));
         $routes = $this->traveller_read_model->get_routes_by_ids(array_column($parcels, 'traveller_id'));
-        $manifested = $this->shipping_read_model->get_manifested_booking_ids(array_column($parcels, 'id'));
         $data = [
             'title' => 'Home',
             'current_page' => 'home',
@@ -38,7 +40,7 @@ class Dashboard extends MY_Controller
             'now' => $now,
             'active_bookings' => count($parcels),
             'available_travellers' => $this->traveller_read_model->count_active_approved_travellers(),
-            'parcels' => sender_home_parcels($parcels, $routes, $manifested, $now->setTime(0, 0)),
+            'parcels' => sender_home_parcels($parcels, $routes, $stages, $now->setTime(0, 0)),
             'recent_routes' => !$held && !$parcels ? sender_recent_routes($id) : [],
         ];
         $this->load->view('users/layout/sender_header', $data);

@@ -36,6 +36,9 @@ assets/id_cards/*
 assets/itinerary/*
 !assets/itinerary/.htaccess
 
+assets/parcel_photos/*
+!assets/parcel_photos/.htaccess
+
 pet-runs
 
 # Optional local docs/helpers

@@ -98,10 +98,11 @@ class Invoice extends MY_Controller
         $travellerPayout = booking_stored_traveller_commission($booking);
         $serviceCharge = (float) $booking->service_charge;
         $insurance = (float) $booking->insurance;
+        $royalMail = (float) ($booking->royal_mail_fee ?? 0);
         $paymentMethod = payment_method_normalize($booking->payment_method);
         $storedVat = (float) $booking->vat;
         $baseTotal = max(0, (float) $booking->total_amount - $storedVat);
-        $shareMyBagCommission = booking_platform_commission_amount($baseTotal, $travellerPayout, $serviceCharge, $insurance);
+        $shareMyBagCommission = booking_platform_commission_amount($baseTotal, $travellerPayout, $serviceCharge, $insurance + $royalMail);
         // A paid invoice must reflect the VAT recorded at booking time, not today's rate.
         $vat = $storedVat;
         $travellerRate = $selectedSpace > 0 ? $travellerPayout / $selectedSpace : 0;
@@ -138,6 +139,7 @@ class Invoice extends MY_Controller
             'service_fee_total' => $serviceCharge,
             'vat_total' => $vat,
             'insurance_total' => $insurance,
+            'royal_mail_total' => $royalMail,
             'platform_charge_total' => $platformChargeTotal,
             'vat_applies' => $storedVat > 0,
             'weight_label' => rtrim(rtrim(number_format($selectedSpace, 2), '0'), '.') . ' kg',
