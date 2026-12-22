@@ -1,0 +1,120 @@
+/* Dark theme for the sender pages. Loaded last; only applies under <html data-bs-theme="dark">. */
+[data-bs-theme="dark"] { color-scheme: dark; background: #000; }
+[data-bs-theme="dark"] .sender-page {
+    --d-surface: #191919;
+    --d-raised: #262626;
+    --d-hero: #191919;
+    --d-warn: rgb(243 157 66 / 10%);
+    --d-warn-line: rgb(243 157 66 / 26%);
+    --d-warn-text: #f5b26b;
+    --d-danger: rgb(255 107 94 / 11%);
+    --d-danger-line: rgb(255 107 94 / 28%);
+    --d-on-light: #000;
+    --sender-ink: #f5f5f5;
+    --sender-ink-soft: #d0d0d0;
+    --sender-muted: #a8a8a8;
+    --sender-orange-text: #ff9b66;
+    --sender-orange-tint: rgb(243 107 36 / 15%);
+    --sender-green: #5fce79;
+    --sender-green-tint: rgb(63 191 95 / 14%);
+    --sender-red: #ff8177;
+    --sender-bg: #212121;
+    --sender-canvas: #000;
+    --sender-neutral: #2a2a2a;
+    --sender-line: #2e2e2e;
+    --sender-control-line: #484848;
+    --sender-field-line: #3f3f3f;
+    --sender-field-surface: #000;
+    --sender-field-focus: 0 0 0 3px rgb(243 107 36 / 28%);
+    --sender-shadow: none;
+    --sender-shadow-hover: 0 6px 18px rgb(0 0 0 / 36%);
+    --bs-body-bg: #000;
+    --bs-body-color: #f5f5f5;
+    --bs-heading-color: #f5f5f5;
+    --bs-border-color: #2e2e2e;
+    background: var(--sender-canvas);
+}
+
+/* Shell and navigation */
+[data-bs-theme="dark"] .sender-page :is(#preloader, .sender-skip, .sender-sidebar, .sender-mobile-nav, .sender-mobile-header:not(.sender-mobile-header-send)) { background: #000 !important; }
+[data-bs-theme="dark"] .sender-mobile-header-send { background: var(--d-hero); }
+[data-bs-theme="dark"] .sender-sidebar .sender-nav-link[aria-current='page'],
+[data-bs-theme="dark"] .sender-sidebar .sender-nav-link[aria-current='page']:hover { background: var(--sender-orange-tint); color: var(--sender-orange-text); }
+[data-bs-theme="dark"] .sender-nav-link.sender-nav-signout:hover { background: var(--d-danger); }
+
+[data-bs-theme="dark"] .sender-logo img { content: url("../../general/logo/colored_logo_dark.svg"); }
+
+/* Surfaces */
+[data-bs-theme="dark"] :is(.sender-card, .sender-route-chip, .book-summary-sheet, .book-leave, .pf-dialog, .bk-steps, .bk-note, .bk-section) { border-color: var(--sender-line); background: var(--d-surface); color: var(--sender-ink); }
+[data-bs-theme="dark"] :is(.book-mobile-actions, .kyc-bar, .bk-detail, .book-top:has(.book-route)) { border-color: var(--sender-line); background: var(--sender-canvas); color: var(--sender-ink); }
+[data-bs-theme="dark"] .bk-detail-body { background: var(--sender-canvas); }
+[data-bs-theme="dark"] .kyc-page .sender-main { background: var(--sender-canvas); }
+[data-bs-theme="dark"] a.sender-card:hover { border-color: var(--sender-control-line); }
+[data-bs-theme="dark"] :is(a.sender-stat, .sender-traveller-card, .sender-parcel):hover { background: var(--d-raised); }
+[data-bs-theme="dark"] :is(.sender-route-chip, .bk-pager-button, .kyc-drop-icon, .book-restrictions-list li) { border-color: var(--sender-field-line); background: var(--d-raised); }
+[data-bs-theme="dark"] .sender-gate .modal-content { border: 1px solid var(--sender-line); background: var(--d-surface); box-shadow: 0 24px 64px rgb(0 0 0 / 60%); }
+[data-bs-theme="dark"] :is(.book-leave, .pf-dialog, .bk-detail, .book-summary-sheet) { box-shadow: 0 24px 64px rgb(0 0 0 / 60%); }
+[data-bs-theme="dark"] :is(.bk-detail, .book-leave, .book-summary-sheet, .pf-dialog)::backdrop { background: rgb(0 0 0 / 62%); }
+[data-bs-theme="dark"] .sender-hello { background: radial-gradient(90% 160% at 100% 0%, rgb(243 107 36 / 20%) 0%, rgb(243 107 36 / 0%) 60%), var(--d-surface); }
+
+[data-bs-theme="dark"] :is(.book-leave, .pf-dialog, .book-summary-sheet) { border: 1px solid var(--sender-line); }
+[data-bs-theme="dark"] .kyc-camera { background: #191919; }
+[data-bs-theme="dark"] .kyc-oval { box-shadow: 0 0 0 999px rgb(0 0 0 / 45%); }
+
+[data-bs-theme="dark"] .booking-mobile-added-feedback { border: 1px solid var(--sender-control-line); background: #262626; color: #fff; }
+[data-bs-theme="dark"] .sender-progress progress { background: #3f3f3f; }
+[data-bs-theme="dark"] .sender-progress progress::-webkit-progress-bar { background: #3f3f3f; }
+
+/* The Stripe wordmark is dark: show it in white */
+[data-bs-theme="dark"] .book-pay-logo:not(.is-paystack) { filter: brightness(0) invert(1); }
+
+/* Segmented controls: the chosen option is the lighter one */
+[data-bs-theme="dark"] :is(.bk-tabs a[aria-current], .kyc-seg input:checked + span) { background: var(--sender-control-line); color: #fff; }
+[data-bs-theme="dark"] .booking-page .wizard > .content .body .booking-choice-input:checked + .booking-choice-card { background: var(--sender-control-line); color: #fff; }
+
+/* The dark hero cards of the light theme become raised black */
+[data-bs-theme="dark"] .sender-banner { border: 1px solid var(--sender-line); background: var(--d-hero); color: #fff; box-shadow: none; }
+[data-bs-theme="dark"] .sender-landmark { stroke: var(--d-hero); }
+[data-bs-theme="dark"] :is(.sender-landmark, .sender-search .sender-landmark) .sender-landmark-cut { fill: var(--d-hero); }
+[data-bs-theme="dark"] .sender-search .sender-landmark-hand { stroke: var(--d-hero); }
+[data-bs-theme="dark"] .booking-page .book-weight-note { border-color: var(--sender-field-line); background: var(--d-raised); color: var(--sender-ink); }
+
+/* Buttons and ink-filled markers invert */
+[data-bs-theme="dark"] .sender-button,
+[data-bs-theme="dark"] .sender-button:disabled:hover { background: var(--sender-ink); color: var(--d-on-light); }
+[data-bs-theme="dark"] .sender-button:hover:not(:disabled),
+[data-bs-theme="dark"] :is(.sender-button-orange, .sender-banner .sender-button) { background: var(--sender-brand); color: #fff; }
+[data-bs-theme="dark"] :is(.sender-button-orange, .sender-banner .sender-button):hover:not(:disabled) { background: #ff8242; color: #fff; }
+[data-bs-theme="dark"] .sender-button-secondary { border-color: var(--sender-control-line); background: var(--d-raised); color: var(--sender-ink); }
+[data-bs-theme="dark"] .sender-button-secondary:hover:not(:disabled) { background: var(--sender-neutral); color: var(--sender-ink); }
+[data-bs-theme="dark"] .sender-page :is(.sender-button-chat, .book-confirmation-help) { background: #1c7f2c; color: #fff; }
+[data-bs-theme="dark"] .sender-page :is(.sender-button-chat, .book-confirmation-help):hover { background: #238f35; color: #fff; }
+[data-bs-theme="dark"] :is([data-book-complete] .book-step-number, .kyc-stepper li.is-done .kyc-dot),
+[data-bs-theme="dark"] .book-confirmation-steps li::before { color: var(--d-on-light); }
+
+/* Fields */
+[data-bs-theme="dark"] .sender-page :is(.bk-search input, .sender-route-field select, .kyc-handle, .pf-field input:not([type=checkbox]), .smb-phone-input .form-control, .smb-phone-input .form-select, .otp-input, .form-control, .form-select) { border-color: var(--sender-field-line); background-color: var(--sender-field-surface); color: var(--sender-ink); }
+[data-bs-theme="dark"] .booking-page .wizard > .content .body .book-field :is(.form-control, .form-select) { border-color: var(--sender-field-line); background-color: var(--sender-field-surface); color: var(--sender-ink); }
+[data-bs-theme="dark"] .sender-route-field select:invalid,
+[data-bs-theme="dark"] .sender-page ::placeholder { color: var(--sender-muted); }
+[data-bs-theme="dark"] .sender-page select option { background: var(--d-surface); color: var(--sender-ink); }
+[data-bs-theme="dark"] .sender-page input:-webkit-autofill { -webkit-text-fill-color: var(--sender-ink); box-shadow: 0 0 0 40px var(--sender-field-surface) inset; }
+
+[data-bs-theme="dark"] .sender-page .form-select { background-color: var(--sender-field-surface) !important; }
+[data-bs-theme="dark"] .sender-page .sender-route-field select { background-color: #000 !important; }
+
+/* Notices and status colours */
+[data-bs-theme="dark"] :is(.bk-rules, .kyc-alert, .book-restrictions, .book-warning) { border-color: var(--d-warn-line); background: var(--d-warn); color: var(--sender-ink); }
+[data-bs-theme="dark"] :is(.bk-rules i, .kyc-alert i, .book-restrictions summary > i:first-child) { color: var(--d-warn-text); }
+[data-bs-theme="dark"] :is(.book-restrictions-banner, .sender-notice) { border-color: var(--d-danger-line); background: var(--d-danger); color: var(--sender-ink); }
+[data-bs-theme="dark"] .book-summary-remove:hover { background: var(--d-danger); }
+[data-bs-theme="dark"] :is(.bk-pill-warning, .bk-pill.bg-warning-subtle) { background: rgb(243 157 66 / 16%); color: var(--d-warn-text); }
+[data-bs-theme="dark"] :is(.bk-pill-red, .bk-pill.bg-danger-subtle, .kyc-thumb.is-pdf) { background-color: rgb(255 107 94 / 15%); color: var(--sender-red); }
+
+/* Toasts */
+[data-bs-theme="dark"] #toast-container > .toast { box-shadow: 0 12px 32px rgb(0 0 0 / 50%); }
+[data-bs-theme="dark"] #toast-container > .toast-success { background-color: #1c7f2c !important; }
+[data-bs-theme="dark"] .sender-date-tile span { color: var(--sender-orange-text); }
+
+/* The animated illustrations are drawn for a light backdrop */
+[data-bs-theme="dark"] :is(.sender-illustration, .sender-banner .sender-illustration, .book-confirmation .sender-illustration) { background: #e9edf4; color: #bc4d22; }
