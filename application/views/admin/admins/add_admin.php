@@ -1,17 +1,13 @@
 <!-- views/admin/admins/add_admin.php -->
 
-<div class="new-item admin-page-actions">
-    <a class="btn btn-default btn-sm admin-back-btn" href="<?php echo site_url('all_admins'); ?>">
-        <i class="las la-arrow-left"></i> Back to Admins
-    </a>
-</div>
+<a class="btn btn-default btn-sm smb-back" href="<?php echo site_url('all_admins'); ?>"><i class="las la-arrow-left" aria-hidden="true"></i> Back to admins</a>
 
-<div class="row admin-form-grids">
-    <div class="col-md-6 col-sm-12">
-        <div class="admin-panel-card ">
-            <p class="admin-form-note">Create internal admin access with a role that matches the exact operational scope.</p>
-
-                <?php echo form_open(site_url('add_admin_ajax'), ['id' => 'add_admin_form']); ?>
+<div class="smb-form-page">
+    <div class="smb-card">
+        <div class="smb-bar"><div class="smb-bar-title"><h2>New admin</h2></div></div>
+            <?php echo form_open(site_url('add_admin_ajax'), ['id' => 'add_admin_form']); ?>
+            <div class="smb-card-body">
+                <p class="smb-modal-note">Create internal admin access with a role that matches the exact operational scope.</p>
 
                 <div class="form-group">
                     <label>Full Name <span class="text-danger">*</span></label>
@@ -58,8 +54,8 @@
 
                 <div class="form-group">
                     <input type="hidden" name="can_manage_shipping" value="0">
-                    <div class="checkbox">
-                        <label for="canManageShipping">
+                    <div>
+                        <label class="smb-check" for="canManageShipping">
                             <input type="checkbox" id="canManageShipping" name="can_manage_shipping" value="1"
                                 <?php echo set_checkbox('can_manage_shipping', '1'); ?>>
                             Allow access to the Shipping workspace
@@ -80,94 +76,16 @@
                     <input type="password" name="c_password" class="form-control"
                         placeholder="Repeat password" required>
                 </div>
-
-                <div class="admin-form-actions">
-                    <button type="submit" class="btn btn-primary">
+            </div>
+            <div class="smb-card-foot">
+                    <button type="submit" class="btn btn-primary smb-dark">
                         <i class="las la-plus me-1"></i> Create Admin Account
                     </button>
                 </div>
-
-                <?php echo form_close(); ?>
-        </div>
+            <?php echo form_close(); ?>
     </div>
 
-    <div class="col-md-5 col-sm-12">
-        <div class="admin-panel-card">
-            <h2>Role Permissions</h2>
-            <table class="table table-sm table-bordered admin-panel-table">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>Area</th>
-                            <th class="text-center">Super Admin</th>
-                            <th class="text-center">Customer Support</th>
-                            <th class="text-center">Traveller Support</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Dashboard</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Bookings (view + manage parcels)</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Shipping workspace</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center"><span class="badge badge-info">Admin controlled</span></td>
-                        </tr>
-                        <tr>
-                            <td>Users (view + approve + block)</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Delete Users</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Travellers (view + approve + add + edit)</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Delete Travellers</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Finances</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Exchange Rates</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Admin Accounts</td>
-                            <td class="text-center text-success"><i class="las la-check"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                            <td class="text-center text-danger"><i class="las la-times"></i></td>
-                        </tr>
-                    </tbody>
-            </table>
-        </div>
-    </div>
+    <?php $this->load->view('admin/admins/role_permissions'); ?>
 </div>
 
 <script>

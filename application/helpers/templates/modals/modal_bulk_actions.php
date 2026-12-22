@@ -16,7 +16,7 @@
         <div class="modal-content admin-form-modal__content">
             <div class="modal-header ">
                 <div class="pull-right">
-                    <button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
+                    <button type="button" class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
                 </div>
                 <h4 class="modal-title admin-form-modal__title" id="bulkActionTitle"> <i class="fa fa-database"></i> Bulk Actions</h4>
             </div><!--/.modal-header-->
@@ -25,7 +25,7 @@
             </div>
             <div class="modal-footer admin-form-modal__footer">
                 <input type="submit" class="btn btn-primary" href="<?php echo $form_url; ?>" value="Yes, Continue" />
-                <button data-dismiss="modal" class="btn btn-default"> No, Cancel </button>
+                <button type="button" data-dismiss="modal" class="btn btn-default"> No, Cancel </button>
             </div>
         </div>
     </div>

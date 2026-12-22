@@ -29,12 +29,12 @@ function extract(name) {
     const payout=source.slice(source.indexOf('    // TRAVELLER PAYOUT CONFIRMATION'),source.indexOf('    // SHIPPING RECORDS'));
     await page.addScriptTag({content:[extract('getCsrfHash'),extract('updateCsrfHash'),extract('parseJsonResponse'),validation,payout].join('\n')});
     const context={traveller_id:42,traveller_name:'Fixture Traveller',eligible:true,eligibility_message:'',paid:false,
-      currencies:{GBP:{amount:'12.34'},CAD:{amount:'5.67'}},history:[],request_key:'a'.repeat(32),snapshot_token:'b'.repeat(64)};
+      currencies:{GBP:{earned:'22.34',paid:'10.00',amount:'12.34'},CAD:{earned:'5.67',paid:'0.00',amount:'5.67'}},history:[],request_key:'a'.repeat(32),snapshot_token:'b'.repeat(64)};
     await page.locator('.open-traveller-payout').click();
     assert(await page.locator('#traveller_payout_submit').isDisabled());
     await page.evaluate(context=>window.replyPayout(0,{status:true,csrf_hash:'new-csrf',context}),context);
-    assert((await page.locator('#traveller_payout_amounts').textContent()).includes('GBP 12.34'));
-    assert((await page.locator('#traveller_payout_amounts').textContent()).includes('CAD 5.67'));
+    assert((await page.locator('#traveller_payout_amounts').textContent()).includes('£12.34'));
+    assert((await page.locator('#traveller_payout_amounts').textContent()).includes('CA$5.67'));
     assert(await page.locator('#traveller_payout_submit').isDisabled(),'Confirmation is required');
     await page.locator('#traveller_payout_confirm_paid').check();
     assert(await page.locator('#traveller_payout_submit').isEnabled());

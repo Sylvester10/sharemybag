@@ -1,8 +1,8 @@
-<div class="modal fade admin-form-modal admin-form-modal--compact admin-parcel-modal" id="addParcelModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addParcelModalLabel">
+<div class="modal fade admin-form-modal admin-form-modal--compact admin-parcel-modal smb-modal smb-modal-md" id="addParcelModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addParcelModalLabel">
     <div class="modal-dialog modal-md admin-form-modal__dialog" role="document">
         <div class="modal-content admin-form-modal__content">
             <div class="modal-header  admin-parcel-modal__header admin-parcel-modal__header--add">
-                <div>
+                <div class="smb-mh-text">
                     <p class="admin-parcel-modal__eyebrow">Booking Update</p>
                     <h4 class="modal-title admin-parcel-modal__title" id="addParcelModalLabel">
                         <i class="las la-plus-circle"></i> Add Parcel
@@ -47,7 +47,7 @@
             </div>
             <div class="modal-footer admin-form-modal__footer admin-parcel-modal__footer">
                 <button type="button" class="btn btn-default admin-parcel-btn admin-parcel-btn--muted" data-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="confirmAddParcel">
+                <button type="button" class="btn btn-primary smb-dark" id="confirmAddParcel">
                     <i class="las la-plus"></i> Add Parcel
                 </button>
             </div>
@@ -55,11 +55,11 @@
     </div>
 </div>
 
-<div class="modal fade admin-form-modal admin-form-modal--compact admin-parcel-modal" id="removeParcelModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="removeParcelModalLabel">
+<div class="modal fade admin-form-modal admin-form-modal--compact admin-parcel-modal smb-modal smb-modal-md" id="removeParcelModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="removeParcelModalLabel">
     <div class="modal-dialog modal-md admin-form-modal__dialog" role="document">
         <div class="modal-content admin-form-modal__content">
             <div class="modal-header  admin-parcel-modal__header admin-parcel-modal__header--remove">
-                <div>
+                <div class="smb-mh-text">
                     <p class="admin-parcel-modal__eyebrow">Booking Update</p>
                     <h4 class="modal-title admin-parcel-modal__title" id="removeParcelModalLabel">
                         <i class="las la-minus-circle"></i> Remove Parcel

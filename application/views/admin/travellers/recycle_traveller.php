@@ -1,63 +1,47 @@
-<div class="new-item">
-    <a class="btn btn-default btn-sm button-adjust admin-back-btn" data-traveller-back href="<?php echo base_url('admin_travellers'); ?>"><i class="las la-arrow-left"></i> Back</a>
-    <a class="btn btn-default btn-sm button-adjust" href="<?php echo base_url('admin_travellers'); ?>"><i class="las la-suitcase-rolling"></i> Available Travellers</a>
-    <a class="btn btn-default btn-sm button-adjust" href="<?php echo base_url('admin_travellers/pending_travellers'); ?>">
-        <i class="las la-history"></i> Pending Travellers
-    </a>
+<div class="smb-profile-head">
+    <div>
+        <a class="btn btn-default smb-back admin-back-btn" data-traveller-back href="<?php echo base_url('admin_travellers/traveller_profile/' . $y->id); ?>"><i class="las la-arrow-left" aria-hidden="true"></i> Back</a>
+        <h2>Recycle traveller</h2>
+        <div class="smb-profile-sub">Start a new trip for <?php echo html_escape($y->fullname); ?> using their saved details · <?php echo html_escape(implode(' → ', array_filter(array($y->location, $y->destination)))); ?></div>
+    </div>
 </div>
-
-<div class="tw-text-[25px] max-[460px]:tw-text-[20px] tw-text-center tw-d-flex tw-mt-4">
-    <?= $y->location ?> <i class="las la-plane-departure"></i> <?= $y->destination ?>
-</div>
-
-<hr>
 
 <?php
 echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'id="submit_button"', 'target="_blank"'); ?>
 
-<!-- Itinerary details -->
-<div class="tw-text-[20px] max-[460px]:tw-text-[20px] tw-mt-3 tw-mb-4">
-    <i class="las la-ticket-alt"></i> Itinerary Details
-</div>
-
-<div class="row">
-    <div class="col-md-6 col-sm-12 col-xs-12">
-
-        <div class="form-group">
-            <label class="form-control-label">Upload Itinerary
-                <small>(Optional. Only jpg and png files allowed. Max 2MB)</small>
+<div class="smb-tform smb-tform-split">
+<section class="smb-fsec smb-span">
+    <header><h3>Itinerary</h3><p>Required for the new trip. JPG or PNG, up to 2MB.</p></header>
+    <div class="smb-fgrid">
+<div class="smb-full form-group">
+            <label class="smb-drop" for="the_image">
+                <span class="smb-drop-ic"><i class="las la-upload" aria-hidden="true"></i></span>
+                <span class="smb-drop-text"><b>Upload itinerary</b><small data-drop-name>Drag a file here or choose one</small></span>
+                <span class="btn btn-default btn-sm smb-drop-btn">Choose file</span>
+                <input type="file" name="itinerary_photo" id="the_image" class="smb-drop-input" accept=".jpeg,.jpg,.png" required />
             </label>
-            <input type="file" name="itinerary_photo" id="the_image" class="form-control" accept=".jpeg,.jpg,.png" required />
         </div>
+<div class="smb-full"><?php echo generate_image_preview(); ?></div>
     </div>
-
-    <div class="col-md-6 col-sm-12 col-xs-12">
-        <!-- Image preview-->
-        <?php echo generate_image_preview(); ?>
-    </div>
-
-</div>
-
-
-<!-- Personal details -->
-<div class="tw-text-[20px] max-[460px]:tw-text-[20px] tw-mt-3 tw-mb-4">
-    <i class="las la-user-circle"></i> Personal Details
-</div>
-
-<div class="row">
-
-    <div class="col-md-6 col-sm-12 col-xs-12">
-
-        <div class="form-group">
+</section>
+<section class="smb-fsec">
+    <header><h3>Personal details</h3></header>
+    <div class="smb-fgrid">
+<div class="form-group">
             <label class="form-control-label">Full Name * <small>(Surname first)</small></label>
-            <br />
             <input type="text" name="fullname" value="<?php echo set_value('fullname', $y->fullname); ?>" class="form-control" />
             <div class="form-error">
                 <?php echo form_error('fullname'); ?>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="form-group">
+            <label class="form-control-label">Email *</label>
+            <input type="email" name="email" class="form-control" value="<?php echo set_value('email', $y->email); ?>" required />
+            <div class="form-error">
+                <?php echo form_error('email'); ?>
+            </div>
+        </div>
+<div class="form-group">
             <?php $this->load->view('partials/phone_input', array(
                 'wrapper_class' => '',
                 'field_name' => 'phone',
@@ -73,49 +57,7 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 <?php echo form_error('c_code1'); ?><?php echo form_error('phone'); ?>
             </div>
         </div>
-
-        <div class="form-group">
-            <label class="form-control-label">Street Address *</label>
-            <br />
-            <input type="text" name="address" value="<?php echo set_value('address', $y->address); ?>" class="form-control" required />
-            <div class="form-error">
-                <?php echo form_error('address'); ?>
-            </div>
-        </div>
-
-
-        <div class="form-group d-none">
-            <label class="form-control-label">Residential Country *</label>
-            <br />
-            <input type="text" name="location" id="current_location" value="<?php echo set_value('location', $y->location); ?>" class="form-control" required readonly />
-            <div class="form-error">
-                <?php echo form_error('location'); ?>
-            </div>
-        </div>
-
-        <div class="form-group d-none">
-            <label class="form-control-label">Destination Country *</label>
-            <br />
-            <input type="text" name="destination" value="<?php echo set_value('destination', $y->destination); ?>" class="form-control" required readonly />
-            <div class="form-error">
-                <?php echo form_error('destination'); ?>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="col-md-6 col-sm-12 col-xs-12">
-
-        <div class="form-group">
-            <label class="form-control-label">Email *</label>
-            <br />
-            <input type="email" name="email" class="form-control" value="<?php echo set_value('email', $y->email); ?>" required />
-            <div class="form-error">
-                <?php echo form_error('email'); ?>
-            </div>
-        </div>
-
-        <div class="form-group">
+<div class="form-group">
             <?php $this->load->view('partials/phone_input', array(
                 'wrapper_class' => '',
                 'field_name' => 'alt_phone',
@@ -130,8 +72,14 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 <?php echo form_error('c_code2'); ?><?php echo form_error('alt_phone'); ?>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="smb-full form-group">
+            <label class="form-control-label">Street Address *</label>
+            <input type="text" name="address" value="<?php echo set_value('address', $y->address); ?>" class="form-control" required />
+            <div class="form-error">
+                <?php echo form_error('address'); ?>
+            </div>
+        </div>
+<div class="form-group">
             <label class="form-control-label">City of Residence *</label>
             <select class="form-control" name="current_state" required>
                 <option selected value="<?php echo $y->current_state; ?>"><?php echo $y->current_state; ?></option>
@@ -152,20 +100,26 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
 
             </select>
         </div>
-
+<div class="form-group d-none">
+            <label class="form-control-label">Residential Country *</label>
+            <input type="text" name="location" id="current_location" value="<?php echo set_value('location', $y->location); ?>" class="form-control" required readonly />
+            <div class="form-error">
+                <?php echo form_error('location'); ?>
+            </div>
+        </div>
+<div class="form-group d-none">
+            <label class="form-control-label">Destination Country *</label>
+            <input type="text" name="destination" value="<?php echo set_value('destination', $y->destination); ?>" class="form-control" required readonly />
+            <div class="form-error">
+                <?php echo form_error('destination'); ?>
+            </div>
+        </div>
     </div>
-
-</div>
-
-<!-- Travel details -->
-<div class="tw-text-[20px] max-[460px]:tw-text-[20px] tw-mt-3 tw-mb-4 mt-5">
-    <i class="las la-plane"></i> Travel Details
-</div>
-
-<div class="row">
-    <div class="col-md-6 col-sm-12 col-xs-12">
-
-        <div class="form-group">
+</section>
+<section class="smb-fsec">
+    <header><h3>Travel details</h3></header>
+    <div class="smb-fgrid">
+<div class="form-group">
             <label class="form-control-label">Bag Space *</label>
             <select class="form-control" name="available_space" required>
                 <option selected value="<?php echo $y->available_space; ?>"><?php echo $y->available_space; ?> KG</option>
@@ -181,8 +135,32 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 <?php echo form_error('available_space'); ?>
             </div>
         </div>
-
+<div class="form-group">
+            <label class="form-control-label">Airline *</label>
+            <select class="form-control" name="airline" required>
+                <option selected value="<?php echo $y->airline; ?>"><?php echo $y->airline; ?></option>
+                <?php
+                $airlines = airlines();
+                foreach ($airlines as $airline) { ?>
+                    <option value="<?php echo $airline; ?>" <?php echo set_select('airline', $airline); ?>><?php echo $airline; ?>
+                    </option>
+                <?php } ?>
+            </select>
+            <div class="form-error">
+                <?php echo form_error('airline'); ?>
+            </div>
+        </div>
         <div class="form-group">
+            <label class="form-control-label">Direct or Transit *</label>
+            <select class="form-control" name="flight_type" required>
+                <option value="">Select</option>
+                <?php foreach (flight_types() as $type => $label) { ?>
+                    <option value="<?php echo $type; ?>" <?php echo set_select('flight_type', $type); ?>><?php echo $label; ?></option>
+                <?php } ?>
+            </select>
+            <div class="form-error"><?php echo form_error('flight_type'); ?></div>
+        </div>
+<div class="form-group">
             <label class="form-control-label">Travel Date *</label>
             <div class="input-group date calendar_date_datepicker">
                 <input type="text" class="form-control" name="travel_date" value="<?php echo set_value('travel_date', $y->travel_date); ?>" readonly required />
@@ -194,8 +172,7 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 </div>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="form-group">
             <label class="form-control-label">Arrival Date</label>
             <div class="input-group date calendar_date_datepicker">
                 <input type="text" class="form-control" name="arrival_date" value="<?php echo set_value('arrival_date', $y->arrival_date); ?>" readonly required />
@@ -205,9 +182,12 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 </div>
             </div>
         </div>
-
-
-        <div class="form-group">
+<div class="form-group">
+            <label class="form-control-label">Estimated Arrival Time <small>Optional, local time</small></label>
+            <input type="time" class="form-control" name="arrival_time" value="<?php echo set_value('arrival_time'); ?>" />
+            <div class="form-error"><?php echo form_error('arrival_time'); ?></div>
+        </div>
+<div class="form-group">
             <label class="form-control-label">Departure Airport*</label>
             <select class="form-control" name="departure_state" required>
                 <option selected value="<?php echo $y->departure_state; ?>"><?php echo $y->departure_state; ?></option>
@@ -238,12 +218,8 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
 
             </select>
         </div>
-
-
-        <?php if ($y->destination == 'Nigeria') { ?>
-
-            <!-- arrival airport -->
-            <div class="form-group">
+<?php if ($y->destination == 'Nigeria') { ?>
+<div class="form-group">
                 <label class="form-control-label">Arrival Airport*</label>
                 <select class="form-control" name="arrival_airport">
                     <option selected value="<?php echo $y->arrival_airport; ?>"><?php echo $y->arrival_airport; ?></option>
@@ -251,9 +227,7 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                     <option value="Lagos International Airport">Lagos International Airport</option>
                 </select>
             </div>
-
-            <!-- final destination -->
-            <div class="form-group">
+<div class="form-group">
                 <label class="form-control-label">Final Destination*</label>
                 <select class="form-control" name="arrival_state">
                     <option selected value="<?php echo $y->arrival_state; ?>"><?php echo $y->arrival_state; ?></option>
@@ -264,10 +238,8 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                     <?php } ?>
                 </select>
             </div>
-
-        <?php } else { ?>
-
-            <div class="form-group">
+<?php } else { ?>
+<div class="form-group">
                 <label class="form-control-label">Arrival Airport*</label>
                 <select class="form-control" name="arrival_airport">
                     <option selected value="<?php echo $y->arrival_airport; ?>"><?php echo $y->arrival_airport; ?></option>
@@ -287,9 +259,7 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                     <option value="Leeds Bradford Airport">Leeds Bradford Airport</option>
                 </select>
             </div>
-
-            <!-- final destination -->
-            <div class="form-group">
+<div class="form-group">
                 <label class="form-control-label">Final Destination*</label>
                 <select class="form-control" name="arrival_state">
                     <option selected value="<?php echo $y->arrival_state; ?>"><?php echo $y->arrival_state; ?></option>
@@ -300,57 +270,27 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                     <?php } ?>
                 </select>
             </div>
-
-        <?php } ?>
-
-        <div class="form-group">
-            <label class="form-control-label">Final Destination Area <small>(optional)</small></label>
+<?php } ?>
+<div class="form-group">
+            <label class="form-control-label">Final Destination Area <small>Optional</small></label>
             <input type="text" name="destination_area" value="<?php echo set_value('destination_area', isset($y->destination_area) ? $y->destination_area : ''); ?>" class="form-control" maxlength="150" placeholder="e.g. Lekki, Mississauga, Birmingham city centre" />
             <div class="form-error">
                 <?php echo form_error('destination_area'); ?>
             </div>
         </div>
-
-        <div class="form-group">
-            <label class="form-control-label">Airline *</label>
-            <select class="form-control" name="airline" required>
-                <option selected value="<?php echo $y->airline; ?>"><?php echo $y->airline; ?></option>
-                <?php
-                $airlines = airlines();
-                foreach ($airlines as $airline) { ?>
-                    <option value="<?php echo $airline; ?>" <?php echo set_select('airline', $airline); ?>><?php echo $airline; ?>
-                    </option>
-                <?php } ?>
-            </select>
-            <div class="form-error">
-                <?php echo form_error('airline'); ?>
-            </div>
-        </div>
-        <div class="form-group">
-            <label class="form-control-label">Direct or Transit *</label>
-            <select class="form-control" name="flight_type" required>
-                <option value="">Select</option>
-                <?php foreach (flight_types() as $type => $label) { ?>
-                    <option value="<?php echo $type; ?>" <?php echo set_select('flight_type', $type); ?>><?php echo $label; ?></option>
-                <?php } ?>
-            </select>
-            <div class="form-error"><?php echo form_error('flight_type'); ?></div>
-        </div>
-
     </div>
-
-    <div class="col-md-6 col-sm-12 col-xs-12">
-
-        <div class="form-group">
-            <label class="form-control-label">First Drop Off Address * (Same a Street Address?) <input type="checkbox" id="populateDropAddress" /> </label>
-            <br />
+</section>
+<section class="smb-fsec">
+    <header><h3>Drop-off</h3><p>Where senders drop parcels with the traveller.</p></header>
+    <div class="smb-fgrid">
+<div class="form-group">
+            <label class="form-control-label"><span>First Drop Off Address *</span><span class="smb-tick"><input type="checkbox" id="populateDropAddress" /> Same as street address</span></label>
             <input type="text" name="drop_address1" value="<?php echo set_value('drop_address1', $y->drop_address1); ?>" class="form-control" />
             <div class="form-error">
                 <?php echo form_error('drop_address1'); ?>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="form-group">
             <label class="form-control-label">First Drop Off Date (optional)</label>
             <div class="input-group date calendar_date_datepicker" data-date-format="yyyy-mm-dd">
                 <input type="text" class="form-control" name="drop_date1" value="<?php echo set_value('drop_date1', $y->drop_date1); ?>" readonly />
@@ -362,17 +302,14 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 </div>
             </div>
         </div>
-
-        <div class="form-group">
-            <label class="form-control-label">Last Drop Off Address * (Same a Street Address?) <input type="checkbox" id="populateDropAddress2" /> </label>
-            <br />
+<div class="form-group">
+            <label class="form-control-label"><span>Last Drop Off Address *</span><span class="smb-tick"><input type="checkbox" id="populateDropAddress2" /> Same as street address</span></label>
             <input type="text" name="drop_address2" value="<?php echo set_value('drop_address2', $y->drop_address2); ?>" class="form-control" />
             <div class="form-error">
                 <?php echo form_error('drop_address2'); ?>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="form-group">
             <label class="form-control-label">Last Drop Off Date *</label>
             <div class="input-group date calendar_date_datepicker" data-date-format="yyyy-mm-dd">
                 <input type="text" class="form-control" name="drop_date2" value="<?php echo set_value('drop_date2', $y->drop_date2); ?>" readonly />
@@ -384,8 +321,12 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 </div>
             </div>
         </div>
-
-        <div class="form-group">
+    </div>
+</section>
+<section class="smb-fsec">
+    <header><h3>Other</h3></header>
+    <div class="smb-fgrid">
+<div class="smb-full form-group">
             <label class="form-control-label">Unwanted Items</label>
             <select multiple class="form-control selectpicker" name="unwanted_items[]">
                 <?php
@@ -401,25 +342,20 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
                 <?php echo form_error('unwanted_items'); ?>
             </div>
         </div>
-
-        <div class="form-group">
+<div class="smb-full form-group">
             <label class="form-control-label">Additional Information</label>
             <textarea class="form-control t200" name="additional_info" maxlength="100"><?php echo set_value('additional_info', strip_tags($y->additional_info)); ?></textarea>
             <div class="form-error"><?php echo form_error('additional_info'); ?></div>
         </div>
     </div>
+</section>
+<div class="smb-ffoot">
+    <a class="btn btn-default" href="<?php echo base_url('admin_travellers/traveller_profile/' . $y->id); ?>">Cancel</a>
+    <button type="submit" id="send_mail_btn" class="btn btn-primary smb-dark">
+        <span id="btn_text">Recycle Traveller</span>
+        <span id="loading_icon" style="display: none;"><i class="las la-spinner la-spin"></i></span>
+    </button>
 </div>
-
-<div class="row">
-    <div class="col-md-6 col-sm-12 col-xs-12">
-        <div class="m-t-20">
-            <button type="submit" id="send_mail_btn" class="btn btn-lg btn-primary">
-                <span id="btn_text">Update Traveller</span>
-                <span id="loading_icon" style="display: none;"><i class="las la-spinner la-spin"></i></span>
-            </button>
-        </div>
-    </div>
 </div>
-
 
 <?php echo form_close(); ?>

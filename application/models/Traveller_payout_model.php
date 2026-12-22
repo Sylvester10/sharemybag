@@ -128,7 +128,16 @@ class Traveller_payout_model extends CI_Model
             ->order_by('booking_id', 'asc')->get('traveller_payout_items')->result();
         $byPayout = [];
         foreach ($items as $item) $byPayout[$item->payout_id][] = $item;
-        foreach ($rows as $row) $row->items = $byPayout[$row->id] ?? [];
+        $adminIds = array_unique(array_filter(array_column($rows, 'admin_id')));
+        $names = [];
+        if ($adminIds) {
+            $admins = $this->db->select('id, name')->where_in('id', $adminIds)->get('admins')->result();
+            $names = array_column($admins, 'name', 'id');
+        }
+        foreach ($rows as $row) {
+            $row->items = $byPayout[$row->id] ?? [];
+            $row->recorded_by = $row->admin_id ? ($names[$row->admin_id] ?? 'Admin ' . $row->admin_id) : ($row->source === 'opening_balance' ? 'System' : '—');
+        }
         return $rows;
     }
 
@@ -149,7 +158,7 @@ class Traveller_payout_model extends CI_Model
     }
 
     /** Bulk status for the Arrivals page, avoiding a query per traveller. */
-    public function get_arrival_payout_statuses(array $travellerIds)
+    public function get_arrival_payout_summaries(array $travellerIds)
     {
         $travellerIds = array_values(array_filter(array_map('intval', $travellerIds)));
         if (!$travellerIds || !$this->schema_ready()) return [];
@@ -165,16 +174,22 @@ class Traveller_payout_model extends CI_Model
         $states = [];
         foreach ($rows as $booking) {
             $id = (int) $booking->traveller_id;
+            if (!isset($states[$id])) $states[$id] = ['status'=>'paid', 'outstanding'=>[]];
             $currency = $this->currency($booking->currency);
             $commission = $this->minorAmount($booking->traveller_commission);
             if (!$currency || $commission === null || ($booking->payment_method !== null && !in_array(strtolower($booking->payment_method), ['paystack','stripe','offline','bank'], true))) {
-                $states[$id] = 'review';
+                $states[$id]['status'] = 'review';
                 continue;
             }
-            if (($states[$id] ?? '') === 'review') continue;
             $key = $booking->id . ':' . $id . ':' . $currency;
-            if ($commission > ($allocations[$key] ?? 0)) $states[$id] = 'unpaid';
-            elseif (!isset($states[$id])) $states[$id] = 'paid';
+            $owing = $commission - ($allocations[$key] ?? 0);
+            if ($owing > 0) {
+                if ($states[$id]['status'] !== 'review') $states[$id]['status'] = 'unpaid';
+                $states[$id]['outstanding'][$currency] = ($states[$id]['outstanding'][$currency] ?? 0) + $owing;
+            }
+        }
+        foreach ($states as &$state) {
+            $state['outstanding'] = array_map([$this, 'decimalAmount'], $state['outstanding']);
         }
         return $states;
     }
@@ -295,6 +310,8 @@ class Traveller_payout_model extends CI_Model
             }
             $key = $booking->id . ':' . $booking->traveller_id . ':' . $currency;
             $settled = min($commission, $paid[$key] ?? 0);
+            $groups[$currency]['earned_minor'] = ($groups[$currency]['earned_minor'] ?? 0) + $commission;
+            $groups[$currency]['paid_minor'] = ($groups[$currency]['paid_minor'] ?? 0) + $settled;
             $owing = $commission - $settled;
             $snapshot[] = [(int) $booking->id, (int) $booking->traveller_id, $currency, $commission, $settled, $shipping[(int) $booking->id] ?? null];
             if ($owing > 0) {
@@ -307,7 +324,9 @@ class Traveller_payout_model extends CI_Model
         foreach ($groups as &$group) {
             $group['amount'] = $this->decimalAmount($group['amount_minor']);
             $group['booking_count'] = count($group['items']);
-            unset($group['amount_minor']);
+            $group['earned'] = $this->decimalAmount($group['earned_minor'] ?? 0);
+            $group['paid'] = $this->decimalAmount($group['paid_minor'] ?? 0);
+            unset($group['amount_minor'], $group['earned_minor'], $group['paid_minor']);
         }
         unset($group);
         $travelDate = $traveller ? $this->validDate($traveller->travel_date) : null;

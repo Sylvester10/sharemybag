@@ -42,17 +42,17 @@ $view = view_booking_test_contents($root, 'application/views/admin/bookings/view
 
 view_booking_test_contains($controller, '$data[\'y\'] = $bookings_details', 'The controller must pass the selected booking to the page.');
 view_booking_test_contains($controller, '$page_title = \'Booking Info: \' . $booking_reference', 'The page title must identify the booking rather than one contact.');
-view_booking_test_contains($view, 'Booking Overview', 'The page must identify and summarize the selected booking.');
-view_booking_test_contains($view, 'Route &amp; Traveller', 'The page must show the traveller and route information.');
-view_booking_test_contains($view, 'Booking Contacts', 'The page must show the booking contact information.');
-view_booking_test_contains($view, 'Parcel Details', 'The page must show every parcel attached to the booking.');
-view_booking_test_contains($view, 'Payment Breakdown', 'The page must show the booking payment breakdown.');
+view_booking_test_contains($view, '<h2>Summary</h2>', 'The page must identify and summarize the selected booking.');
+view_booking_test_contains($view, '<h2>Route and traveller</h2>', 'The page must show the traveller and route information.');
+view_booking_test_contains($view, '<h2>Contacts</h2>', 'The page must show the booking contact information.');
+view_booking_test_contains($view, '<h2>Items</h2>', 'The page must show every parcel attached to the booking.');
+view_booking_test_contains($view, '<h2>Payment breakdown</h2>', 'The page must show the booking payment breakdown.');
 view_booking_test_contains($view, 'json_decode($y->items)', 'The page must decode and display the booking items.');
-view_booking_test_contains($view, 'window.history.back()', 'Back must return to the page the admin actually came from.');
-view_booking_test_contains($view, 'admin-status-line', 'The top summary must use the established compact status treatment.');
-view_booking_test_contains($view, 'delivery_status_badge($y->delivery_status)', 'The top summary must show the delivery status.');
-view_booking_test_count_at_least($view, 'well profile_view', 5, 'Every booking section must use the existing traveller-profile card style.');
-view_booking_test_count_at_least($view, 'col-xs-12 bottom tw-flex tw-items-center tw-mt-[-10px]', 5, 'Every booking card must use the existing gray title bar.');
+view_booking_test_contains($view, 'data-traveller-back', 'Back must return to the page the admin actually came from.');
+view_booking_test_contains($view, 'class="smb-mono"', 'The top summary must use the booking reference alongside the summary heading.');
+view_booking_test_contains($view, 'admin_record_status_pill(delivery_status_normalize($y->delivery_status))', 'The top summary must show the delivery status.');
+view_booking_test_count_at_least($view, '<section class="smb-card">', 5, 'Every booking section must use the shared Shipping card style.');
+view_booking_test_count_at_least($view, 'class="smb-bar-title"', 5, 'Every booking card must use the shared card header.');
 view_booking_test_not_contains($view, 'Booking Reference:', 'The booking reference must not be repeated below the page title.');
 view_booking_test_not_contains($view, 'admin-summary-chip', 'The redundant summary chip must be removed.');
 view_booking_test_not_contains($view, 'admin-panel-card', 'The page must not use the mismatched custom panel-card styling.');

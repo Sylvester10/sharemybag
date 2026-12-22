@@ -1,4 +1,22 @@
 jQuery(document).ready(function ($) {
+    // Traveller forms: the arrival date can't be before the travel date.
+    (function () {
+        const $travel = $('input[name="travel_date"]').closest('.calendar_date_datepicker');
+        const $arrival = $('input[name="arrival_date"]').closest('.calendar_date_datepicker');
+        if (!$travel.length || !$arrival.length) return;
+        const limitArrival = function () {
+            const travelDate = $travel.find('input').val();
+            if (travelDate) $arrival.datepicker('setStartDate', travelDate);
+        };
+        limitArrival();
+        $travel.on('changeDate', function () {
+            const $input = $arrival.find('input');
+            // Dates are yyyy-mm-dd, so they compare correctly as text.
+            if ($input.val() && $input.val() < $travel.find('input').val()) $arrival.datepicker('clearDates');
+            limitArrival();
+        });
+    })();
+
     ('use strict');
 
     $(document).on('click', 'a[data-traveller-back]', function (event) {
@@ -70,6 +88,10 @@ jQuery(document).ready(function ($) {
 
     function showDataTableAjaxError(selector, message) {
         var table = $(selector);
+        if (table.closest('.smb-card').length) {
+            smbToast('Couldn\u2019t load the table', message);
+            return;
+        }
         var shell = table.closest('.admin-table-shell');
         var target = shell.length ? shell : table;
         var alertId = table.attr('id') + '_ajax_error';
@@ -632,9 +654,10 @@ jQuery(document).ready(function ($) {
         selector,
         ajaxUrl,
         searchLabel,
-        extraDataCallback = null
+        extraDataCallback = null,
+        options = null
     ) {
-        return $(selector).DataTable({
+        var config = {
             paging: true,
             pageLength: 10,
             lengthChange: true,
@@ -732,135 +755,387 @@ jQuery(document).ready(function ($) {
                 { extend: 'csv', className: 'data_export_buttons' },
                 { extend: 'pdf', className: 'data_export_buttons' },
             ],
+        };
+
+        options = options || {};
+        config.__smbId = $(selector).attr('id');
+        return $(selector).DataTable(applyCardLayout(config, options));
+    }
+
+    // Card table system, shared by every redesigned admin list.
+    // One toolbar (title + count, search, filters, page action, Columns, Export),
+    // skeleton loading, empty and no-results states, an optional bulk bar that
+    // drives the existing bulk form, and a footer (showing, rows, pages).
+    // Tables that don't pass { card: true } keep their current layout.
+    var SMB_ICONS = {
+        columns: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16M15 4v16"></path></svg>',
+        export: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>',
+        caret: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
+    };
+
+    function smbToast(title, message) {
+        var stack = $('.smb-toasts');
+        if (!stack.length) {
+            stack = $('<div class="smb-toasts" aria-live="assertive"></div>').appendTo('body');
+        }
+        var toast = $(
+            '<div class="smb-toast" role="alert"><i class="las la-exclamation-circle" aria-hidden="true"></i>' +
+                '<div><b></b><span></span></div>' +
+                '<button type="button" class="smb-toast-close" aria-label="Dismiss">&times;</button></div>'
+        );
+        toast.find('b').text(title);
+        toast.find('span').text(message);
+        toast.find('.smb-toast-close').on('click', function () {
+            toast.remove();
         });
+        stack.append(toast);
+        setTimeout(function () {
+            toast.fadeOut(200, function () {
+                toast.remove();
+            });
+        }, 6000);
+    }
+
+    function smbSkeletonRows(api, rows) {
+        var cols = api.columns(':visible').count();
+        var html = '';
+        for (var r = 0; r < rows; r++) {
+            html += '<tr class="smb-skeleton">';
+            for (var c = 0; c < cols; c++) {
+                html += '<td><span class="smb-sk" style="width:' + (50 + ((r * 7 + c * 13) % 45)) + '%"></span></td>';
+            }
+            html += '</tr>';
+        }
+        return html;
+    }
+
+    function applyCardLayout(config, options) {
+        if (!options.card) {
+            return config;
+        }
+
+        var baseInit = config.initComplete;
+        var noun = options.noun || 'records';
+        config.dom = "<'smb-bar'<'smb-bar-title'><'smb-bar-tools'fB>>" +
+            "<'smb-scroll'tr>" +
+            "<'smb-foot'i<'smb-foot-right'lp>>";
+        config.scrollX = false;
+        config.autoWidth = false;
+        config.pageLength = options.pageLength || 10;
+        config.lengthMenu = [10, 25, 50, 100];
+        config.pagingType = 'simple_numbers';
+        config.language = $.extend({}, config.language, {
+            search: '',
+            searchPlaceholder: options.searchPlaceholder || 'Search',
+            processing: '',
+            info: 'Showing _START_–_END_ of _TOTAL_',
+            infoEmpty: 'Showing 0 of 0',
+            infoFiltered: '',
+            lengthMenu: 'Rows _MENU_',
+            zeroRecords:
+                '<div class="smb-empty"><i class="las la-search" aria-hidden="true"></i><b>No ' + noun + ' match your search</b>' +
+                'Check the spelling, or clear the search and filters.' +
+                '<div><button type="button" class="btn btn-default btn-sm smb-clear">Clear search</button></div></div>',
+            emptyTable:
+                '<div class="smb-empty"><i class="las la-inbox" aria-hidden="true"></i><b>No ' + noun + ' yet</b>' +
+                'They will show here once they are added.</div>',
+            paginate: { previous: '‹', next: '›' },
+        });
+        config.buttons = [
+            { extend: 'colvis', columns: options.visibleColumns || '', text: SMB_ICONS.columns + 'Columns', className: 'btn btn-default' },
+            {
+                extend: 'collection',
+                text: SMB_ICONS.export + 'Export' + SMB_ICONS.caret,
+                className: 'btn btn-default',
+                buttons: ['print', 'excel', 'csv', 'pdf'].map(function (format) {
+                    return options.exportColumns ? { extend: format, exportOptions: { columns: options.exportColumns } } : format;
+                }),
+            },
+        ];
+        if (options.columnDefs) {
+            config.columnDefs = options.columnDefs;
+        }
+        if (options.order) {
+            config.order = options.order;
+        }
+
+        var buildCard = function (api) {
+            var wrapper = $(api.table().container()).addClass('smb-dt');
+            var card = wrapper.closest('.smb-card');
+            var tools = wrapper.find('.smb-bar-tools');
+            var count = $('<span class="smb-count"></span>');
+            wrapper
+                .find('.smb-bar-title')
+                .append($('<h2></h2>').text(options.title || ''), count, options.titleNote ? $(options.titleNote) : null);
+
+            if (options.filters) {
+                wrapper.find('.dataTables_filter').after($(options.filters).children());
+            }
+            if (options.actions) {
+                tools.find('.dt-buttons').before($(options.actions).children());
+            }
+
+            var updateCount = function () {
+                count.text(Number(api.page.info().recordsTotal).toLocaleString());
+            };
+            api.on('draw', updateCount);
+
+            // Clear search and filters from the no-results state.
+            wrapper.on('click', '.smb-clear', function () {
+                wrapper.find('.dataTables_filter input').val('');
+                tools.find('select').each(function () {
+                    this.selectedIndex = 0;
+                    $(this).trigger('change');
+                });
+                api.search('').draw();
+            });
+
+            // Bulk bar: shows when rows are ticked and drives the page's existing bulk form.
+            if (options.bulk && $(options.bulk).length) {
+                var bulk = $(
+                    '<div class="smb-bulk" hidden><b class="smb-bulk-count"></b><span class="smb-grow"></span>' +
+                        '<span class="smb-bulk-actions"></span>' +
+                        '<button type="button" class="btn btn-sm smb-bulk-clear">Clear</button></div>'
+                );
+                bulk.find('.smb-bulk-actions').append($(options.bulk).find('select, .bulk_action_btn, button[type=submit]'));
+                $(options.bulk).hide();
+                wrapper.find('.smb-bar').after(bulk);
+                var syncBulk = function () {
+                    var ticked = wrapper.find('.bulk_select_box:checked').length;
+                    bulk.prop('hidden', ticked === 0);
+                    bulk.find('.smb-bulk-count').text(ticked + ' selected');
+                };
+                wrapper.on('change', '.bulk_select_box, .select_all', function () {
+                    if ($(this).hasClass('select_all')) {
+                        wrapper.find('.bulk_select_box').prop('checked', this.checked);
+                    }
+                    syncBulk();
+                });
+                bulk.on('click', '.smb-bulk-clear', function () {
+                    wrapper.find('.bulk_select_box, .select_all').prop('checked', false);
+                    syncBulk();
+                });
+                api.on('draw', function () {
+                    wrapper.find('.select_all').prop('checked', false);
+                    syncBulk();
+                });
+            }
+
+            card.removeClass('smb-booting');
+        };
+        config.initComplete = function (settings, json) {
+            if (baseInit) {
+                baseInit.call(this, settings, json);
+            }
+        };
+        // Build the toolbar before the first request so it shows while rows load.
+        $(document).on('preInit.dt', function (e, settings) {
+            if (settings.nTable && settings.nTable.id === config.__smbId && !settings._smbBuilt) {
+                settings._smbBuilt = true;
+                buildCard(new $.fn.dataTable.Api(settings));
+            }
+        });
+
+        // Loading: skeleton rows on first load, a soft fade while paging or searching.
+        var firstLoad = true;
+        $(document).on('processing.dt', function (e, settings, processing) {
+            if (!settings.nTable || settings.nTable.id !== config.__smbId) {
+                return;
+            }
+            var api = new $.fn.dataTable.Api(settings);
+            var card = $(settings.nTable).closest('.smb-card');
+            if (processing && firstLoad) {
+                $(settings.nTBody).html(smbSkeletonRows(api, 5));
+            }
+            card.toggleClass('smb-loading', processing && !firstLoad);
+            if (!processing) {
+                firstLoad = false;
+            }
+        });
+
+        return config;
+    }
+
+    // admins list (client-side)
+    if ($('#admins-table').length) {
+        $('#admins-table').DataTable(applyCardLayout({
+            __smbId: 'admins-table',
+            order: [],
+            initComplete: function () {
+                var api = this.api();
+                $('#admins_role_filter').on('change', function () {
+                    api.column(3).search(this.value ? '^' + $.fn.dataTable.util.escapeRegex(this.value) + '$' : '', true, false).draw();
+                });
+            },
+        }, {
+            card: true,
+            title: 'Admins',
+            noun: 'admins',
+            filters: '#admins-table_filters',
+            actions: '#admins-table_actions',
+            searchPlaceholder: 'Name, email or role',
+            columnDefs: [{ targets: [1, 2, 3, 4, 5, 6], orderable: false }, { targets: [6], searchable: false }],
+        }));
+    }
+
+    // Bookings on a traveller's trip (client-side, same card table as the bookings list)
+    if ($('#traveller_bookings_table').length) {
+        var tripTable = $('#traveller_bookings_table');
+        var tripHeadings = tripTable.find('thead th').map(function () { return $(this).text().trim(); }).get();
+        var tripPhoto = tripHeadings.indexOf('Parcel photo') === 1;
+        var tripApi = tripTable.DataTable(applyCardLayout({
+            __smbId: 'traveller_bookings_table',
+            order: [],
+        }, {
+            card: true,
+            title: 'Bookings on this trip',
+            noun: 'bookings',
+            searchPlaceholder: 'Search bookings',
+            exportColumns: function (index, data, header) { return index >= 1 && header.parentNode !== null; },
+            columnDefs: [{ targets: [0, tripHeadings.indexOf('Items')].concat(tripPhoto ? [1] : []), orderable: false, searchable: false }],
+        }));
+        $(tripApi.rows().nodes()).each(function () {
+            $(this).children('td').each(function (index) {
+                this.dataset.label = tripHeadings[index];
+            });
+        });
+        pinTableColumns(tripTable, tripApi, tripPhoto ? [0, 1, 2] : [0, 1]);
+
+        // Show a traveller's photo as soon as it comes in, while the page is in use and any are still missing.
+        var waitingForPhoto = function () { return $(tripApi.cells().nodes()).filter('[data-parcel-photo]').has('.smb-copy-link'); };
+        var lastActive = Date.now();
+        var checkingPhotos = false;
+        var checkPhotos = function () {
+            if (checkingPhotos || document.hidden || Date.now() - lastActive > 15 * 60000 || !waitingForPhoto().length) return;
+            checkingPhotos = true;
+            $.ajax({
+                url: location.pathname + '?photos=1', dataType: 'json', cache: false, timeout: 8000,
+                success: function (result) {
+                    waitingForPhoto().each(function () {
+                        var html = result && result.cells && result.cells[this.dataset.parcelPhoto];
+                        if (html) tripApi.cell(this).data(html);
+                    });
+                },
+                complete: function () { checkingPhotos = false; },
+            });
+        };
+        if (waitingForPhoto().length) {
+            $(document).on('mousemove keydown click touchstart scroll', function () { lastActive = Date.now(); });
+            document.addEventListener('visibilitychange', function () { lastActive = Date.now(); checkPhotos(); });
+            setInterval(checkPhotos, 10000);
+        }
     }
 
     // Initialize DataTables
 
-    // all users
-    initializeDataTable(
-        '#users_table',
-        base_url + 'admin_users/user_ajax',
-        'Search/filter user:'
-    )
-        .order([$('body').attr('data-admin-role') === 'customer_support' ? 8 : 11, 'desc'])
-        .draw();
-
-    /////////////////////////////////////////////////////////
-
-    // approved users
-    initializeDataTable(
-        '#approved_users_table',
-        base_url + 'admin_users/approved_users_ajax',
-        'Search/filter user:'
-    )
-        .order([10, 'desc'])
-        .draw();
-
-    /////////////////////////////////////////////////////////
-
-    // pending users
-    initializeDataTable(
-        '#pending_users_table',
-        base_url + 'admin_users/pending_users_ajax',
-        'Search/filter user:'
-    )
-        .order([9, 'desc'])
-        .draw();
-
-    ////////////////////////////////////////////////////////
-    // upcoming travellers
-    if ($.fn.DataTable.isDataTable('#upcoming_travellers_table')) {
-        $('#upcoming_travellers_table').DataTable().clear().destroy();
-    }
-
-    var upcomingTravellerTable = initializeDataTable(
-        '#upcoming_travellers_table',
-        base_url + 'admin_travellers/upcoming_travellers_ajax',
-        'Search/filter Traveller:',
-        function (d) {
-            d.destination = $('#destination_filter').val();
-        }
-    )
-        .order([2, 'asc'])
-        .draw();
-
-    // Trigger reload when destination changes
-    $('#destination_filter').on('change', function () {
-        upcomingTravellerTable.ajax.reload();
+    [
+        ['users_table', 'user_ajax', 'All users'],
+        ['pending_users_table', 'pending_users_ajax', 'Pending users'],
+        ['approved_users_table', 'approved_users_ajax', 'Approved users'],
+    ].forEach(function (list) {
+        var selector = '#' + list[0];
+        var table = $(selector).addClass('smb-user-list');
+        if (!table.length) return;
+        var headings = table.find('th').map(function () { return $(this).text().trim(); }).get();
+        var bulk = table.find('.select_all').length > 0;
+        var country = $('#user_country');
+        var verification = $('#user_verification');
+        var docs = headings.indexOf('Utility bill');
+        var api = initializeDataTable(selector, base_url + 'admin_users/' + list[1], 'Search users', function (data) {
+            data.country = country.val();
+            if (verification.length) data.verification = verification.val();
+        }, {
+            card: true, title: list[2], noun: 'users', searchPlaceholder: 'Name, email or phone',
+            filters: selector + '_filters', bulk: bulk ? '.bulk-section' : null,
+            order: [[headings.length - 1, 'desc']], visibleColumns: ':not(.noVis)',
+            exportColumns: function (index, data, header) { return index >= 2 && header.parentNode !== null; },
+            columnDefs: [
+                { targets: 0, visible: bulk, orderable: false, searchable: false, className: 'noVis' },
+                { targets: docs < 0 ? [1] : [1, docs], orderable: false },
+                { targets: '_all', createdCell: function (cell, value, row, index, column) { cell.dataset.label = headings[column]; } },
+            ],
+        });
+        country.add(verification).on('change', function () { api.ajax.reload(); });
     });
 
-    /////////////////////////////////////////////////////////
-    // approved travellers
-    if ($.fn.DataTable.isDataTable('#approved_travellers_table')) {
-        $('#approved_travellers_table').DataTable().clear().destroy();
+    function pinTableColumns(table, api, indices) {
+        var pinned = indices.map(function (index) {
+            var header = api.column(index).header();
+            header.classList.add('table-pin-' + index);
+            return header;
+        });
+        function updatePinOffsets() {
+            var left = 0;
+            pinned.forEach(function (header, index) {
+                table[0].style.setProperty('--table-pin-left-' + index, left + 'px');
+                left += header.getBoundingClientRect().width;
+            });
+        }
+        var observer = new ResizeObserver(updatePinOffsets);
+        pinned.forEach(function (header) { observer.observe(header); });
+        api.on('column-visibility.dt draw.dt', updatePinOffsets);
     }
 
-    var travellerTable = initializeDataTable(
-        '#approved_travellers_table',
-        base_url + 'admin_travellers/approved_travellers_ajax',
-        'Search/filter Traveller:',
-        function (d) {
-            d.destination = $('#destination_filter').val();
-        }
-    )
-        .order([2, 'desc'])
-        .draw();
-
-    $('#destination_filter').on('change', function () {
-        travellerTable.ajax.reload();
+    ['upcoming', 'approved', 'pending'].forEach(function (kind) {
+        var selector = '#' + kind + '_travellers_table';
+        var table = $(selector).addClass('smb-traveller-list');
+        if (!table.length) return;
+        var headings = table.find('thead th').map(function () { return $(this).text().trim(); }).get();
+        var canBulk = table.find('.select_all').length > 0;
+        var titles = { upcoming: 'Upcoming travellers', approved: 'All travellers', pending: 'Pending travellers' };
+        var destination = $('#destination_filter');
+        var api = initializeDataTable(selector, base_url + 'admin_travellers/' + kind + '_travellers_ajax', 'Search travellers', function (d) {
+            if (destination.length) d.destination = destination.val();
+        }, {
+            card: true, title: titles[kind], noun: 'travellers', searchPlaceholder: 'Search travellers',
+            titleNote: '<span class="smb-bag-key" aria-label="Bag space key"><span><i class="is-used"></i>Used</span><span><i></i>Available</span></span>',
+            filters: selector + '_filters', bulk: canBulk ? '.bulk-section' : null,
+            visibleColumns: ':not(.noVis)', order: [[2, kind === 'approved' ? 'desc' : 'asc']],
+            exportColumns: function (index, data, header) { return index >= 2 && header.parentNode !== null; },
+            columnDefs: [
+                { targets: 0, visible: canBulk, orderable: false, searchable: false, className: 'noVis' },
+                { targets: headings.indexOf('Itinerary') === -1 ? [1] : [1, 3], orderable: false },
+                { targets: '_all', createdCell: function (cell, value, row, index, column) {
+                    cell.dataset.label = headings[column];
+                    if (column < 3) cell.classList.add('table-pin-' + column);
+                } },
+            ],
+        });
+        pinTableColumns(table, api, [0, 1, 2]);
+        destination.on('change', function () { api.ajax.reload(); });
     });
 
     if ($('#arrivals_travellers_table').length) {
-        var arrivalsDestinations = ['Nigeria', 'United Kingdom', ''];
+        var arrivalDestination = $('#arrivals_destination_filter');
         var arrivalsDestinationKey = 'smb_arrivals_destination';
-
-        function selectArrivalsDestination(destination) {
-            $('#arrivals_destination_filter').val(destination);
-            $('[data-arrivals-destination]').each(function () {
-                var selected = $(this).attr('data-arrivals-destination') === destination;
-                $(this).toggleClass('btn-primary', selected).toggleClass('btn-default', !selected)
-                    .attr('aria-pressed', selected ? 'true' : 'false');
-            });
-        }
-
+        var destination = 'Nigeria';
         try {
-            var savedArrivalsDestination = sessionStorage.getItem(arrivalsDestinationKey);
-            if (arrivalsDestinations.indexOf(savedArrivalsDestination) !== -1) {
-                selectArrivalsDestination(savedArrivalsDestination);
-            }
-        } catch (error) {
-            // Keep the default destination when session storage is unavailable.
-        }
-
-        var arrivalsTravellerTable = initializeDataTable(
-            '#arrivals_travellers_table',
-            base_url + 'shipping/arrivals_ajax',
-            'Search/filter arrivals:',
-            function (d) {
-                d.destination = $('#arrivals_destination_filter').val();
-                d.lifecycle = $('#arrivals_lifecycle_filter').val();
-            }
-        )
-            .order([1, 'desc'])
-            .draw();
-
-        $('[data-arrivals-destination]').on('click', function () {
-            var destination = $(this).attr('data-arrivals-destination');
-            if (arrivalsDestinations.indexOf(destination) === -1 || destination === $('#arrivals_destination_filter').val()) return;
-            selectArrivalsDestination(destination);
-            try { sessionStorage.setItem(arrivalsDestinationKey, destination); } catch (error) {}
-            arrivalsTravellerTable.ajax.reload();
+            var saved = sessionStorage.getItem(arrivalsDestinationKey);
+            if (['', 'Nigeria', 'United Kingdom'].indexOf(saved) !== -1) destination = saved;
+        } catch (error) { /* Storage is optional. */ }
+        arrivalDestination.val(destination);
+        var arrivalsTable = initializeDataTable('#arrivals_travellers_table', base_url + 'shipping/arrivals_ajax', 'Search arrivals', function (d) {
+            d.destination = arrivalDestination.val();
+        }, {
+            card: true, title: 'Arrivals', noun: 'arrivals', searchPlaceholder: 'Search arrivals',
+            filters: '#arrivals_travellers_table_filters', order: [[1, 'desc']],
+            exportColumns: function (index, data, header) { return index > 0 && header.parentNode !== null; },
+            columnDefs: [
+                {targets: $('#arrivals_travellers_table th').length === 7 ? [0, 6] : [0], orderable: false},
+                {targets: 0, className: 'table-pin-0'},
+                {targets: 1, className: 'table-pin-1'},
+            ],
         });
-
-        $('#arrivals_lifecycle_filter').on('change', function () {
-            arrivalsTravellerTable.ajax.reload();
+        pinTableColumns($('#arrivals_travellers_table'), arrivalsTable, [0, 1]);
+        arrivalDestination.on('change', function () {
+            try { sessionStorage.setItem(arrivalsDestinationKey, this.value); } catch (error) { /* Storage is optional. */ }
+            arrivalsTable.ajax.reload();
         });
     }
 
     // Mark all of a traveller's parcels as arrived
     var arrivedTravellerId = 0;
-    $(document).on('click', '.admin-mark-arrived', function () {
+    $(document).on('click', '.smb-mark-arrived', function () {
         var button = $(this);
         var ready = Number(button.data('ready'));
         var waiting = Number(button.data('waiting'));
@@ -870,41 +1145,33 @@ jQuery(document).ready(function ($) {
             (ready === 1 ? '1 booking' : ready + ' bookings') + ' will show Arrived.' +
             (waiting ? ' ' + waiting + ' without a photo will stay on Paid.' : '')
         );
-        $('#markArrivedModal [data-arrived-error]').prop('hidden', true);
         $('#markArrivedModal').modal('show');
     });
     $('#mark_arrived_submit').on('click', function () {
         var button = $(this).prop('disabled', true);
-        function fail(result) {
-            updateCsrfHash(result && result.csrf_hash);
-            $('#markArrivedModal [data-arrived-error]').text((result && result.msg) || 'Not marked as arrived. Please try again.').prop('hidden', false);
-        }
         $.ajax({
             url: base_url + 'shipping/mark_arrived_ajax/' + arrivedTravellerId,
             type: 'POST', timeout: 20000, data: { q2r_secure: getCsrfHash() },
             success: function (response) {
-                var result = parseJsonResponse(response);
-                if (!result || !result.status) { fail(result); return; }
+                var result = parseJsonResponse(response) || {};
+                updateCsrfHash(result.csrf_hash);
+                if (!result.status) { smbToast('Not marked as arrived', result.msg || 'Please try again.'); return; }
                 sessionStorage.setItem('parcel_success_msg', result.msg);
                 location.reload();
             },
-            error: function (xhr) { fail(parseJsonResponse(xhr.responseText)); },
-            complete: function () { button.prop('disabled', false); },
+            error: function (xhr) {
+                var result = parseJsonResponse(xhr.responseText) || {};
+                updateCsrfHash(result.csrf_hash);
+                smbToast('Not marked as arrived', result.msg || 'Please try again.');
+            },
+            complete: function () { button.prop('disabled', false); $('#markArrivedModal').modal('hide'); },
         });
     });
 
-    $(document).on('click', '.admin-copy-link', function () {
+    $(document).on('click', '.smb-copy-link', function () {
         var label = $(this).find('span').text('Copied');
         setTimeout(function () { label.text('Copy link'); }, 2000);
     });
-
-    /////////////////////////////////////////////////////////
-
-    initializeDataTable(
-        '#pending_travellers_table',
-        base_url + 'admin_travellers/pending_travellers_ajax',
-        'Search/filter Traveller:'
-    );
 
     /////////////////////////////////////////////////////////
 
@@ -916,43 +1183,80 @@ jQuery(document).ready(function ($) {
 
     /////////////////////////////////////////////////////////
 
-    initializeDataTable(
-        '#bookings_table',
-        base_url + 'admin_bookings/all_bookings_ajax',
-        'Search/filter bookings:'
-    )
-        .order([1, 'desc'])
-        .draw();
+    var bookingLists = [
+        ['bookings_table', 'all_bookings_ajax', 'All bookings'],
+        ['completed_bookings_table', 'completed_bookings_ajax', 'Completed bookings'],
+        ['canceled_bookings_table', 'canceled_bookings_ajax', 'Cancelled bookings'],
+        ['user_bookings_table', 'all_bookings_ajax', 'Bookings'],
+    ];
+    bookingLists.forEach(function (list) {
+        var table = $('#' + list[0]);
+        if (!table.length) return;
+        var headings = table.find('thead th').map(function () { return $(this).text().trim(); }).get();
+        var canBulk = table.find('.select_all').length > 0;
+        var userId = table.data('userId');
+        var api = initializeDataTable('#' + list[0], base_url + 'admin_bookings/' + list[1], 'Search bookings', userId ? function (d) { d.user_id = userId; } : null, {
+            card: true, title: list[2], noun: 'bookings', searchPlaceholder: 'Search bookings', pageLength: 10,
+            bulk: canBulk ? '.booking-bulk-controls' : null,
+            visibleColumns: ':not(.noVis)',
+            exportColumns: function (index, data, header) {
+                return index >= 2 && header.parentNode !== null;
+            },
+            order: [[2, 'desc']],
+            columnDefs: [
+                { targets: 0, visible: canBulk, orderable: false, searchable: false, className: 'noVis' },
+                { targets: [1, headings.indexOf('Items')], orderable: false },
+                { targets: '_all', createdCell: function (cell, value, row, index, column) {
+                    cell.dataset.label = headings[column];
+                    if (column < 3) cell.classList.add('table-pin-' + column);
+                } },
+            ],
+        });
 
-    /////////////////////////////////////////////////////////
+        pinTableColumns(table, api, [0, 1, 2]);
+    });
 
-    initializeDataTable(
-        '#completed_bookings_table',
-        base_url + 'admin_bookings/completed_bookings_ajax',
-        'Search/filter bookings:'
-    )
-        .order([1, 'desc'])
-        .draw();
-
-    /////////////////////////////////////////////////////////
-
-    initializeDataTable(
-        '#canceled_bookings_table',
-        base_url + 'admin_bookings/canceled_bookings_ajax',
-        'Search/filter bookings:'
-    )
-        .order([1, 'desc'])
-        .draw();
-
-    /////////////////////////////////////////////////////////
+    $('#arrivals_travellers_table, .smb-user-list, .smb-traveller-list, #bookings_table, #completed_bookings_table, #canceled_bookings_table, #traveller_bookings_table, #user_bookings_table')
+        .on('show.bs.modal', '.modal', function () {
+            var cell = this.parentNode;
+            $(this).appendTo(document.body).one('hidden.bs.modal', function () {
+                cell.appendChild(this);
+            });
+        });
 
     initializeDataTable(
         '#exchange_table',
         base_url + 'admin_exchange/all_exchange_rates',
-        'Search/filter rates:'
+        'Search/filter rates:',
+        null,
+        {
+            card: true,
+            title: 'Exchange rates',
+            actions: '#exchange_table_actions',
+            searchPlaceholder: 'Currency or date', noun: 'exchange rates',
+            columnDefs: [
+                { targets: [0, 1], orderable: false },
+                { targets: [1], className: 'smb-num' },
+            ],
+        }
     )
-        .order([1, 'asc'])
+        .order([2, 'desc'])
         .draw();
+
+    /////////////////////////////////////////////////////////
+    // FINANCE: card layout, Booking ID first, money right-aligned
+    function financeTableOptions(title, filters) {
+        return {
+            card: true,
+            title: title,
+            filters: filters,
+            searchPlaceholder: 'Booking ID, traveller, sender or KG', noun: 'bookings',
+            columnDefs: [
+                { targets: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], orderable: false },
+                { targets: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], className: 'smb-num' },
+            ],
+        };
+    }
 
     /////////////////////////////////////////////////////////
     // FINANCE (GBP)
@@ -969,7 +1273,8 @@ jQuery(document).ready(function ($) {
             d.month = $('#month_filter_gbp').val();
             d.year = $('#year_filter_gbp').val();
             d.route = $('#route_filter_gbp').val(); // UPDATED: route
-        }
+        },
+        financeTableOptions('Finance (GBP)', '#finances_table_filters')
     )
         .order([])
         .draw();
@@ -997,7 +1302,8 @@ jQuery(document).ready(function ($) {
             d.month = $('#month_filter_cad').val();
             d.year = $('#year_filter_cad').val();
             d.route = $('#route_filter_cad').val(); // UPDATED: route
-        }
+        },
+        financeTableOptions('Finance (CAD)', '#finances_cad_table_filters')
     )
         .order([])
         .draw();
@@ -1987,6 +2293,52 @@ jQuery(document).ready(function ($) {
         });
     });
 
+    // BAG SPACE MODALS: preview the original space after the change
+    // All users: show the selfie and ID card side by side so staff can compare them.
+    $(document).on('click', '[data-user-documents]', function () {
+        var button = $(this);
+        var modal = $('#userDocumentsModal');
+        var fill = function (frame, url, label) {
+            frame.empty();
+            if (!url) {
+                frame.append($('<span class="smb-doc-empty"></span>').text(label + ' not uploaded'));
+                return;
+            }
+            var path = url.split('?')[0];
+            var media = /\.pdf$/i.test(path)
+                ? $('<iframe></iframe>').attr({ src: url, title: label })
+                : $('<img>').attr({ src: url, alt: label });
+            frame.append(media, $('<a class="smb-doc-open" target="_blank" rel="noopener"></a>').attr('href', url).html('<i class="las la-external-link-alt" aria-hidden="true"></i> Open in new tab'));
+        };
+        modal.find('.modal-title').text('Documents · ' + (button.data('name') || ''));
+        fill(modal.find('[data-doc="selfie"]'), button.attr('data-selfie'), 'Selfie');
+        fill(modal.find('[data-doc="id"]'), button.attr('data-id-card'), 'ID card');
+        modal.modal('show');
+    });
+
+    // Itinerary drop zone: show the chosen file's name.
+    $(document).on('change', '.smb-drop-input', function () {
+        var file = this.files && this.files[0];
+        $(this).closest('.smb-drop').find('[data-drop-name]').text(file ? file.name : 'Drag a file here or choose one');
+    });
+    $(document).on('dragenter dragover', '.smb-drop', function () { $(this).addClass('is-over'); });
+    $(document).on('dragleave drop', '.smb-drop', function () { $(this).removeClass('is-over'); });
+    $(document).on('click', '#remove_image', function () {
+        $('.smb-drop [data-drop-name]').text('Drag a file here or choose one');
+    });
+
+    function updateBagResult(select) {
+        var $select = $(select);
+        var original = parseFloat($select.data('original')) || 0;
+        var change = parseFloat($select.val()) || 0;
+        var next = original + change * (parseInt($select.data('direction'), 10) || 1);
+        $select.closest('.modal-body').find('[data-bag-result]').text((Math.round(Math.max(next, 0) * 10) / 10) + ' KG');
+    }
+    $(document).on('change', '.smb-bag-change', function () { updateBagResult(this); });
+    $(document).on('show.bs.modal', '.smb-modal', function () {
+        $(this).find('.smb-bag-change').each(function () { updateBagResult(this); });
+    });
+
     // TRAVELLER PAYOUT CONFIRMATION
     var travellerPayoutContext = null;
     var travellerPayoutRequest = null;
@@ -2003,6 +2355,8 @@ jQuery(document).ready(function ($) {
         if (travellerPayoutRequest) travellerPayoutRequest.abort();
         travellerPayoutContext = null;
         $('#traveller_payout_error').addClass('d-none').text('');
+        $('#traveller_payout_name').empty();
+        $('#travellerPayoutModal .modal-footer').hide();
         $('#traveller_payout_details').addClass('d-none');
         $('#traveller_payout_loading').removeClass('d-none');
         $('#traveller_payout_confirm_paid').prop('checked', false).prop('disabled', false);
@@ -2022,19 +2376,28 @@ jQuery(document).ready(function ($) {
                 }
                 travellerPayoutContext = result.context;
                 $('#traveller_payout_name').text(result.context.traveller_name);
-                var $amounts = $('#traveller_payout_amounts').empty();
-                $.each(result.context.currencies, function (currency, group) {
-                    if (group.amount !== '0.00') $('<p>').text(currency + ' ' + group.amount).appendTo($amounts);
+                var groups = result.context.currencies;
+                var currencies = Object.keys(groups).filter(function (key) { return Number(groups[key].earned) > 0 || Number(groups[key].amount) > 0; });
+                if (!currencies.length) currencies = Object.keys(groups);
+                $('#traveller_payout_amounts [data-total]').each(function () {
+                    var field = this.dataset.total;
+                    $(this).empty();
+                    currencies.forEach(function (currency) {
+                        var value = groups[currency][field];
+                        $('<b>').text((currency === 'GBP' ? '£' : 'CA$') + value).appendTo(this);
+                    }, this);
                 });
+                $('#travellerPayoutModal .modal-footer').toggle(!!result.context.eligible);
                 $('#traveller_payout_eligibility').text(result.context.eligibility_message || '');
                 $('#traveller_payout_confirmation').toggle(!!result.context.eligible);
                 $('#traveller_payout_confirm_paid').prop('disabled', !result.context.eligible);
                 var $history = $('#traveller_payout_history_rows').empty();
                 $.each(result.context.history || [], function (_, payout) {
                     var $row = $('<tr>');
-                    $('<td>').text(payout.recorded_at).appendTo($row);
-                    $('<td>').text(payout.currency + ' ' + payout.amount).appendTo($row);
-                    $('<td>').text(payout.source).appendTo($row);
+                    $('<td>').text(payout.recorded_at).append($('<span class="smb-sub">').text(payout.time)).appendTo($row);
+                    $('<td>').text((payout.currency === 'GBP' ? '£' : 'CA$') + payout.amount).appendTo($row);
+                    $('<td>').append($('<span class="smb-pill">').addClass(payout.source === 'Opening balance' ? 'smb-pill-mute' : 'smb-pill-ok').text(payout.source)).appendTo($row);
+                    $('<td>').text(payout.by).appendTo($row);
                     $row.appendTo($history);
                 });
                 $('#traveller_payout_history').toggleClass('d-none', !$history.children().length);
@@ -2124,26 +2487,11 @@ jQuery(document).ready(function ($) {
         }
     }
 
-    function shippingSetStep(step) {
-        var mode = $('#shipping_mode').val() || 'create';
-        $('[data-step-indicator]').removeClass('is-active');
-        $('[data-step-panel]').addClass('d-none');
-        $('[data-step-indicator="' + step + '"]').addClass('is-active');
-        $('[data-step-panel="' + step + '"]').removeClass('d-none');
-
-        if (step === 1) {
-            $('#shipping_back_btn').addClass('d-none');
-            $('#shipping_next_btn').removeClass('d-none');
-            $('#shipping_submit_btn').addClass('d-none');
-        } else {
-            if (mode === 'edit' || $('#manageShippingModal').attr('data-prefill-only') === '1') {
-                $('#shipping_back_btn').addClass('d-none');
-            } else {
-                $('#shipping_back_btn').removeClass('d-none');
-            }
-            $('#shipping_next_btn').addClass('d-none');
-            $('#shipping_submit_btn').removeClass('d-none');
-        }
+    function shippingShowDetails(showDetails, fromSearch) {
+        $('#manageShippingModal').toggleClass('shipping-search-mode', !showDetails);
+        $('#shipping_search_panel').toggleClass('d-none', showDetails);
+        $('#shipping_details_panel, #shipping_details_footer').toggleClass('d-none', !showDetails);
+        $('#shipping_back_btn').toggleClass('d-none', !fromSearch);
     }
 
     function shippingResetMessages() {
@@ -2225,10 +2573,8 @@ jQuery(document).ready(function ($) {
         $('#shipping_pickup_address').val(context.pickup_address || '');
         $('#shipping_dropoff_address').val(context.dropoff_address || '');
         $('#shipping_pickup_country').val(context.pickup_country || '');
-        $('#shipping_courier').val(context.courier || '').trigger('change.select2');
-        $('#shipping_staff_admin_id')
-            .val(context.staff_admin_id || '')
-            .trigger('change.select2');
+        $('#shipping_courier').val(context.courier || '');
+        $('#shipping_staff_admin_id').val(context.staff_admin_id || '');
         shippingRenderStatusOptions(
             context.status || 'Awaiting Collection',
             $('#shipping_mode').val() || 'create',
@@ -2241,62 +2587,60 @@ jQuery(document).ready(function ($) {
         }
     }
 
-    function shippingOpenModal(mode, bookingId) {
+    function shippingOpenModal(mode, bookingId, fromSearch) {
         bookingId = parseInt(bookingId, 10) || 0;
         shippingResetMessages();
         $('#shipping_mode').val(mode);
         $('#shipping_booking_id').val(bookingId);
-        $('#shipping_search_query').val('');
-        $('#shipping_carrier_tracking_id').val('');
-        $('#shipping_tracking_note').val('');
-        $('#shipping_search_results tbody').html(
-            '<tr><td colspan="6" class="text-center text-muted">Search for a booking to continue.</td></tr>'
-        );
+        $('#shipping_carrier_tracking_id, #shipping_tracking_note').val('');
 
-        if (mode === 'edit') {
-            $('#shippingModalTitle').text('Edit Shipping Record');
-        } else if (bookingId) {
-            $('#shippingModalTitle').text('Book Shipping');
-        } else {
-            $('#shippingModalTitle').text('Create Shipping Record');
-        }
-
-        if (bookingId) {
-            $.ajax({
-                url: base_url + 'shipping/shipping_context_ajax/' + bookingId,
-                type: 'POST',
-                data: { q2r_secure: getCsrfHash() },
-                success: function (response) {
-                    var res = parseJsonResponse(response) || {};
-                    updateCsrfHash(res.csrf_hash);
-
-                    if (!res.status || !res.context) {
-                        $('#shipping_modal_error')
-                            .text(res.msg || 'Unable to load the booking context.')
-                            .removeClass('d-none');
-                        $('#manageShippingModal').modal('show');
-                        return;
-                    }
-
-                    shippingApplyContext(res.context);
-                    shippingSetStep(2);
-                    $('#manageShippingModal').modal('show');
-                },
-                error: function (xhr) {
-                    var res = parseJsonResponse(xhr.responseText) || {};
-                    updateCsrfHash(res.csrf_hash);
-                    $('#shipping_modal_error')
-                        .text(res.msg || 'Unable to load the booking context.')
-                        .removeClass('d-none');
-                    $('#manageShippingModal').modal('show');
-                },
-            });
+        if (!bookingId) {
+            $('#shipping_search_query').val('');
+            shippingSearchMessage('Enter a booking or carrier tracking ID.');
+            $('#shippingModalTitle').text('Add shipping · find the booking');
+            shippingShowDetails(false, false);
+            $('#manageShippingModal').modal('show');
             return;
         }
 
-        shippingRenderSelectedContext(null);
-        shippingSetStep(1);
-        $('#manageShippingModal').modal('show');
+        var title = mode === 'edit' ? 'Edit shipping record' : 'Book shipping';
+        var $selection = $('#shipping_search_query, .shipping-booking-reference').prop('disabled', true);
+
+        $.ajax({
+            url: base_url + 'shipping/shipping_context_ajax/' + bookingId,
+            type: 'POST',
+            data: { q2r_secure: getCsrfHash() },
+        }).done(function (response) {
+            var res = parseJsonResponse(response) || {};
+            updateCsrfHash(res.csrf_hash);
+            if (fromSearch && !$('#shipping_search_query').val()) return;
+            if (!res.status || !res.context) {
+                showContextError(res.msg);
+                return;
+            }
+
+            shippingApplyContext(res.context);
+            $('#shippingModalTitle').text(title);
+            shippingShowDetails(true, fromSearch);
+            $('#manageShippingModal').modal('show');
+            $('#shipping_carrier_tracking_id').trigger('focus');
+        }).fail(function (xhr) {
+            var res = parseJsonResponse(xhr.responseText) || {};
+            updateCsrfHash(res.csrf_hash);
+            if (!fromSearch || $('#shipping_search_query').val()) showContextError(res.msg);
+        }).always(function () {
+            $selection.prop('disabled', false);
+        });
+
+        function showContextError(message) {
+            if (!fromSearch) {
+                $('#shippingModalTitle').text(title);
+                shippingShowDetails(false, false);
+                $('#shipping_search_panel').addClass('d-none');
+            }
+            $('#shipping_modal_error').text(message || 'Unable to load the booking context.').removeClass('d-none');
+            $('#manageShippingModal').modal('show');
+        }
     }
 
     function shippingReloadViews() {
@@ -2308,26 +2652,37 @@ jQuery(document).ready(function ($) {
     }
 
     if ($('#shipping_records_table').length) {
+        var shippingHeadings = $('#shipping_records_table thead th').map(function () { return $(this).text(); }).get();
         shippingRecordsTable = initializeDataTable(
             '#shipping_records_table',
             base_url + 'shipping/records_ajax',
-            'Search/filter shipping:'
-        )
-            .order([9, 'desc'])
-            .draw();
-    }
-
-    $(document).on('shown.bs.modal', '#manageShippingModal, #shippingStatusModal', function () {
-        var $modal = $(this);
-        $modal.find('#shipping_courier, #shipping_staff_admin_id').each(function () {
-            if (!$(this).hasClass('select2-hidden-accessible')) {
-                $(this).select2({
-                    width: '100%',
-                    dropdownParent: $modal.find('.modal-content'),
-                });
+            'Search shipping:',
+            function (request) {
+                request.shipping_status = $('#shipping_status_filter').val();
+                request.shipping_country = $('#shipping_country_filter').val();
+            },
+            {
+                card: true,
+                title: 'Shipping',
+                filters: '#shipping_records_table_filters',
+                actions: '#shipping_records_table_actions',
+                searchPlaceholder: 'Booking, courier or contact',
+                noun: 'shipping records',
+                pageLength: 25,
+                order: [[8, 'desc']],
+                columnDefs: [
+                    { targets: 0, orderable: false, searchable: false },
+                    { targets: '_all', createdCell: function (cell, _, row, rowIndex, columnIndex) {
+                        cell.dataset.label = shippingHeadings[columnIndex];
+                    } },
+                ],
             }
+        );
+
+        $('#shipping_status_filter, #shipping_country_filter').on('change', function () {
+            shippingRecordsTable.ajax.reload();
         });
-    });
+    }
 
     $(document).on('click', '.open-create-shipping', function () {
         shippingOpenModal('create', $(this).data('booking-id'));
@@ -2337,89 +2692,112 @@ jQuery(document).ready(function ($) {
         shippingOpenModal('edit', $(this).data('booking-id'));
     });
 
-    $(document).on('click', '#shipping_search_btn', function () {
-        var query = $.trim($('#shipping_search_query').val());
-        if (!query) {
-            $('#shipping_modal_error')
-                .text('Enter a booking search term first.')
-                .removeClass('d-none');
-            return;
-        }
+    var shippingSearchTimer;
+    var shippingSearchBusy = false;
+    var shippingPendingQuery = '';
 
-        shippingResetMessages();
-        $('#shipping_search_results tbody').html(
-            '<tr><td colspan="6" class="text-center text-muted">Searching bookings...</td></tr>'
-        );
+    function shippingSearchMessage(message) {
+        var $cell = $('<td>', { colspan: 4, class: 'text-center text-muted' }).text(message);
+        $('#shipping_search_results tbody').empty().append($('<tr>').append($cell));
+    }
+
+    function runShippingBookingSearch() {
+        if (shippingSearchBusy || !shippingPendingQuery) return;
+
+        var query = shippingPendingQuery;
+        shippingPendingQuery = '';
+        shippingSearchBusy = true;
 
         $.ajax({
             url: base_url + 'shipping/search_bookings_ajax',
             type: 'POST',
-            data: {
-                query: query,
-                q2r_secure: getCsrfHash(),
-            },
-            success: function (response) {
-                var res = parseJsonResponse(response) || {};
-                updateCsrfHash(res.csrf_hash);
+            data: { query: query, q2r_secure: getCsrfHash() },
+        }).done(function (response) {
+            var res = parseJsonResponse(response) || {};
+            updateCsrfHash(res.csrf_hash);
+            if (query !== $.trim($('#shipping_search_query').val())) return;
+            if (!res.status) {
+                shippingSearchMessage(res.msg || 'Search failed. Change the search term to try again.');
+                return;
+            }
+            if (!res.results || !res.results.length) {
+                shippingSearchMessage('No matching bookings found.');
+                return;
+            }
 
-                var html = '';
-                if (!res.status || !res.results || !res.results.length) {
-                    html =
-                        '<tr><td colspan="6" class="text-center text-muted">No matching bookings found.</td></tr>';
-                } else {
-                    $.each(res.results, function (_, row) {
-                        var stateBadge = row.shipping_exists
-                            ? '<span class="badge badge-info">Shipping Exists</span>'
-                            : '<span class="badge badge-warning">Needs Setup</span>';
-                        html +=
-                            '<tr>' +
-                            '<td><code>' + $('<div>').text(row.tracking_id || '').html() + '</code></td>' +
-                            '<td>' + $('<div>').text(row.user || '').html() + '</td>' +
-                            '<td>' + $('<div>').text(row.traveller || '').html() + '</td>' +
-                            '<td>' + $('<div>').text(row.pickup_address || '').html() + '</td>' +
-                            '<td>' + stateBadge + '</td>' +
-                            '<td><button type="button" class="btn btn-xs btn-primary select-shipping-booking" data-booking-id="' + row.booking_id + '" data-mode="' + (row.shipping_exists ? 'edit' : 'create') + '">' + (row.shipping_exists ? 'Edit' : 'Select') + '</button></td>' +
-                            '</tr>';
-                    });
+            var html = '';
+            $.each(res.results, function (_, row) {
+                var statusClass = {
+                    'Awaiting Collection': 'smb-pill-warn',
+                    'In Transit': 'smb-pill-info',
+                    'Completed': 'smb-pill-ok',
+                };
+                var status = row.shipping_status || (row.shipping_exists ? 'Has shipping' : 'No shipping yet');
+                var stateBadge = '<span class="smb-pill ' + (statusClass[status] || 'smb-pill-mute') + '">' +
+                    $('<div>').text(status).html() + '</span>';
+                var reference = $('<div>').text(row.tracking_id || '').html();
+                var selection = '';
+                if (!row.shipping_exists) {
+                    selection = ' class="shipping-booking-option" data-booking-id="' + Number(row.booking_id) + '"';
+                    reference = '<button type="button" class="shipping-booking-reference"><span class="sr-only">Book shipping for </span>' + reference + '</button>';
                 }
+                html += '<tr' + selection + '>' +
+                    '<td class="smb-mono">' + reference + '</td>' +
+                    '<td>' + $('<div>').text(row.user || '').html() + '</td>' +
+                    '<td>' + $('<div>').text(row.traveller || '').html() + '</td>' +
+                    '<td>' + stateBadge + '</td></tr>';
+            });
 
-                $('#shipping_search_results tbody').html(html);
-            },
-            error: function (xhr) {
-                var res = parseJsonResponse(xhr.responseText) || {};
-                updateCsrfHash(res.csrf_hash);
-                $('#shipping_search_results tbody').html(
-                    '<tr><td colspan="6" class="text-center text-danger">Search failed. Try again.</td></tr>'
-                );
-            },
+            $('#shipping_search_results tbody').html(html);
+        }).fail(function (xhr) {
+            var res = parseJsonResponse(xhr.responseText) || {};
+            updateCsrfHash(res.csrf_hash);
+            if (query === $.trim($('#shipping_search_query').val())) {
+                shippingSearchMessage(res.msg || 'Search failed. Change the search term to try again.');
+            }
+        }).always(function () {
+            shippingSearchBusy = false;
+            runShippingBookingSearch();
         });
-    });
+    }
 
-    $(document).on('keypress', '#shipping_search_query', function (e) {
-        if (e.which === 13) {
-            e.preventDefault();
-            $('#shipping_search_btn').trigger('click');
-        }
-    });
-
-    $(document).on('click', '.select-shipping-booking', function () {
-        shippingOpenModal($(this).data('mode') || $('#shipping_mode').val() || 'create', $(this).data('booking-id'));
-    });
-
-    $(document).on('click', '#shipping_next_btn', function () {
-        if (!(parseInt($('#shipping_booking_id').val(), 10) || 0)) {
-            $('#shipping_modal_error')
-                .text('Select a booking before continuing.')
-                .removeClass('d-none');
+    $(document).on('input', '#shipping_search_query', function () {
+        var query = $.trim(this.value);
+        clearTimeout(shippingSearchTimer);
+        shippingPendingQuery = '';
+        shippingResetMessages();
+        if (!query) {
+            shippingSearchMessage('Enter a booking or carrier tracking ID.');
             return;
         }
 
-        shippingSetStep(2);
+        shippingSearchMessage('Searching bookings…');
+        shippingSearchTimer = setTimeout(function () {
+            shippingPendingQuery = query;
+            runShippingBookingSearch();
+        }, 300);
+    });
+
+    $(document).on('shown.bs.modal', '#manageShippingModal', function () {
+        $(this).find('#shipping_search_panel:not(.d-none) #shipping_search_query, #shipping_details_panel:not(.d-none) #shipping_carrier_tracking_id').trigger('focus');
+    });
+
+    $(document).on('hide.bs.modal', '#manageShippingModal', function () {
+        clearTimeout(shippingSearchTimer);
+        shippingPendingQuery = '';
+        $('#shipping_search_query').val('');
+    });
+
+    $(document).on('click', '#shipping_search_results .shipping-booking-option', function () {
+        if ($('#shipping_search_query').prop('disabled')) return;
+        shippingOpenModal('create', $(this).data('booking-id'), true);
     });
 
     $(document).on('click', '#shipping_back_btn', function () {
-        if ($('#manageShippingModal').attr('data-prefill-only') === '1') return;
-        shippingSetStep(1);
+        shippingResetMessages();
+        $('#shippingModalTitle').text('Add shipping · find the booking');
+        shippingShowDetails(false, false);
+        $('#shipping_search_query').trigger('focus');
     });
 
     $(document).on('click', '#shipping_submit_btn', function () {
@@ -2510,8 +2888,35 @@ jQuery(document).ready(function ($) {
         });
     });
 
+    $('#shippingActions').on('show.bs.modal', function (event) {
+        var trigger = $(event.relatedTarget);
+        var id = Number(trigger.data('booking-id'));
+        $(this).data('booking-id', id);
+        $(this).find('.shipping-action-reference').text(trigger.attr('data-reference'));
+        $(this).find('.shipping-action-view').attr('href', base_url + 'shipping/view_shipping/' + id);
+    }).on('click', '[data-shipping-action]', function () {
+        var menu = $('#shippingActions');
+        var id = menu.data('booking-id');
+        var action = $(this).data('shipping-action');
+        menu.one('hidden.bs.modal', function () {
+            if (action === 'edit') {
+                shippingOpenModal('edit', id);
+            } else if (action === 'update') {
+                openShippingStatus(id);
+            } else if (action === 'delete') {
+                var dialog = $('#shippingListDelete');
+                dialog.find('.shipping-delete-reference').text(menu.find('.shipping-action-reference').text());
+                dialog.find('form').attr('action', base_url + 'shipping/delete_shipping/' + id);
+                dialog.modal('show');
+            }
+        }).modal('hide');
+    });
+
     $(document).on('click', '.open-status-shipping', function () {
-        var bookingId = parseInt($(this).data('booking-id'), 10) || 0;
+        openShippingStatus(Number($(this).data('booking-id')));
+    });
+
+    function openShippingStatus(bookingId) {
         $('#shipping_status_booking_id').val(bookingId);
         $('#shipping_status_heading').val('');
         $('#shipping_status_body').val('');
@@ -2551,7 +2956,7 @@ jQuery(document).ready(function ($) {
                 $('#shipping_status_error').text(res.msg || 'Unable to load the current status.').removeClass('d-none');
             },
         });
-    });
+    }
 
     $(document).on('click', '#shipping_status_submit_btn', function () {
         var bookingId = parseInt($('#shipping_status_booking_id').val(), 10) || 0;

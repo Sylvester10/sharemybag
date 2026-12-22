@@ -4,6 +4,15 @@ $root = dirname(__DIR__);
 $upcoming = file_get_contents($root . '/application/models/ajax/travellers/Upcoming_travellers_ajax.php');
 $approved = file_get_contents($root . '/application/models/ajax/travellers/Approved_travellers_ajax.php');
 $css = file_get_contents($root . '/assets/admin/custom/css/custom.css');
+// Both lists render the shared traveller modals from app_helper.php.
+$shared = file_get_contents($root . '/application/helpers/app_helper.php');
+foreach (array('upcoming', 'approved') as $list) {
+    if (strpos($$list, 'smb_traveller_modals(') === false) {
+        fwrite(STDERR, "FAIL: {$list} travellers should render the shared traveller modals.\n");
+        exit(1);
+    }
+    $$list .= $shared;
+}
 
 function offline_ui_assert_contains($contents, $needle, $message)
 {

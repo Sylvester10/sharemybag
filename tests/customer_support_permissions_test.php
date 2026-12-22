@@ -204,9 +204,9 @@ $render = function ($view, $data = array()) {
 };
 $controller = support_controller('Admin_users', 'index');
 $render('admin/users/users');
-$columns = $controller->load->views['admin/partials/datatable_shell']['columns'];
+$columns = $controller->load->views['admin/partials/smb_datatable']['columns'];
 support_check(count($columns) === 9, 'All Users renders exactly the supported columns.');
-support_check(!preg_match('/Photo|Id Card|Utility Bill/', json_encode($columns)), 'Private columns cannot be restored through column visibility.');
+support_check(!preg_match('/Documents|Photo|Id Card|Utility Bill/', json_encode($columns)), 'Private columns cannot be restored through column visibility.');
 $profile = $render('admin/users/user_profile', array(
     'y' => $user, 'bookings' => array(), 'total_bookings' => 0, 'is_super_admin' => false, 'last_registration_email' => '',
 ));
@@ -214,15 +214,17 @@ support_check(strpos($profile, '>AE</span>') !== false && strpos($profile, 'asse
     && strpos($profile, 'secret-') === false, 'Profile renders initials without a photo URL.');
 $controller = support_controller('Admin_travellers', 'index');
 $render('admin/travellers/upcoming_travellers');
-$columns = $controller->load->views['admin/partials/datatable_shell']['columns'];
-support_check(count($columns) === 18 && strpos(json_encode($columns), 'Itinerary') === false && strpos(json_encode($columns), 'Referred By') === false,
+$columns = $controller->load->views['admin/partials/smb_datatable']['columns'];
+support_check(count($columns) === 9 && strpos(json_encode($columns), 'Itinerary') === false && strpos(json_encode($columns), 'Referred By') === false,
     'Upcoming Travellers renders no itinerary column.');
 
 foreach (array('all_bookings' => 'index', 'completed_bookings' => 'completed_bookings', 'canceled_bookings' => 'canceled_bookings') as $view => $method) {
     $controller = support_controller('Admin_bookings', $method);
     $render('admin/bookings/' . $view, array('is_super_admin' => false));
-    $columns = $controller->load->views['admin/partials/datatable_shell']['columns'];
-    support_check($columns[0]['label'] === '', $view . ' renders without bulk selection for Customer Support.');
+    $columns = $controller->load->views['admin/partials/smb_datatable']['columns'];
+    support_check(!$columns[0]['select_all'] && !isset($controller->load->views['admin/bookings/modal/move_parcel']), $view . ' keeps bulk and sensitive parcel actions out of Customer Support views.');
+    // Prices and the booking total are inside Items, so there is no Amount column.
+    support_check(array_column($columns, 'label') === array('', 'Actions', 'Booking reference', 'Help', 'Traveller', 'SMB user', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status'), $view . ' has the common booking column order.');
 }
 
 $controller = support_controller('Admin_travellers', 'traveller_profile');
@@ -252,7 +254,7 @@ support_check(strpos($history, 'secret-') === false && strpos($history, 'old-num
 $db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, payment_status TEXT, tracking_id TEXT, new INTEGER)');
 $db->insert('bookings', array('id' => 1, 'payment_status' => 'completed', 'tracking_id' => 'SMBTEST1', 'new' => 0));
 class SupportBookingView extends Admin_bookings {
-    public function admin_header($title, $inner_page_title) {}
+    public function admin_header($title, $inner_page_title, $plain = false) {}
     public function admin_footer() {}
 }
 foreach (array('customer_support' => 0, 'super_admin' => 1) as $role => $expected) {

@@ -19,9 +19,7 @@ admin_info_guide_assert(strpos($arrivals, 'admin-info-guide__grid') !== false, '
 admin_info_guide_assert(substr_count($arrivals, 'admin-info-guide__item') === 4, 'Arrivals must show exactly four lifecycle definitions.');
 admin_info_guide_assert(strpos($arrivals, '<b>Partially Arranged:</b>') !== false, 'Arrivals must retain the Partially Arranged lifecycle name.');
 
-admin_info_guide_assert(strpos($pricing, 'admin-info-guide admin-payout-guide') !== false, 'Pricing must use the same information guide card.');
-admin_info_guide_assert(strpos($pricing, 'admin-info-guide__title') !== false, 'Pricing must retain How payouts work as a card title.');
-admin_info_guide_assert(strpos($pricing, '<strong>How payouts work:</strong>') === false, 'The payout guide must no longer use the old inline alert heading.');
+admin_info_guide_assert(strpos($pricing, 'admin-info-guide') === false, 'Pricing no longer shows the payout guide (removed in the table redesign).');
 
 admin_info_guide_assert(strpos($styles, '.admin-info-guide__grid') !== false, 'The shared information guide must define its grid layout.');
 admin_info_guide_assert(strpos($styles, '.admin-lifecycle-guide > span') === false, 'Lifecycle definitions must not retain pill styling.');

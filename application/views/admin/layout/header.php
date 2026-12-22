@@ -44,46 +44,15 @@
 			<div class="col-md-3 left_col">
 				<div class="left_col scroll-view">
 					<div class="navbar nav_title" style="border: 0;">
-						<a href="<?php echo base_url(); ?>" class="site_title" target="_blank">
-							<i class="las la-suitcase-rolling"></i> <span><?php echo business_initials; ?></span>
+						<a href="<?php echo base_url(); ?>" class="site_title admin-sidebar-brand" target="_blank" rel="noopener" aria-label="Visit ShareMyBag">
+							<img class="admin-sidebar-mark" src="<?php echo base_url('assets/general/logo/icon_logo.svg'); ?>" alt="">
+							<img class="admin-sidebar-wordmark" src="<?php echo base_url('assets/general/logo/name_white_logo.svg'); ?>" alt="ShareMyBag">
 						</a>
 					</div>
 
 					<div class="clearfix"></div>
 
-					<!-- menu profile quick info -->
-					<div class="profile clearfix">
-						<div class="profile_pic">
-							<?php if ($admin_details->photo != NULL): ?>
-								<img src="<?php echo base_url('assets/uploads/photos/admins/' . $admin_details->photo_thumb); ?>"
-									alt="..." class="img-circle profile_img">
-							<?php else: ?>
-								<img src="<?php echo user_avatar; ?>" alt="..." class="img-circle profile_img">
-							<?php endif; ?>
-						</div>
-						<div class="profile_info">
-							<span>Welcome,</span>
-							<h2><?php echo $admin_details->name; ?></h2>
-							<!-- Role badge in sidebar -->
-							<?php
-							$role = $admin_details->role ?? 'super_admin';
-							switch ($role) {
-								case 'customer_support':
-									$role_badge = '<span style="font-size:10px;background:#17a2b8;color:#fff;padding:2px 7px;border-radius:10px;display:inline-block;margin-top:3px;">Customer Support</span>';
-									break;
-								case 'traveller_support':
-									$role_badge = '<span style="font-size:10px;background:#ffc107;color:#333;padding:2px 7px;border-radius:10px;display:inline-block;margin-top:3px;">Traveller Support</span>';
-									break;
-								default:
-									$role_badge = '<span style="font-size:10px;background:green;color:#fff;padding:2px 7px;border-radius:10px;display:inline-block;margin-top:3px;">Super Admin</span>';
-									break;
-							}
-							echo $role_badge;
-							?>
-						</div>
-					</div><!-- /menu profile quick info -->
-
-					<br />
+					<?php $role = $admin_details->role ?? 'super_admin'; ?>
 
 					<!-- sidebar menu -->
 					<div id="sidebar-menu" class="main_menu_side hidden-print main_menu">
@@ -255,40 +224,24 @@
 
 			<div class="right_col" role="main">
 
-				<div class="row m-b-15">
-					<div class="col-md-12" style="border-bottom: 1px solid #f2f2f2;">
-						<div class="row">
-							<div class="col-md-8">
-								<h3 class="text-bold">
-									<a href="<?php echo base_url('admin'); ?>" title="Dashboard"><?php echo business_initials; ?></a>
-									&raquo;
-									<a href="<?php echo base_url(); ?>" target="_blank" title="Visit website"><?php echo business_name; ?></a>
-									<small><i class="las la-user"></i> <?php echo ucwords(str_replace('_', ' ', $role)); ?></small>
-								</h3>
-							</div>
-						</div>
+				<div class="smb-topbar">
+					<h3 class="text-bold admin-brand-heading">
+						<a href="<?php echo base_url('admin'); ?>" title="Dashboard"><?php echo business_name; ?></a> <span class="smb-brand-sep" aria-hidden="true">&raquo;</span>
+						<span class="smb-brand-role"><?php echo html_escape(ucwords(str_replace('_', ' ', $role))); ?></span>
+					</h3>
+					<div class="smb-dateline">
+						<p><?php echo date('l, j F Y'); ?></p>
+						<p><span id="current_ime"></span></p>
 					</div>
 				</div>
 
-
-				<div class="row">
-					<div class="col-xs-6">
-						<p>Today's Date: <?php echo date('l, d M, Y'); ?></p>
-					</div>
-					<div class="col-xs-6">
-						<div class="pull-right">
-							<p>Current Time: <span id="current_ime"></span></p>
-						</div>
-					</div>
-				</div>
-
-
-
-				<div class="x_panel">
+				<div class="x_panel<?php echo !empty($smb_plain) ? ' smb-page' : ''; ?>">
+					<?php if (empty($smb_plain)): ?>
 					<div class="x_title">
 						<h2 class="page_title"><?php echo $inner_page_title; ?></h2>
 						<div class="clearfix"></div>
 					</div>
+					<?php endif; ?>
 					<div class="x_content">
 						<!-- page content -->
 

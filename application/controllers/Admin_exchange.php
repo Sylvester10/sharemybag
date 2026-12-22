@@ -29,7 +29,7 @@ class Admin_exchange extends MY_Controller
 	public function index()
 	{
 		$inner_page_title = 'All Exchange Rates';
-		$this->admin_header('Admin', $inner_page_title);
+		$this->admin_header('Admin', $inner_page_title, true);
 		$this->load->view('admin/exchange/all_exchange_rates');
 		$this->admin_footer();
 	}
@@ -39,17 +39,22 @@ class Admin_exchange extends MY_Controller
 	{
 		$this->load->model('ajax/exchange/exchange_ajax', 'current_model');
 		$list = $this->current_model->get_records();
+		// The newest rate per currency is current; older ones are marked "previous".
+		$latest = array();
+		foreach ($this->db->select('currency, MAX(id) AS id', false)->group_by('currency')->get('exchange_rates')->result() as $l) {
+			$latest[$l->currency] = (int) $l->id;
+		}
 		$data = array();
 		foreach ($list as $y) {
-
 			$code = currency_code_normalize($y->currency);
-			$rate = '₦' . $y->rate . ' = ' . currency_symbol_text($code) . '1';
-			$currency = currency_label($code) . ' (' . $code . ')';
+			$is_previous = isset($latest[$y->currency]) && (int) $y->id !== $latest[$y->currency];
+			$currency = '<span class="smb-who"><b>' . html_escape($code) . ' → NGN</b>'
+				. '<span class="smb-sub">' . ($is_previous ? 'previous' : html_escape(currency_label($code))) . '</span></span>';
 
 			$row = array();
 			$row[] = $currency;
-			$row[] = $rate;
-			$row[] = x_date($y->date_added);
+			$row[] = number_format((float) $y->rate, 2);
+			$row[] = date('j M Y', strtotime($y->date_added));
 			$data[] = $row;
 		}
 		$output = array(

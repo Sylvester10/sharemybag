@@ -16,4 +16,12 @@ $tiles[] = array(
     'detail' => $payoutReady ? 'Unpaid bookings: ' . (int) ($payout['unpaid_booking_count'] ?? 0) : 'Payout opening balance needs setup.',
 );
 ?>
-<div class="admin-finance-summary"><?php $this->load->view('admin/partials/stat_tiles', array('tiles' => $tiles)); ?></div>
+<div class="admin-finance-summary smb-stats">
+    <?php foreach ($tiles as $tile): ?>
+        <div class="smb-stat">
+            <span><?php echo html_escape($tile['label']); ?></span>
+            <b><?php echo $tile['value']; ?></b>
+            <?php if (isset($tile['detail'])): ?><small><?php echo html_escape($tile['detail']); ?></small><?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>

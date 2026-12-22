@@ -78,7 +78,7 @@ try {
     concurrent_payout_check($db->count_all('traveller_payouts') === 1 && $db->count_all('traveller_payout_items') === 1, 'No duplicate payout or allocation.');
     $model = (new ReflectionClass('ConcurrentPayoutFixture'))->newInstanceWithoutConstructor(); $model->db = $db;
     concurrent_payout_check($model->get_outstanding_summary()['currencies']['GBP']['outstanding'] === '50.00', 'Upcoming and today arrivals remain unpaid after concurrent setup.');
-    $db->query('CREATE TABLE admins (id INT PRIMARY KEY, role VARCHAR(30)) ENGINE=InnoDB');
+    $db->query('CREATE TABLE admins (id INT PRIMARY KEY, name VARCHAR(80), role VARCHAR(30)) ENGINE=InnoDB');
     $db->query('CREATE TABLE shipping_records (id INT PRIMARY KEY, booking_id INT UNIQUE, status VARCHAR(30)) ENGINE=InnoDB');
     foreach ([9,10] as $id) $db->insert('admins',['id'=>$id,'role'=>'super_admin']);
     $db->insert('travellers',['id'=>4,'fullname'=>'Arrived Fixture','travel_date'=>'2026-11-12','arrival_date'=>'2026-11-13']);

@@ -148,12 +148,12 @@ class Booking_presenter
     {
         $status = payment_status_normalize($payment_status);
         if ($status === 'completed') {
-            return '<span class="badge badge-success"><b>Paid</b></span>';
+            return '<span class="smb-pill smb-pill-ok">Paid</span>';
         }
         if ($status === 'canceled') {
-            return '<span class="badge badge-danger"><b>Canceled</b></span>';
+            return '<span class="smb-pill smb-pill-bad">Canceled</span>';
         }
-        return '<span class="badge badge-warning"><b>Pending</b></span>';
+        return '<span class="smb-pill smb-pill-warn">Pending</span>';
     }
 
     public function format_payment_status_text($payment_status)
@@ -189,6 +189,25 @@ class Booking_presenter
     {
         $size = $metrics['total_item_size'] > 0 ? $metrics['total_item_size'] : (float) $fallback_selected_space;
         return $size . ' KG';
+    }
+
+    /** The booking's items, ending with their total size and the full amount of the booking. */
+    public function items_table($booking, $metrics)
+    {
+        $items = (array) $metrics['items'];
+        $currency = $booking->currency;
+        $total = $this->format_money($currency, (float) $booking->total_amount);
+        if (!$items) {
+            return 'No items found<span class="smb-sub">Total ' . $total . '</span>';
+        }
+        $html = '<table class="smb-items"><thead><tr><th>Item</th> <th>Category</th> <th>Size</th> <th>Price</th></tr></thead><tbody>';
+        foreach ($items as $item) {
+            $unit = trim((string) ($item->unit ?? '')) ?: booking_category_unit($item->category ?? '');
+            $html .= ' <tr><td>' . html_escape($item->item_name ?? '—') . '</td> <td>' . html_escape($item->category ?? '—') . '</td> <td>'
+                . (float) ($item->size ?? 0) . ' ' . html_escape($unit) . '</td> <td>' . $this->format_money($currency, (float) ($item->price ?? 0)) . '</td></tr>';
+        }
+
+        return $html . '</tbody><tfoot> <tr><td colspan="2">Total</td> <td>' . $this->format_item_size($metrics, $booking->selected_space) . '</td> <td>' . $total . '</td></tr></tfoot></table>';
     }
 
     public function format_commission($currency_code, $payment_status, $commission)

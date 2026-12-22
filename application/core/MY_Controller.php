@@ -107,7 +107,21 @@ class MY_Controller extends CI_Controller
 	}
 
 
-	public function admin_header($title, $inner_page_title)
+	/** Photos received so far, for a traveller page that is already open. */
+	protected function parcel_photo_updates($bookings, $handovers)
+	{
+		$cells = array();
+		foreach ($bookings as $booking) {
+			$handover = $handovers[(int) $booking->id] ?? null;
+			if ($handover && $handover->received_at) {
+				$cells[(int) $booking->id] = parcel_photo_received_html($handover, $booking->tracking_id ?: '#' . $booking->id, $this->get_admin_role() === 'customer_support');
+			}
+		}
+		$this->output->set_content_type('application/json')->set_output(json_encode(array('cells' => (object) $cells)));
+	}
+
+
+	public function admin_header($title, $inner_page_title, $plain = false)
 	{
 		$admin_details = $this->common_model->get_admin_details($this->session->admin_email ?? $this->session->email);
 		$requested_data = array(
@@ -118,6 +132,7 @@ class MY_Controller extends CI_Controller
 
 		$data['title'] = $title;
 		$data['inner_page_title'] = $inner_page_title;
+		$data['smb_plain'] = $plain; // redesigned pages: no outer panel or title row
 		$data['admin_details'] = $admin_details;
 		$data['ci'] = $this;
 		$role = $admin_details->role ?? 'super_admin';

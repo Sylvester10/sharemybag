@@ -85,38 +85,26 @@ class Unapproved_travellers_ajax extends CI_Model
 
 	public function actions($traveller)
 	{
-		return '<p><a type="button" href="' . base_url('admin_travellers/traveller_profile/' . $traveller->id) . '" class="btn btn-default btn-sm btn-block action-btn clickable"> <i class="las la-user" style="color: green"></i> &nbsp; View Traveller </a></p>
-
-		<p><a type="button" href="' . base_url('admin_travellers/update_traveller/' . $traveller->id) . '" class="btn btn-default btn-sm btn-block action-btn clickable"> <i class="las la-pen" style="color: green"></i> &nbsp; Update Traveller </a></p>
-
-		<hr />
-
-		<p><a type="button" href="#" class="btn btn-default btn-sm btn-block action-btn clickable" data-toggle="modal" data-target="#delete' . $traveller->id . '"> <i class="las la-trash" style="color: red"></i> &nbsp; Delete </a></p>';
+		$id = (int) $traveller->id;
+		return smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . base_url('admin_travellers/traveller_profile/' . $id) . '"')
+			. smb_action('Update Traveller', '<i class="las la-pen" style="color: green"></i>', 'href="' . base_url('admin_travellers/update_traveller/' . $id) . '"')
+			. smb_action('Delete', '<i class="las la-trash" style="color: red"></i>', 'href="#" data-toggle="modal" data-target="#delete' . $id . '"');
 	}
 
 
 	public function options($id)
 	{
-		return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-bars"></i> </a></div>';
+		return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-ellipsis-v"></i> </a></div>';
 	}
 
 
 	public function modal_options($traveller)
 	{
-		return '<div class="modal fade" id="options' . $traveller->id . '" role="dialog">
-			<div class="modal-dialog">
-				<div class="modal-content modal-width">
-					<div class="modal-header">
-						<div class="pull-right">
-							<button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
-						</div>
-						<h4 class="modal-title">Actions: ' . $traveller->fullname . '</h4>
-					</div><!--/.modal-header-->
-					<div class="modal-body">'
-			. $this->actions($traveller) .
-			'</div>
-				</div>
-			</div>
+		return '<div class="modal fade smb-modal smb-modal-sm" id="options' . (int) $traveller->id . '" tabindex="-1" role="dialog">
+			<div class="modal-dialog"><div class="modal-content">
+				' . smb_modal_header(html_escape($traveller->fullname), smb_traveller_modal_sub($traveller)) . '
+				<div class="modal-body">' . $this->actions($traveller) . '</div>
+			</div></div>
 		</div>';
 	}
 

@@ -27,6 +27,7 @@
 	<link href="<?php echo base_url(); ?>assets/admin/build/css/custom.css" rel="stylesheet">
 	<link href="<?php echo base_url(); ?>assets/admin/custom/css/style.css" rel="stylesheet" media="all">
 	<link href="<?php echo base_url(); ?>assets/admin/custom/css/helper.css" rel="stylesheet" media="all">
+	<link href="<?php echo base_url(); ?>assets/admin/custom/css/admin-tables.css?v=<?php echo filemtime(FCPATH . 'assets/admin/custom/css/admin-tables.css'); ?>" rel="stylesheet" media="all">
 
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 

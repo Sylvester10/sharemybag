@@ -2,69 +2,79 @@
 // views/admin/admins/all_admins.php
 
 $role_labels = [
-    'super_admin'       => '<span class="badge badge-danger"><b>Super Admin</b></span>',
-    'customer_support'  => '<span class="badge badge-info"><b>Customer Support</b></span>',
-    'traveller_support' => '<span class="badge badge-warning"><b>Traveller Support</b></span>',
+    'super_admin'       => ['Super Admin', 'smb-pill-info'],
+    'customer_support'  => ['Customer Support', 'smb-pill-mute'],
+    'traveller_support' => ['Traveller Support', 'smb-pill-mute'],
 ];
+$current_email = $this->session->admin_email;
 ?>
 
-<table class="table table-striped table-bordered table-hover" id="admins-table">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Role</th>
-            <th>Shipping Access</th>
-            <th>Date Added</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        <?php foreach ($admins as $i => $a): ?>
-            <tr>
-                <td><?php echo $i + 1; ?></td>
-                <td><?php echo htmlspecialchars($a->name); ?></td>
-                <td><?php echo htmlspecialchars($a->email); ?></td>
-                <td><?php echo htmlspecialchars($a->phone ?? '—'); ?></td>
-                <td><?php echo $role_labels[$a->role] ?? '<span class="badge badge-secondary">' . htmlspecialchars($a->role) . '</span>'; ?></td>
-                <td>
-                    <?php
-                    $has_shipping_access = admin_shipping_access_allowed($a);
-                    ?>
-                    <?php if ($has_shipping_access): ?>
-                        <span class="badge badge-success"><i class="las la-check"></i> Allowed</span>
-                    <?php else: ?>
-                        <span class="badge badge-secondary"><i class="las la-lock"></i> Not allowed</span>
-                    <?php endif; ?>
-                </td>
-                <td><?php echo isset($a->date_added) ? x_date($a->date_added) : '—'; ?></td>
-                <td>
-                    <a href="<?php echo site_url('edit-admin/' . $a->id); ?>"
-                        class="btn btn-sm btn-default" title="Edit">
-                        <i class="las la-pen"></i> Edit
-                    </a>
-                    <?php
-                    // Cannot delete yourself
-                    $current_email = $this->session->admin_email;
-                    if ($a->email !== $current_email): ?>
-                        <a href="<?php echo site_url('delete-admin/' . $a->id); ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this admin account? This cannot be undone.');" title="Delete">
-                            <i class="las la-trash"></i> Delete
-                        </a>
-                    <?php else: ?>
-                        <span class="text-muted small"><i class="las la-lock"></i> (You)</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+<div id="admins-table_filters" hidden>
+    <label class="smb-filter">
+        <span class="sr-only">Role</span>
+        <select id="admins_role_filter" class="smb-select">
+            <option value="">All roles</option>
+            <?php foreach ($role_labels as $role_label): ?>
+                <option value="<?php echo html_escape($role_label[0]); ?>"><?php echo html_escape($role_label[0]); ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+</div>
+<div id="admins-table_actions" hidden>
+    <a href="<?php echo site_url('add-admin'); ?>" class="btn btn-primary smb-dark"><i class="las la-plus" aria-hidden="true"></i> Add admin</a>
+</div>
 
-<script>
-    $(document).ready(function() {
-        $('#admins-table').DataTable({
-            order: []
-        });
-    });
-</script>
+<div class="smb-card">
+    <table class="table smb-table" id="admins-table" style="width:100%">
+        <thead>
+            <tr>
+                <th>Admin</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Shipping access</th>
+                <th>Added</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($admins as $a): ?>
+                <?php
+                $name = trim((string) $a->name);
+                $parts = preg_split('/\s+/', $name);
+                $initials = mb_strtoupper(mb_substr($parts[0] ?? '', 0, 1) . (count($parts) > 1 ? mb_substr(end($parts), 0, 1) : ''));
+                $role = $role_labels[$a->role] ?? [ucwords(str_replace('_', ' ', (string) $a->role)), 'smb-pill-mute'];
+                ?>
+                <tr>
+                    <td data-order="<?php echo html_escape($name); ?>">
+                        <span class="smb-idc">
+                            <span class="smb-av" aria-hidden="true"><?php echo html_escape($initials); ?></span>
+                            <span class="smb-who"><b><?php echo html_escape($name); ?></b></span>
+                        </span>
+                    </td>
+                    <td><?php echo html_escape($a->email); ?></td>
+                    <td><?php echo html_escape($a->phone ?: '—'); ?></td>
+                    <td><span class="smb-pill <?php echo $role[1]; ?>"><?php echo html_escape($role[0]); ?></span></td>
+                    <td>
+                        <?php if (admin_shipping_access_allowed($a)): ?>
+                            <span class="smb-pill smb-pill-ok">Yes</span>
+                        <?php else: ?>
+                            <span class="smb-no">No</span>
+                        <?php endif; ?>
+                    </td>
+                    <td data-order="<?php echo isset($a->date_added) ? html_escape($a->date_added) : ''; ?>"><?php echo isset($a->date_added) ? date('j M Y', strtotime($a->date_added)) : '—'; ?></td>
+                    <td>
+                        <div class="smb-acts">
+                            <a href="<?php echo site_url('edit-admin/' . $a->id); ?>" class="btn btn-default btn-sm"><i class="las la-pen" aria-hidden="true"></i> Edit</a>
+                            <?php if ($a->email !== $current_email): ?>
+                                <a href="<?php echo site_url('delete-admin/' . $a->id); ?>" class="btn btn-danger btn-sm" onclick="return confirm('Delete this admin account? This cannot be undone.');"><i class="las la-trash" aria-hidden="true"></i> Delete</a>
+                            <?php else: ?>
+                                <span class="smb-muted">(You)</span>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

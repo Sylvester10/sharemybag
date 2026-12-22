@@ -1,18 +1,13 @@
 <!-- views/admin/admins/edit_admin.php -->
 
-<div class="new-item admin-page-actions">
-    <a class="btn btn-default btn-sm admin-back-btn" href="<?php echo site_url('all_admins'); ?>">
-        <i class="las la-arrow-left"></i> Back to Admins
-    </a>
-</div>
+<a class="btn btn-default btn-sm smb-back" href="<?php echo site_url('all_admins'); ?>"><i class="las la-arrow-left" aria-hidden="true"></i> Back to admins</a>
 
-<div class="row admin-form-grid">
-    <div class="col-md-6 col-sm-12">
-        <div class="admin-panel-card ">
-            <h2>Edit Admin: <?php echo htmlspecialchars($y->name); ?></h2>
-            <p class="admin-form-note">Use role changes carefully. Access controls here affect the live admin surface immediately.</p>
-
-                <?php echo form_open(site_url('edit_admin_ajax/' . $y->id), ['id' => 'edit_admin_form']); ?>
+<div class="smb-form-page">
+    <div class="smb-card">
+        <div class="smb-bar"><div class="smb-bar-title"><h2>Edit admin</h2></div></div>
+            <?php echo form_open(site_url('edit_admin_ajax/' . $y->id), ['id' => 'edit_admin_form']); ?>
+            <div class="smb-card-body">
+                <p class="smb-modal-note">Role changes take effect on the admin straight away.</p>
 
                 <div class="form-group">
                     <label>Full Name <span class="text-danger">*</span></label>
@@ -78,8 +73,8 @@
                 ?>
                 <div class="form-group">
                     <input type="hidden" name="can_manage_shipping" value="0">
-                    <div class="checkbox">
-                        <label for="canManageShippingEdit">
+                    <div>
+                        <label class="smb-check" for="canManageShippingEdit">
                             <input type="checkbox" id="canManageShippingEdit" name="can_manage_shipping" value="1"
                                 <?php echo $shipping_access_checked ? 'checked' : ''; ?>
                                 <?php echo $automatic_shipping ? 'disabled' : ''; ?>>
@@ -106,17 +101,17 @@
                     <input type="password" name="c_password" class="form-control"
                         placeholder="Repeat new password">
                 </div>
-
-                <div class="admin-form-actions">
-                    <button type="submit" class="btn btn-primary">
+            </div>
+            <div class="smb-card-foot">
+                    <button type="submit" class="btn btn-primary smb-dark">
                         <i class="las la-save me-1"></i> Save Changes
                     </button>
                     <a href="<?php echo site_url('all_admins'); ?>" class="btn btn-default">Cancel</a>
                 </div>
-
-                <?php echo form_close(); ?>
-        </div>
+            <?php echo form_close(); ?>
     </div>
+
+    <?php $this->load->view('admin/admins/role_permissions'); ?>
 </div>
 
 <script>

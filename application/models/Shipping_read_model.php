@@ -201,7 +201,8 @@ class Shipping_read_model extends \MY_Model
             bookings.traveller_destination,
             bookings.delivery_status,
             bookings.date_added,
-            shipping_records.id AS shipping_record_id
+            shipping_records.id AS shipping_record_id,
+            shipping_records.status AS shipping_status
         ');
         $this->db->from('bookings');
         $this->db->join('travellers', 'travellers.id = bookings.traveller_id', 'left');
@@ -212,6 +213,7 @@ class Shipping_read_model extends \MY_Model
         $this->db->where('bookings.payment_status', 'completed');
         $this->db->group_start();
         $this->db->like('bookings.tracking_id', $query);
+        $this->db->or_like('shipping_records.carrier_tracking_id', $query);
         $this->db->or_like('bookings.user_fullname', $query);
         $this->db->or_like('bookings.user_email', $query);
         $this->db->or_like('users.number', $query);

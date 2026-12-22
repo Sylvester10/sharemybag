@@ -18,44 +18,60 @@ $format = function ($field, $value) {
     if ($field === 'is_verified') { return array(0 => 'Unverified', 1 => 'Pending', 2 => 'Approved')[(int) $value] ?? (string) $value; }
     if ($field === 'account_status') { return (int) $value ? 'Active' : 'Blocked'; }
     return (string) $value;
+};
+$icons = array('details_updated' => 'la-pen', 'identity_updated' => 'la-id-card', 'phone_cleared' => 'la-phone-slash',
+    'phone_verified' => 'la-phone', 'signin_methods_updated' => 'la-key', 'phone_signin_updated' => 'la-key',
+    'signed_in' => 'la-sign-in-alt', 'signed_out' => 'la-sign-out-alt', 'admin_access' => 'la-user-shield',
+    'registration_email_sent' => 'la-envelope', 'registration_email_failed' => 'la-exclamation-circle');
+$when = function ($raw) {
+    $time = strtotime((string) $raw);
+    return $time ? date('j M Y, g:i A', $time) : (string) $raw;
 }; ?>
 <?php if (!$available): ?>
-    <p class="text-muted">Activity History is not available yet.</p>
+    <div class="smb-tl-empty"><i class="las la-history" aria-hidden="true"></i><span>Activity History is not available yet.</span></div>
 <?php elseif (!$rows): ?>
-    <p class="text-muted">No activity recorded yet.</p>
+    <div class="smb-tl-empty"><i class="las la-history" aria-hidden="true"></i><span>No activity recorded yet.</span></div>
 <?php else: ?>
+    <ol class="smb-tl">
     <?php foreach ($rows as $entry): ?>
-        <div class="panel panel-default">
-            <div class="panel-heading">
-                <strong><?= html_escape($events[$entry->event] ?? 'Account updated') ?></strong>
-                <div class="small text-muted">
-                    <?= html_escape($entry->date_added) ?> &middot;
-                    <?= html_escape(ucfirst($entry->actor_type) . ': ' . $entry->actor_name) ?>
+        <?php
+        $changes = json_decode((string) $entry->changes, true);
+        $failed = $entry->event === 'registration_email_failed';
+        ?>
+        <li class="smb-tl-item<?= $failed ? ' is-failed' : '' ?>">
+            <span class="smb-tl-dot"><i class="las <?= $icons[$entry->event] ?? 'la-user-edit' ?>" aria-hidden="true"></i></span>
+            <div class="smb-tl-body">
+                <div class="smb-tl-head">
+                    <b><?= html_escape($events[$entry->event] ?? 'Account updated') ?></b>
+                    <time datetime="<?= html_escape($entry->date_added) ?>"><?= html_escape($when($entry->date_added)) ?></time>
+                </div>
+                <div class="smb-tl-meta">
+                    <?= html_escape(ucfirst($entry->actor_type)) ?>: <?= html_escape($entry->actor_name) ?>
                     <?php if ($entry->method): ?> &middot; <?= html_escape($methods[$entry->method] ?? $entry->method) ?><?php endif; ?>
                 </div>
-            </div>
-            <?php $changes = json_decode((string) $entry->changes, true); ?>
-            <?php if (is_array($changes) && $changes): ?>
-                <div class="table-responsive">
-                    <table class="table table-bordered" style="margin-bottom:0;table-layout:fixed">
-                        <thead><tr><th scope="col">Field</th><th scope="col">Previous</th><th scope="col">New</th></tr></thead>
-                        <tbody>
+                <?php if (is_array($changes) && $changes): ?>
+                    <div class="smb-tl-changes">
                         <?php foreach ($changes as $field => $values): ?>
                             <?php if (!isset(User_activity_model::FIELDS[$field])) { continue; } ?>
-                            <tr style="overflow-wrap:anywhere">
-                                <td><?= html_escape(User_activity_model::FIELDS[$field]) ?></td>
-                                <td><?= html_escape($format($field, $values['before'] ?? null)) ?></td>
-                                <td><?= html_escape($format($field, $values['after'] ?? null)) ?></td>
-                            </tr>
+                            <div class="smb-tl-change">
+                                <span class="smb-tl-field"><?= html_escape(User_activity_model::FIELDS[$field]) ?></span>
+                                <span class="smb-tl-values">
+                                    <span class="smb-tl-old"><?= html_escape($format($field, $values['before'] ?? null)) ?></span>
+                                    <i class="las la-arrow-right" aria-label="changed to"></i>
+                                    <span class="smb-tl-new"><?= html_escape($format($field, $values['after'] ?? null)) ?></span>
+                                </span>
+                            </div>
                         <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </li>
     <?php endforeach; ?>
+    </ol>
 <?php endif; ?>
-<div class="text-center">
-    <?php if ($page > 1): ?><button type="button" class="btn btn-default btn-sm" data-activity-page="<?= $page - 1 ?>">Newer</button><?php endif; ?>
-    <?php if ($more): ?><button type="button" class="btn btn-default btn-sm" data-activity-page="<?= $page + 1 ?>">Older</button><?php endif; ?>
+<?php if ($page > 1 || $more): ?>
+<div class="smb-tl-pager">
+    <?php if ($page > 1): ?><button type="button" class="btn btn-default btn-sm" data-activity-page="<?= $page - 1 ?>"><i class="las la-angle-left" aria-hidden="true"></i> Newer</button><?php endif; ?>
+    <?php if ($more): ?><button type="button" class="btn btn-default btn-sm" data-activity-page="<?= $page + 1 ?>">Older <i class="las la-angle-right" aria-hidden="true"></i></button><?php endif; ?>
 </div>
+<?php endif; ?>

@@ -170,10 +170,12 @@ $last_dropoff = $dropoff_dates ? max($dropoff_dates) : null;
                     <label class="sender-card book-option booking-payment-card">
                         <input class="booking-payment-input" type="radio" name="payment_method" id="stripe" value="stripe">
                         <span><strong>Stripe</strong><small>Card · <?= html_escape($currency) ?></small></span>
+                        <img class="book-pay-logo" src="<?= base_url('assets/general/stripe.svg') ?>" alt="">
                     </label>
                     <label class="sender-card book-option booking-payment-card">
                         <input class="booking-payment-input" type="radio" name="payment_method" id="paystack" value="paystack" checked>
                         <span><strong>Paystack</strong><small>Card or transfer <span data-book-vat-copy hidden>· VAT applies</span></small></span>
+                        <img class="book-pay-logo is-paystack" src="<?= base_url('assets/general/paystack.svg') ?>" alt="">
                     </label>
                 </div>
                 <p class="book-meta">Pay with your own card. Paying with someone else’s card requires extra ID checks.</p>

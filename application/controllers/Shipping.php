@@ -28,29 +28,24 @@ class Shipping extends MY_Controller
 
     public function index()
     {
-        $summary = $this->shipping_read_model->get_shipping_dashboard_summary();
-        $data['tiles'] = array(
-            array('label' => 'Shipping Records', 'value' => $summary->created_records, 'icon' => 'fa fa-truck', 'class' => 'custom-bg-blue'),
-            array('label' => 'Awaiting Collection', 'value' => $summary->awaiting_collection_records, 'icon' => 'fa fa-archive', 'class' => 'custom-bg-blue'),
-            array('label' => 'In Transit', 'value' => $summary->in_transit_records, 'icon' => 'fa fa-clock-o', 'class' => 'custom-bg-blue'),
-            array('label' => 'Completed', 'value' => $summary->completed_records, 'icon' => 'fa fa-check-circle', 'class' => 'custom-bg-blue'),
-        );
+        $this->load->model('ajax/shipping/shipping_records_ajax', 'shipping_records');
+        $statuses = shipping_status_creation_options();
+        $data['status_options'] = array_combine($statuses, $statuses);
+        $data['delete_modal'] = $this->renderDeleteShippingModal(0, '');
+        $data['country_options'] = $this->shipping_records->country_options();
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();
         $data['current_admin_id'] = (int) $this->admin_details->id;
         $data['lock_staff_selection'] = ($this->admin_details->role ?? '') !== 'super_admin';
 
-        $inner_page_title = 'Shipping Records (' . $summary->created_records . ')';
-        $this->admin_header('Admin', $inner_page_title);
+        $this->admin_header('Shipping', 'Shipping', true);
         $this->load->view('admin/shipping/all_shipping', $data);
         $this->admin_footer();
     }
 
     public function arrivals()
     {
-        $count = $this->arrivals_model->count_all_records();
-        $pageTitle = 'Arrivals (' . $count . ')';
-        $this->admin_header('Admin', $pageTitle);
+        $this->admin_header('Arrivals', 'Arrivals', true);
         $this->load->view('admin/travellers/arrivals', array('can_record_payout' => ($this->admin_details->role ?? '') === 'super_admin'));
         $this->admin_footer();
     }
@@ -63,22 +58,39 @@ class Shipping extends MY_Controller
         $payoutStates = array();
         if ($canRecordPayout) {
             $this->load->model('traveller_payout_model');
-            $payoutStates = $this->traveller_payout_model->get_arrival_payout_statuses(array_map(function ($row) { return (int) $row->id; }, $list));
+            $payoutStates = $this->traveller_payout_model->get_arrival_payout_summaries(array_map(function ($row) { return (int) $row->id; }, $list));
         }
 
         $this->load->model('parcel_handover_model');
         $arrivals = $this->parcel_handover_model->arrival_summary(array_map(function ($row) { return (int) $row->id; }, $list));
 
+        $sub = static function ($text) {
+            return trim((string) $text) === '' ? '' : '<span class="smb-sub">' . html_escape($text) . '</span>';
+        };
         foreach ($list as $traveller) {
-            $data[] = array(
-                $this->arrivals_model->action_menu($traveller, $canRecordPayout, $payoutStates[(int) $traveller->id] ?? '') . $this->arrivedControl($traveller, $arrivals[(int) $traveller->id] ?? null),
-                $traveller->arrival_date ? x_date($traveller->arrival_date) : 'N/A',
-                html_escape($traveller->fullname),
-                html_escape($traveller->phone),
-                html_escape($traveller->email),
-                html_escape(traveller_destination_label($traveller->arrival_state, $traveller->destination, $traveller->destination_area ?? '')),
-                (int) $traveller->booking_count,
+            $shipping = $traveller->arrival_lifecycle;
+            $shippingLabels = array('Needs Shipping'=>'Needs shipping', 'Partially Arranged'=>$traveller->shipping_count . ' of ' . $traveller->booking_count . ' arranged', 'Fully Arranged'=>'Fully arranged', 'Cleared'=>'Cleared');
+            $shippingTones = array('Needs Shipping'=>'warn', 'Partially Arranged'=>'info', 'Fully Arranged'=>'ok', 'Cleared'=>'ok');
+            $row = array(
+                $this->arrivals_model->action_menu($traveller, $canRecordPayout),
+                $traveller->arrival_date ? x_date($traveller->arrival_date) : '—',
+                html_escape($traveller->fullname) . $this->arrivedControl($traveller, $arrivals[(int) $traveller->id] ?? null) . smb_contact('phone', $traveller->phone) . smb_contact('email', $traveller->email),
+                smb_country($traveller->destination) . $sub(implode(', ', array_filter(array($traveller->destination_area ?? '', $traveller->arrival_state)))) . $sub($traveller->arrival_airport) . $sub($traveller->airline),
+                (int) $traveller->booking_count . ((int) $traveller->booking_count === 1 ? ' booking' : ' bookings') . $sub((float) $traveller->booked_kg . ' kg'),
+                '<span class="smb-pill smb-pill-' . $shippingTones[$shipping] . '">' . html_escape($shippingLabels[$shipping]) . '</span>',
             );
+            if ($canRecordPayout) {
+                $state = $payoutStates[(int) $traveller->id] ?? array('status'=>'unavailable');
+                $tones = array('paid'=>'ok', 'unpaid'=>'warn', 'review'=>'warn', 'unavailable'=>'mute');
+                $labels = array('paid'=>'Paid', 'unpaid'=>'Outstanding', 'review'=>'Review', 'unavailable'=>'Unavailable');
+                $status = $state['status'];
+                $payout = '<span class="smb-pill smb-pill-' . $tones[$status] . '">' . $labels[$status] . '</span>';
+                foreach ($state['outstanding'] ?? array() as $currency => $amount) {
+                    $payout .= $sub(($currency === 'GBP' ? '£' : 'CA$') . $amount);
+                }
+                $row[] = $payout;
+            }
+            $data[] = $row;
         }
 
         echo json_encode(array(
@@ -90,15 +102,15 @@ class Shipping extends MY_Controller
         ));
     }
 
-    // Under the Actions button: one click moves their parcels to Arrived.
+    // Beside the traveller's name: one click moves their parcels to Arrived.
     private function arrivedControl($traveller, $summary)
     {
         if (!$summary) { return ''; }
         if ($summary['ready']) {
-            return '<div class="text-center"><button type="button" class="btn btn-primary btn-xs admin-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button></div>';
+            return ' <button type="button" class="btn btn-primary btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button>';
         }
-        $badge = $summary['arrived'] ? '<div class="text-center">' . smb_badge('Arrived', 'badge-success') . '</div>' : '';
-        return $badge . ($summary['waiting'] ? '<div class="text-center"><small class="text-muted">' . count($summary['waiting']) . ' without a photo</small></div>' : '');
+        $pill = $summary['arrived'] ? ' <span class="smb-pill smb-pill-ok">Arrived</span>' : '';
+        return $pill . ($summary['waiting'] ? '<span class="smb-sub">' . count($summary['waiting']) . ' without a photo</span>' : '');
     }
 
     public function mark_arrived_ajax($travellerId)
@@ -125,14 +137,17 @@ class Shipping extends MY_Controller
         $data['y'] = $traveller;
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id((int) $id);
         $this->load->model('parcel_handover_model');
+        if ($this->input->get('photos')) {
+            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']));
+            return;
+        }
         $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();
         $data['current_admin_id'] = (int) $this->admin_details->id;
         $data['lock_staff_selection'] = ($this->admin_details->role ?? '') !== 'super_admin';
         $data['is_super_admin'] = ($this->admin_details->role ?? '') === 'super_admin';
-
-        $this->admin_header($pageTitle, $pageTitle);
+        $this->admin_header($pageTitle, $pageTitle, true);
         $this->load->view('admin/travellers/arrival_profile', $data);
         $this->admin_footer();
     }
@@ -144,30 +159,25 @@ class Shipping extends MY_Controller
         $data = array();
 
         foreach ($list as $row) {
-            $shippingExists = !empty($row->shipping_record_id);
-            $actions = $this->renderActionMenu($row->booking_id, $row->tracking_id, $shippingExists);
-            $staff = $this->renderStaffCell($row->staff_name ?? '', $row->staff_role ?? '');
-            $user = $this->renderPersonCard($row->user_fullname, $row->user_phone ?: '', $row->user_email);
-            $traveller = $this->renderPersonCard($row->traveller_name, $row->traveller_contact, $row->traveller_email);
-            $pickupAddress = trim((string) $row->pickup_address) ?: 'Not available';
-            $dropoffAddress = $row->dropoff_address ?: $this->composeAddress($row->receiver_address, $row->receiver_locality, $row->receiver_postcode);
-            $country = $row->pickup_country ?: $this->inferPickupCountryFromRow($row);
-            $courier = $row->courier ? html_escape($row->courier) : '<span class="text-muted">Not Assigned</span>';
-            $status = shipping_status_badge($row->status ?: 'Awaiting Collection');
-            $dateAdded = $row->date_added ? x_datetime_full($row->date_added) : x_datetime_full($row->booking_date_added);
-
+            $viewUrl = html_escape(base_url('shipping/view_shipping/' . (int) $row->booking_id));
+            $pickup = trim((string) $row->pickup_address) ?: 'Not available';
+            $dropoff = $row->dropoff_address ?: $this->composeAddress($row->receiver_address, $row->receiver_locality, $row->receiver_postcode);
+            $dateAdded = strtotime($row->date_added ?: $row->booking_date_added);
             $data[] = array(
-                $actions,
-                $status,
-                $courier,
-                '<code>' . html_escape($row->carrier_tracking_id) . '</code>',
-                $user,
-                $traveller,
-                nl2br(html_escape($pickupAddress)),
-                nl2br(html_escape($dropoffAddress)),
-                html_escape($country),
-                $dateAdded,
-                $staff,
+                '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#shippingActions"'
+                    . ' data-booking-id="' . (int) $row->booking_id . '" data-reference="' . html_escape($row->tracking_id) . '"'
+                    . ' aria-label="Shipping actions for ' . html_escape($row->tracking_id) . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>',
+                admin_record_status_pill(shipping_status_normalize($row->status)),
+                '<a class="smb-mono" href="' . $viewUrl . '">' . html_escape($row->tracking_id) . '</a>',
+                '<div class="smb-who"><b>' . html_escape($row->courier ?: 'Not Assigned') . '</b>'
+                    . '<span class="smb-sub smb-mono">' . html_escape($row->carrier_tracking_id) . '</span></div>',
+                $this->renderPersonCard($row->user_fullname, $row->user_phone, $row->user_email),
+                $this->renderPersonCard($row->traveller_name, $row->traveller_contact, $row->traveller_email),
+                '<div class="shipping-route"><div><i class="las la-box" aria-hidden="true"></i><span><span class="sr-only">Pickup: </span>' . nl2br(html_escape($pickup)) . '</span></div>'
+                    . '<div class="smb-sub"><i class="las la-map-marker-alt" aria-hidden="true"></i><span><span class="sr-only">Drop-off: </span>' . nl2br(html_escape($dropoff ?: 'Not available')) . '</span></div></div>',
+                smb_country($row->display_country),
+                $dateAdded === false ? '—' : date('j M Y', $dateAdded),
+                $this->renderStaffCell($row->staff_name ?? '', $row->staff_role ?? ''),
             );
         }
 
@@ -204,8 +214,9 @@ class Shipping extends MY_Controller
             $result['context']['request_key'] = bin2hex(random_bytes(16));
             $result['context']['history'] = array_map(function ($row) {
                 return array('amount' => $row->amount, 'currency' => $row->currency,
-                    'recorded_at' => x_datetime_full($row->recorded_at),
-                    'source' => $row->source === 'opening_balance' ? 'Opening Balance' : 'Marked as Paid');
+                    'recorded_at' => x_date($row->recorded_at), 'time' => date('H:i', strtotime($row->recorded_at)),
+                    'by' => $row->recorded_by,
+                    'source' => $row->source === 'opening_balance' ? 'Opening balance' : 'Payout');
             }, $this->traveller_payout_model->get_traveller_history((int) $travellerId));
         }
         $this->jsonResponse(!empty($result['status']), $result['msg'] ?? '', $result);
@@ -247,6 +258,7 @@ class Shipping extends MY_Controller
                 'booking_id' => (int) $row->id,
                 'tracking_id' => $row->tracking_id,
                 'shipping_exists' => !empty($row->shipping_record_id),
+                'shipping_status' => !empty($row->shipping_record_id) ? shipping_status_normalize($row->shipping_status) : null,
                 'user' => trim($row->user_fullname),
                 'traveller' => trim($row->traveller_name),
                 'pickup_address' => trim((string) $row->traveller_pickup_address),
@@ -368,7 +380,8 @@ class Shipping extends MY_Controller
         $data['current_admin_id'] = (int) $this->admin_details->id;
         $data['lock_staff_selection'] = ($this->admin_details->role ?? '') !== 'super_admin';
         $pageTitle = 'Shipping Details: ' . $record->carrier_tracking_id;
-        $this->admin_header($pageTitle, $pageTitle);
+        $data['delete_modal'] = $this->renderDeleteShippingModal((int) $bookingId, $record->booking_tracking_id);
+        $this->admin_header($pageTitle, $pageTitle, true);
         $this->load->view('admin/shipping/view_shipping', $data);
         $this->admin_footer();
     }
@@ -417,41 +430,6 @@ class Shipping extends MY_Controller
         );
     }
 
-    private function renderActionMenu($bookingId, $trackingId, $shippingExists)
-    {
-        $modalId = 'shippingOptions' . (int) $bookingId;
-        $button = '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#' . $modalId . '" title="Options"><i class="fa fa-navicon"></i></a></div>';
-
-        $actions = '';
-        if ($shippingExists) {
-            $actions .= '<p><a type="button" href="' . base_url('shipping/view_shipping/' . $bookingId) . '" class="btn btn-default btn-sm btn-block action-btn clickable"><i class="fa fa-eye" style="color: green"></i> &nbsp; View Shipping</a></p>';
-            $actions .= '<p><a type="button" href="#" class="btn btn-default btn-sm btn-block action-btn clickable open-edit-shipping" data-booking-id="' . $bookingId . '" data-dismiss="modal"><i class="fa fa-pencil" style="color: blue"></i> &nbsp; Edit Shipping</a></p>';
-            $actions .= '<p><a type="button" href="#" class="btn btn-default btn-sm btn-block action-btn clickable open-status-shipping" data-booking-id="' . $bookingId . '" data-dismiss="modal"><i class="fa fa-refresh" style="color: orange"></i> &nbsp; Update Status</a></p>';
-            $actions .= '<p><a type="button" href="#" class="btn btn-default btn-sm btn-block action-btn clickable" data-toggle="modal" data-target="#delete' . $bookingId . '"><i class="fa fa-trash" style="color: red"></i> &nbsp; Delete</a></p>';
-        } else {
-            $actions .= '<p><a type="button" href="#" class="btn btn-default btn-sm btn-block action-btn clickable open-create-shipping" data-booking-id="' . $bookingId . '" data-dismiss="modal"><i class="fa fa-plus" style="color: green"></i> &nbsp; Add Shipping</a></p>';
-        }
-
-        $modal = '
-        <div class="modal fade" id="' . $modalId . '" role="dialog">
-            <div class="modal-dialog">
-                <div class="modal-content modal-width">
-                    <div class="modal-header">
-                        <div class="pull-right">
-                            <button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" title="Close"> &times;</button>
-                        </div>
-                        <h4 class="modal-title">Shipping Actions: ' . html_escape($trackingId) . '</h4>
-                    </div>
-                    <div class="modal-body">' . $actions . '</div>
-                </div>
-            </div>
-        </div>';
-
-        $deleteModal = $shippingExists ? $this->renderDeleteShippingModal($bookingId, $trackingId) : '';
-
-        return $button . $modal . $deleteModal;
-    }
-
 	private function renderDeleteShippingModal($bookingId, $trackingId)
 	{
 		$bookingId = (int) $bookingId;
@@ -459,33 +437,24 @@ class Shipping extends MY_Controller
 		$csrfName = html_escape($this->security->get_csrf_token_name());
 		$csrfHash = html_escape($this->security->get_csrf_hash());
 
-		return '<div class="modal fade" id="delete' . $bookingId . '" role="dialog">
+		return '<div class="modal fade" id="' . ($bookingId ? 'delete' . $bookingId : 'shippingListDelete') . '" role="dialog">
 			<div class="modal-dialog"><div class="modal-content">
 				<div class="modal-header"><button class="btn btn-danger btn-sm modal_close_btn pull-right" data-dismiss="modal" title="Close">&times;</button>
-					<h4 class="modal-title">Delete: ' . html_escape($trackingId) . '</h4></div>
+					<h4 class="modal-title">Delete: <span class="shipping-delete-reference">' . html_escape($trackingId) . '</span></h4></div>
 				<div class="modal-body">Are you sure you want to permanently delete this shipping record?</div>
-				<div class="modal-footer"><form method="post" action="' . $action . '">
+				<div class="modal-footer shipping-confirm-footer"><button type="button" data-dismiss="modal" class="btn btn-default"><i class="las la-times" aria-hidden="true"></i> No, Cancel</button><form method="post" action="' . $action . '">
 					<input type="hidden" name="' . $csrfName . '" value="' . $csrfHash . '">
-					<button type="submit" class="btn btn-sm btn-danger">Yes, Delete</button>
-				</form><button data-dismiss="modal" class="btn btn-sm">No, Cancel</button></div>
+					<button type="submit" class="btn btn-sm btn-danger"><i class="las la-trash" aria-hidden="true"></i> Yes, Delete</button>
+				</form></div>
 			</div></div>
 		</div>';
 	}
 
     private function renderPersonCard($name, $phone, $email)
     {
-        $lines = array();
-        $lines[] = '<strong>' . html_escape($name ?: 'N/A') . '</strong>';
+        $html = '<div class="smb-who"><b>' . html_escape($name ?: 'N/A') . '</b>';
 
-        if ($phone !== '') {
-            $lines[] = '<span><i class="fa fa-phone"></i> ' . html_escape($phone) . '</span>';
-        }
-
-        if ($email !== '') {
-            $lines[] = '<span><i class="fa fa-envelope"></i> ' . html_escape($email) . '</span>';
-        }
-
-        return '<div class="admin-shipping-person">' . implode('<br>', $lines) . '</div>';
+        return $html . smb_contact('phone', $phone) . smb_contact('email', $email) . '</div>';
     }
 
     private function renderStaffCell($name, $role)
@@ -496,7 +465,7 @@ class Shipping extends MY_Controller
 
         $designation = $role ? ucwords(str_replace('_', ' ', $role)) : 'Staff';
 
-        return '<div class="admin-shipping-person"><strong>' . html_escape($name) . '</strong><br><span class="text-muted">' . html_escape($designation) . '</span></div>';
+        return '<div class="smb-who"><b>' . html_escape($name) . '</b><span class="smb-sub">' . html_escape($designation) . '</span></div>';
     }
 
     private function composeAddress($address, $locality, $postcode)

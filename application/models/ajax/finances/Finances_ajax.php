@@ -39,7 +39,7 @@ class Finances_ajax extends CI_Model
 	}
 
 	var $table = 'bookings';
-	var $column_order = array(null, 'bookings.traveller_departure_date', 'bookings.traveller_name', 'travellers.original_bag_space', null, 'bookings.total_amount', 'bookings.service_charge', null, null, 'bookings.insurance', null, null, 'bookings.traveller_commission', null, 'bookings.payment_method', 'bookings.tracking_id');
+	var $column_order = array('bookings.tracking_id', 'bookings.traveller_departure_date', 'bookings.traveller_name', 'travellers.original_bag_space', null, 'bookings.total_amount', 'bookings.service_charge', null, null, 'bookings.insurance', null, null, 'bookings.traveller_commission', null, 'bookings.payment_method');
 	var $column_search = array('bookings.traveller_departure_date', 'bookings.traveller_name', 'travellers.original_bag_space', 'bookings.user_fullname', 'bookings.payment_method', 'bookings.tracking_id');
 	var $order = array('bookings.date_added' => 'desc', 'bookings.id' => 'desc');
 
@@ -190,7 +190,7 @@ class Finances_ajax extends CI_Model
 
 	public function options($id)
 	{
-		return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-bars"></i> </a></div>';
+		return '<div class="text-center"><a type="button" href="#" class="btn btn-primary btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options' . $id . '" title="Options"> <i class="las la-ellipsis-v"></i> </a></div>';
 	}
 
 

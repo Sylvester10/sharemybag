@@ -28,7 +28,7 @@ $bookingView = file_get_contents($root . '/application/views/admin/bookings/view
 
 arrival_workflow_assert(strpos($arrivalsAjax, 'View Bookings') === false, 'Arrivals must not expose a duplicate View Bookings action.');
 arrival_workflow_assert(strpos($arrivalsAjax, 'View Traveller') !== false, 'Arrivals must retain View Traveller.');
-arrival_workflow_assert(strpos($arrivalProfile, '<b>Additional Information:</b>') !== false, 'Arrival traveller details must display Additional Information.');
+arrival_workflow_assert(strpos($arrivalProfile, '<dt>Additional information</dt>') !== false, 'Arrival traveller details must display Additional Information.');
 
 foreach (array('View Booking', 'Book Shipping', 'Move Parcel', 'Cancel Parcel') as $action) {
     arrival_workflow_position($arrivalProfile, $action, 'Shared traveler booking actions must retain ' . $action . '.');
