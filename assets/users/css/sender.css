@@ -27,7 +27,7 @@
     --bs-body-font-family: 'Figtree', sans-serif;
     background: #fff;
     color: var(--sender-ink);
-    font: 400 15px/1.5 var(--bs-body-font-family);
+    font: 400 13px/1.5 var(--bs-body-font-family);
     font-family: var(--bs-body-font-family) !important;
 }
 .sender-page #preloader {
@@ -95,7 +95,7 @@
     padding: 10px;
     border-radius: 7px;
     color: var(--sender-ink-soft);
-    font-size: 16px;
+    font-size: 15px;
     line-height: 25px;
     font-weight: 400;
     text-decoration: none;
@@ -130,7 +130,7 @@
 .sender-account strong {
     display: block;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 13px;
 }
 .sender-account small {
     display: block;
@@ -166,7 +166,7 @@
     border-radius: 50%;
     background: var(--sender-orange-tint);
     color: var(--sender-orange-text);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 }
 .sender-mobile-header,
@@ -216,7 +216,7 @@
     font-weight: 600;
 }
 .sender-heading .sender-meta {
-    font-size: 15px;
+    font-size: 13px;
 }
 .sender-main strong {
     font-weight: 600;
@@ -242,7 +242,7 @@
 .sender-meta,
 .sender-card small,
 .sender-section-heading p {
-    font: 400 14px/1.5 var(--bs-body-font-family);
+    font: 400 13px/1.5 var(--bs-body-font-family);
     color: var(--sender-muted);
 }
 .sender-section-heading h2,
@@ -253,7 +253,7 @@
 }
 .sender-section-heading > a {
     color: var(--sender-ink);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
 }
 .sender-section-heading > a:hover {
@@ -271,7 +271,7 @@
     border-radius: 10px;
     background: var(--sender-ink);
     color: #fff;
-    font: 400 15px/1.3 var(--bs-body-font-family);
+    font: 400 13px/1.3 var(--bs-body-font-family);
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
@@ -302,7 +302,7 @@
 .sender-button-small {
     min-height: var(--sender-control);
     padding-inline: 18px;
-    font-size: 15px;
+    font-size: 13px;
 }
 .sender-button-small > i {
     font-size: 16px;
@@ -362,7 +362,7 @@ a.sender-card:hover {
 .sender-banner p,
 .sender-banner-label {
     color: var(--sender-dark-muted);
-    font-size: 15px;
+    font-size: 13px;
 }
 .sender-banner .sender-button {
     background: var(--sender-brand);
@@ -412,7 +412,7 @@ a.sender-card:hover {
     gap: 10px;
     align-items: center;
     color: var(--sender-dark-muted);
-    font-size: 14px;
+    font-size: 13px;
 }
 .sender-progress span { white-space: nowrap; }
 .sender-progress progress {
@@ -593,7 +593,7 @@ div.sender-home-side {
     color: var(--sender-ink);
 }
 .sender-stat small {
-    font-size: 15px;
+    font-size: 13px;
 }
 .sender-stat strong {
     display: block;
@@ -746,7 +746,7 @@ a.sender-stat:hover,
     border-radius: 999px;
     background: #fff;
     color: var(--sender-ink);
-    font-size: 15px;
+    font-size: 13px;
     text-decoration: none;
 }
 .sender-route-chip:hover {
@@ -757,7 +757,7 @@ a.sender-stat:hover,
     border: 0;
     background: rgb(255 255 255 / 8%);
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 500;
     padding-block: 10px;
 }
@@ -787,7 +787,7 @@ a.sender-stat:hover,
     padding-inline-start: 12px;
     background-color: #fff;
     color: var(--sender-ink);
-    font: 400 15px/1.3 var(--bs-body-font-family);
+    font: 400 13px/1.3 var(--bs-body-font-family);
 }
 .sender-route-field select:focus {
     border-color: var(--sender-brand);
@@ -960,7 +960,7 @@ a.sender-stat:hover,
 }
 .sender-result-route p {
     color: var(--sender-muted);
-    font-size: 14px;
+    font-size: 13px;
 }
 .sender-result-flight {
     display: flex;
@@ -994,7 +994,7 @@ a.sender-stat:hover,
 .sender-search-empty p {
     margin-top: 4px;
     color: var(--sender-muted);
-    font-size: 15px;
+    font-size: 13px;
 }
 
 .sender-gate .modal-dialog {
@@ -1079,7 +1079,7 @@ a.sender-stat:hover,
 .sender-hello p {
     max-width: 560px;
     color: var(--sender-muted);
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.5;
 }
 
@@ -1382,7 +1382,7 @@ a.sender-stat:hover,
         font-size: 24px;
     }
     .sender-hello p {
-        font-size: 14px;
+        font-size: 13px;
     }
     .sender-stat {
         padding: 18px 20px;
@@ -1539,7 +1539,7 @@ a.sender-stat:hover,
 .mk-art { display: grid; place-items: center; width: 88px; height: 88px; margin-bottom: 6px; border-radius: 24px; background: var(--sender-orange-tint); color: var(--sender-orange-text); font-size: 40px; }
 .mk-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--sender-neutral); color: var(--sender-ink-soft); font-size: 12px; }
 .sender-main .mk-soon h2 { font-size: 18px; }
-.mk-soon p { max-width: 380px; margin: 0; color: var(--sender-muted); font-size: 15px; }
+.mk-soon p { max-width: 380px; margin: 0; color: var(--sender-muted); font-size: 13px; }
 .mk-soon .sender-button { margin-top: 10px; }
 
 @media (max-width: 767px) {

@@ -261,7 +261,7 @@ img.img-changed ~ .inside_button {
     align-items: flex-start;
     color: #020713;
     display: flex;
-    font-size: 14px;
+    font-size: 13px;
     gap: 10px;
     line-height: 1.45;
 }
@@ -1229,7 +1229,7 @@ div#default_order_info {
 }
 .phone-signin-notice__content strong {
     color: #020713;
-    font-size: 14px;
+    font-size: 13px;
 }
 .phone-signin-notice__link {
     align-items: center;
@@ -1272,7 +1272,7 @@ div#default_order_info {
 
 .parcel-guarantee-notice__text {
     color: inherit;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.65;
 }
 
@@ -1623,7 +1623,7 @@ table.dataTable thead > tr > th.sorting:before {
     border: 1px solid #020713;
     border-radius: 7px;
     color: #fff;
-    font-size: 14px;
+    font-size: 13px;
     margin-bottom: 24px;
     padding: 0;
 }
@@ -1644,7 +1644,7 @@ table.dataTable thead > tr > th.sorting:before {
 }
 
 @media (min-width: 768px) {
-    .history-posting-toggle.fs-2 { font-size: .875rem !important; }
+    .history-posting-toggle.fs-2 { font-size: 13px !important; }
 }
 
 .history-mobile-only { display: none; }
@@ -1781,7 +1781,7 @@ table.dataTable thead > tr > th.sorting:before {
 .traveller-search-kicker {
     color: #ffffff;
     display: block;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     margin-bottom: 8px;
 }
@@ -1942,7 +1942,7 @@ table.dataTable thead > tr > th.sorting:before {
 
 .traveller-results-header p {
     color: #6c7483;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .traveller-results-kicker,
@@ -2038,7 +2038,7 @@ table.dataTable thead > tr > th.sorting:before {
 
 .traveller-card-summary {
     color: #9aa1aa;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.5;
     margin: 0 0 16px;
     max-width: 760px;
@@ -2049,7 +2049,7 @@ table.dataTable thead > tr > th.sorting:before {
     color: #4f5d73;
     display: flex;
     flex-wrap: wrap;
-    font-size: 14px;
+    font-size: 13px;
     gap: 10px 18px;
 }
 
@@ -2162,7 +2162,7 @@ table.dataTable thead > tr > th.sorting:before {
     }
 
     .traveller-search-copy {
-        font-size: 15px;
+        font-size: 13px;
     }
 
     .traveller-search-box {
@@ -2471,12 +2471,14 @@ table.dataTable thead > tr > th.sorting:before {
 .profile-security-card:hover, .profile-security-card:focus-visible { border-color: #f36b24; background: #fffaf7; }
 .profile-security-card__icon { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: 0 0 auto; border-radius: 8px; background: var(--bs-gray-100, #f5f6f8); color: inherit; font-size: 24px; }
 .profile-security-card__text { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.profile-security-card__text strong { font-size: 15px; font-weight: 600; }
+.profile-security-card__text strong { font-size: 13px; font-weight: 600; }
 .profile-security-card__text > span { font-size: 13px; color: #6c757d; }
 .profile-code-methods { display: grid; gap: 12px; }
-.profile-code-method { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.profile-code-method { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .profile-code-method.is-selected { border-color: #f36b24; background: #fffaf7; }
 .profile-code-method.is-unavailable { color: #6c757d; cursor: default; }
 .profile-account-link { border: 0; padding: 0; background: transparent; color: #f36b24; text-decoration: underline; }
 .profile-phone-signin:not(.has-number) .profile-phone-verify-button { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .profile-security-card { transition: none; } #profilePasswordModal.fade .modal-dialog, #profileSignInCodesModal.fade .modal-dialog { transition: none; } }
+
+#toast-container > .toast { font-size: 13px; }

@@ -47,7 +47,7 @@
     width: 100%;
     height: 34px;
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.42857143;
     color: #555;
     background-color: #fff;
@@ -375,7 +375,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
   align-items: center;
   color: var(--admin-form-modal-primary);
   display: flex;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   gap: 10px;
   margin: 22px 0 12px;
@@ -459,7 +459,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
   border-radius: 6px;
   box-shadow: none;
   color: var(--admin-form-modal-text);
-  font-size: 14px;
+  font-size: 13px;
   height: var(--admin-form-modal-control-height);
   min-height: var(--admin-form-modal-control-height);
   padding: 10px 12px;
@@ -640,7 +640,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
   align-items: center;
   color: #2a3f54;
   display: flex;
-  font-size: 15px;
+  font-size: 13px;
   gap: 10px;
   margin: 22px 0 12px;
 }
@@ -707,7 +707,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
   border-radius: 6px;
   box-shadow: none;
   color: #344054;
-  font-size: 14px;
+  font-size: 13px;
   height: 44px;
   min-height: 44px;
   padding: 10px 12px;
@@ -936,7 +936,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
 .admin-parcel-modal__subtitle {
   margin: 8px 0 0;
   max-width: 460px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   opacity: 0.92;
 }
@@ -1257,7 +1257,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
 .admin-shipping-modal__subtitle {
   margin: 8px 0 0;
   max-width: 560px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
   opacity: 0.92;
 }
@@ -1536,7 +1536,7 @@ body .nav.child_menu .admin-sidebar-count { display: inline-flex !important; ali
 
 .admin-user-profile__field dd {
   color: #2a3f54;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.6;
   margin: 0;
   overflow-wrap: anywhere;

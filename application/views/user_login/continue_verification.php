@@ -10,7 +10,7 @@
     <link href="<?php echo business_favicon; ?>" rel="icon" type="image/png" sizes="16x16" />
     <title> Continue Verification - <?php echo business_name; ?></title>
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/login/css/main.css">
-    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/login/css/custom.css">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/login/css/custom.css?v=<?php echo filemtime(FCPATH . 'assets/login/css/custom.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/login/css/auth-refresh.css?v=<?php echo filemtime(FCPATH . 'assets/login/css/auth-refresh.css'); ?>">
 
 </head>

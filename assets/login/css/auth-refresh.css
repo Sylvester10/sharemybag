@@ -108,7 +108,7 @@
 
 .smb-auth-page .pricing-action-info > p:not(.copyright) {
     text-align: center;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.6;
 }
 
@@ -129,7 +129,7 @@
     border: 1px solid #eceeef;
     border-radius: 10px;
     background-color: #f7f8f9;
-    font-size: 15px;
+    font-size: 13px;
     color: #121d24;
 }
 
@@ -190,7 +190,7 @@
     height: 46px;
     padding: 0 15px;
     border-radius: 10px;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 400;
     letter-spacing: 0;
 }
@@ -263,3 +263,5 @@
     .smb-auth-page .smb-phone-input .nice-select.smb-phone-input__country,
     .smb-auth-page .main-btn { height: 44px; }
 }
+
+#toast-container > .toast { font-size: 13px; }

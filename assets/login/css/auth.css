@@ -9,7 +9,7 @@
     --auth-ease: cubic-bezier(.22, 1, .36, 1);
     background: #fff;
     color: var(--auth-ink);
-    font: 400 15px/1.5 "Figtree", sans-serif;
+    font: 400 13px/1.5 "Figtree", sans-serif;
 }
 
 .smb-auth #preloader {
@@ -106,7 +106,7 @@
 .auth-content label:not(.auth-consent) {
     margin: 0;
     color: var(--auth-ink);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -168,7 +168,7 @@
     background: var(--auth-ink);
     border: 1px solid transparent;
     border-radius: 10px;
-    font: 400 15px/1.3 "Figtree", sans-serif;
+    font: 400 13px/1.3 "Figtree", sans-serif;
     text-align: center;
     text-decoration: none;
     transition: background 150ms ease, color 150ms ease, transform 120ms var(--auth-ease);
@@ -219,7 +219,7 @@
     background: transparent;
     color: var(--auth-muted);
     font-weight: 400;
-    font-size: 15px;
+    font-size: 13px;
     min-height: 38px;
 }
 .auth-segment button[aria-pressed="true"] { color: var(--auth-ink); }
@@ -297,7 +297,7 @@
     min-height: 46px;
     height: 46px;
     padding: 0;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
 }
@@ -356,3 +356,5 @@
 
 /* No weight above 600 anywhere on these pages. */
 .smb-auth :is(b, strong, h1, h2, h3, h4, h5, h6, th, .fw-bold, .fw-bolder) { font-weight: 600; }
+
+#toast-container > .toast { font-size: 13px; }

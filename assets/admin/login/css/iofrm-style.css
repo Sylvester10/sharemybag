@@ -335,7 +335,7 @@ body {
 
 .form-content .form-group {
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 300;
 }
 
@@ -414,7 +414,7 @@ body {
 .form-content label {
     color: #fff;
     text-align: left;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 300;
     line-height: 20px;
     margin-bottom: 10px;
@@ -430,7 +430,7 @@ body {
     text-decoration: none;
     color: #fff;
     font-weight: 300;
-    font-size: 15px;
+    font-size: 13px;
     margin-right: 20px;
     -webkit-transition: all 0.3s ease;
     transition: all 0.3s ease;
@@ -474,7 +474,7 @@ body {
     outline: 0;
     border-radius: 6px;
     background-color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 300;
     color: #8D8D8D;
     -webkit-transition: all 0.3s ease;
@@ -499,7 +499,7 @@ body {
     text-align: left;
     background-color: #fff;
     border: 0;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 300;
     color: #8D8D8D;
     outline: none;
@@ -532,7 +532,7 @@ body {
     outline: 0;
     border-radius: 6px;
     background-color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 300;
     color: #8D8D8D;
     outline: none !important;
@@ -578,7 +578,7 @@ body {
     cursor: pointer;
     display: inline;
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 700;
     margin-left: 0;
     -webkit-transition: all 0.3s ease;
@@ -776,7 +776,7 @@ body {
     padding: 6px 28px;
     background-color: #fff;
     color: #29A4FF;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
@@ -828,7 +828,7 @@ body {
 .form-content .btn {
     border-radius: 6px;
     padding: 6px 28px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     margin-right: 10px;
     border: 0;
@@ -878,7 +878,7 @@ body {
     border-radius: 25px;
     text-align: center;
     padding-top: 5px;
-    font-size: 15px;
+    font-size: 13px;
     margin: 0 5px;
     -webkit-transition: all 0.3s ease;
     transition: all 0.3s ease;
@@ -917,13 +917,13 @@ body {
 .form-content.form-sm .dropdown-toggle.btn-default {
     padding: 6px 16px;
     margin-bottom: 10px;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .form-content.form-sm textarea {
     padding: 6px 16px;
     margin-bottom: 10px;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .form-content.form-sm .form-button .ibtn {
@@ -1051,7 +1051,7 @@ body {
 .form-content .form-sent p {
     text-align: center;
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     opacity: 0.8;
     margin-bottom: 20px;
 }
@@ -1205,7 +1205,7 @@ body {
 
 .rad-with-details .more-info {
     color: #fff;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 300;
     margin-top: 0.3rem;
 }
@@ -1465,7 +1465,7 @@ input.sm-content {
 
 .alert .close {
     color: #727272;
-    font-size: 0.9rem;
+    font-size: 13px;
     padding: 3px;
     outline: none;
 }

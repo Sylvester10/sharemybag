@@ -5,7 +5,11 @@ $name = trim($user->firstname . ' ' . $user->lastname);
 $initials = mb_strtoupper(mb_substr(trim((string) $user->firstname), 0, 1) . mb_substr(trim((string) $user->lastname), 0, 1));
 $flag = country_to_code((string) $user->country);
 $phone = $phone_verified ? $user->verified_phone_e164 : trim((string) $user->number);
-$methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
+$methods = [
+    'email' => 'Email',
+    // 'whatsapp' => 'WhatsApp',
+    'sms' => 'SMS',
+];
 ?>
 <div class="pf" id="profile" data-profile data-phone-verified="<?= $phone_verified ? '1' : '0' ?>" data-methods="<?= html_escape(json_encode(array_values($signin_methods))) ?>">
     <header class="pf-head">
@@ -21,14 +25,12 @@ $methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
             <section class="pf-group" aria-labelledby="pf-account">
                 <h2 id="pf-account">Account</h2>
                 <dl class="sender-card pf-rows">
-                    <div class="pf-row"><dt>Name</dt><dd><?= html_escape($name) ?></dd></div>
-                    <div class="pf-row"><dt>Email</dt><dd><?= html_escape($user->email) ?></dd></div>
                     <div class="pf-row"><dt>Country</dt><dd class="pf-country"><?= html_escape($user->country) ?><?php if ($flag !== 'unknown'): ?> <i class="cf-16 cf-<?= html_escape($flag) ?>" aria-hidden="true"></i><?php endif; ?></dd></div>
                     <div class="pf-row" data-profile-phone-row>
                         <dt>Phone</dt>
                         <dd class="pf-num" data-profile-phone><?= $phone !== '' ? html_escape($phone) : '<span class="pf-muted">Not added</span>' ?></dd>
                         <?php if ($phone_verified): ?>
-                            <span class="pf-verified"><i class="ti ti-check" aria-hidden="true"></i>Verified</span>
+                            <span class="pf-pill pf-pill-green">Verified</span>
                         <?php else: ?>
                             <button type="button" class="sender-button sender-button-secondary pf-small" data-profile-open="pf-phone"><?= $phone !== '' ? 'Verify' : 'Add' ?></button>
                         <?php endif; ?>
@@ -77,7 +79,10 @@ $methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
             </section>
 
             <section class="pf-group" aria-labelledby="pf-codes">
-                <h2 id="pf-codes">2FA</h2>
+                <div class="pf-group-head">
+                    <h2 id="pf-codes">2FA</h2>
+                    <span class="pf-note">Where we send your sign-in codes</span>
+                </div>
                 <div class="sender-card pf-rows" role="group" aria-labelledby="pf-codes">
                     <?php foreach ($methods as $method => $label): ?>
                         <label class="pf-row pf-toggle-row" for="pf-method-<?= $method ?>">
@@ -86,7 +91,7 @@ $methods = ['email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS'];
                         </label>
                     <?php endforeach; ?>
                 </div>
-                <p class="pf-note" data-profile-codes-note><?= $phone_verified ? 'Where we send your sign-in codes. Choose up to two.' : 'Where we send your sign-in codes. Verify your phone to use WhatsApp or SMS.' ?></p>
+                <?php if (!$phone_verified): ?><p class="pf-note" data-profile-codes-note>Verify your phone to use SMS.</p><?php endif; ?>
             </section>
 
             <section class="pf-group" aria-labelledby="pf-appearance">
