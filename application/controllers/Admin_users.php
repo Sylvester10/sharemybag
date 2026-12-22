@@ -59,7 +59,7 @@ class Admin_Users extends MY_Controller
             $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
 
             $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
+            $account_status = account_status_badge($y->account_status, $y->is_verified);
 
             $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
 
@@ -120,7 +120,7 @@ class Admin_Users extends MY_Controller
             $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
 
             $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
+            $account_status = account_status_badge($y->account_status, $y->is_verified);
             $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
             $contact_details = '<i class="las la-phone"></i> ' . $y->number . ' <br />
                                 <i class="las la-envelope"></i> '  . $y->email . ' <br />
@@ -176,7 +176,7 @@ class Admin_Users extends MY_Controller
             $utility = user_avatar_table($y->utility, $utility_src, pdf_icon);
 
             $is_verified = user_verification_badge($y->is_verified);
-            $account_status = account_status_badge($y->account_status);
+            $account_status = account_status_badge($y->account_status, $y->is_verified);
             $platform = ($y->platform == 'facebook') ? '<i class="lab la-facebook-f"></i>' : (($y->platform == 'instagram') ? '<i class="lab la-instagram"></i>' : '<i class="lab la-twitter"></i>');
             $contact_details = '<i class="las la-phone"></i> ' . $y->number . ' <br />
                                 <i class="las la-envelope"></i> '  . $y->email . ' <br />
