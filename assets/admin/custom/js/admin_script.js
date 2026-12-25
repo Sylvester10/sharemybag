@@ -2679,6 +2679,43 @@ jQuery(document).ready(function ($) {
             }
         );
 
+        $('#delivery-form').on('submit', function (event) {
+            event.preventDefault();
+            var form = this;
+            var dialog = document.getElementById('delivery-dialog');
+            var submit = form.querySelector('[type=submit]');
+            if (submit.disabled || !form.elements.photo.files.length) return;
+            var data = new FormData(form);
+            var error = form.querySelector('[role=alert]');
+            error.textContent = '';
+            dialog.oncancel = function (e) { e.preventDefault(); };
+            $(dialog).find('button, input[type=file]').prop('disabled', true);
+            submit.textContent = 'Saving…';
+            $.ajax({
+                url: form.action,
+                type: 'POST',
+                data: data,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                timeout: 60000
+            }).done(function (res) {
+                updateCsrfHash(res.csrf_hash);
+                if (!res.status) {
+                    error.textContent = res.msg || 'Unable to confirm delivery.';
+                    return;
+                }
+                dialog.close();
+                shippingReloadViews();
+            }).fail(function () {
+                error.textContent = 'Unable to verify delivery. Check the shipping status before trying again.';
+            }).always(function () {
+                dialog.oncancel = null;
+                $(dialog).find('button, input[type=file]').prop('disabled', false);
+                submit.textContent = 'Mark as delivered';
+            });
+        });
+
         $('#shipping_status_filter, #shipping_country_filter').on('change', function () {
             shippingRecordsTable.ajax.reload();
         });
@@ -2892,6 +2929,9 @@ jQuery(document).ready(function ($) {
         var trigger = $(event.relatedTarget);
         var id = Number(trigger.data('booking-id'));
         $(this).data('booking-id', id);
+        var deliveryState = trigger.attr('data-delivery-state');
+        $(this).find('[data-shipping-action="deliver"]').parent().toggleClass('d-none', deliveryState !== 'ready');
+        $(this).find('[data-shipping-action="delete"]').parent().toggleClass('d-none', deliveryState === 'confirmed');
         $(this).find('.shipping-action-reference').text(trigger.attr('data-reference'));
         $(this).find('.shipping-action-view').attr('href', base_url + 'shipping/view_shipping/' + id);
     }).on('click', '[data-shipping-action]', function () {
@@ -2903,6 +2943,10 @@ jQuery(document).ready(function ($) {
                 shippingOpenModal('edit', id);
             } else if (action === 'update') {
                 openShippingStatus(id);
+            } else if (action === 'deliver') {
+                $('#delivery-reference').text(menu.find('.shipping-action-reference').text());
+                $('#delivery-form').attr('action', base_url + 'shipping/mark_delivered/' + id);
+                document.getElementById('delivery-dialog').showModal();
             } else if (action === 'delete') {
                 var dialog = $('#shippingListDelete');
                 dialog.find('.shipping-delete-reference').text(menu.find('.shipping-action-reference').text());

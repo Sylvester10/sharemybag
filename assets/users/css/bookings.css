@@ -165,8 +165,8 @@
 
 /* Each part of the summary is its own card. */
 .bk-steps, .bk-note, .bk-section { border: 1px solid var(--sender-line); border-radius: 14px; background: #fff; }
-.bk-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 18px; list-style: none; }
-.bk-steps li { display: grid; gap: 8px; color: var(--sender-muted); font-size: 13px; }
+.bk-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 18px; list-style: none; }
+.bk-steps li { display: grid; align-content: start; gap: 8px; color: var(--sender-muted); font-size: 13px; }
 .bk-steps li::before { height: 4px; border-radius: 4px; background: var(--sender-neutral); content: ""; }
 .bk-steps .is-done::before { background: var(--sender-green); }
 .bk-steps .is-now { color: var(--sender-ink); font-weight: 600; }
@@ -312,4 +312,8 @@
 @media (max-width: 350px) {
     .bk-steps { padding: 14px 12px; }
     .bk-steps li { font-size: 11px; }
+}
+
+@media (max-width: 740px) {
+    .bk-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 19px; }
 }

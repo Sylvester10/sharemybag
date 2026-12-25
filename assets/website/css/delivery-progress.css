@@ -1,0 +1,11 @@
+.parcel-progress { display:grid; grid-template-columns:repeat(6,1fr); list-style:none; gap:6px; border:1px solid #e7e7e7; border-radius:14px; padding:18px; margin:24px 0 0}
+.parcel-progress li { font-size:13px; color:#797979; display:grid; gap:8px; align-content:start}
+.parcel-progress li:before { content:''; height:4px; background:#e5e5e5; border-radius:4px}
+.parcel-progress .done { color:#168323}
+.parcel-progress .done:before { background:#168323}
+.parcel-progress .now { color:#b84a0e; font-weight:600}
+.parcel-progress .now:before { background:#f36b24}
+@media(max-width:740px) {
+.parcel-progress { grid-template-columns:repeat(3,1fr); row-gap:19px; padding:12px}
+.parcel-progress li { font-size:12px}
+}

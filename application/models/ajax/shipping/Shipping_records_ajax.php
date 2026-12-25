@@ -36,6 +36,10 @@ class Shipping_records_ajax extends CI_Model
 
     private function the_query()
     {
+        if ($this->db->table_exists('delivery_proofs')) {
+            $this->db->select('delivery_proofs.delivered_at')
+                ->join('delivery_proofs', 'delivery_proofs.booking_id = shipping_records.booking_id', 'left');
+        }
         $search_value = datatable_search_value();
 
         $this->db->select('

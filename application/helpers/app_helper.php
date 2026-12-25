@@ -3216,7 +3216,7 @@ function admin_record_status_pill($status)
     $tones = array(
         'awaiting collection' => 'warn', 'pending' => 'warn', 'booking pending' => 'warn',
         'in transit' => 'info', 'approved' => 'ok', 'booking approved' => 'ok',
-        'completed' => 'ok', 'available' => 'ok', 'confirmed' => 'ok',
+        'completed' => 'ok', 'delivered' => 'ok', 'available' => 'ok', 'confirmed' => 'ok',
         'declined' => 'bad', 'unapproved' => 'bad', 'booking declined' => 'bad', 'unavailable' => 'bad',
         'canceled' => 'bad', 'cancelled' => 'bad',
     );

@@ -16,7 +16,7 @@ class Parcel_handover_model extends MY_Model
         return $this->db->table_exists('parcel_handovers');
     }
 
-    /** booking id => step: 0 paid, 1 with traveller, 2 arrived, 3 awaiting collection, 4 collected by courier. */
+    /** booking id => step: 0 paid, 1 with traveller, 2 arrived, 3 awaiting collection, 4 collected by courier, 5 delivery confirmed. */
     public function stages(array $bookings)
     {
         $ids = array_map('intval', array_column($bookings, 'id'));
@@ -31,7 +31,20 @@ class Parcel_handover_model extends MY_Model
                 $stages[(int) $record->booking_id] = shipping_status_normalize($record->status) === 'Awaiting Collection' ? 3 : 4;
             }
         }
+        if ($this->db->table_exists('delivery_proofs')) {
+            foreach ($this->db->select('booking_id')->where_in('booking_id', $ids)->get('delivery_proofs')->result() as $proof) {
+                $stages[(int) $proof->booking_id] = 5;
+            }
+        }
         return $stages;
+    }
+
+    public function delivery_time($bookingId)
+    {
+        if (!$this->db->table_exists('delivery_proofs')) { return null; }
+        $proof = $this->db->select('delivered_at')->where('booking_id', (int) $bookingId)->get('delivery_proofs')->row();
+        return $proof ? (new DateTimeImmutable($proof->delivered_at, new DateTimeZone('UTC')))
+            ->setTimezone(new DateTimeZone('Europe/London'))->format('j M Y \a\t g:i a T') : null;
     }
 
     /** booking id => handover row, for the traveller each booking is with now. */

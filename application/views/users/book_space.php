@@ -22,6 +22,9 @@ $dropoff_dates = array_filter([strtotime((string) $traveller_details->drop_date1
 $last_dropoff = $dropoff_dates ? max($dropoff_dates) : null;
 ?>
 <div class="book-layout" data-book-layout>
+    <?php if (!empty($traveller_details->in_person_only)): ?>
+        <span class="smb-dropoff-badge">Drop off in person only</span>
+    <?php endif; ?>
     <section class="book-restrictions-banner" data-book-restrictions aria-labelledby="book-restrictions-title">
         <div class="book-restrictions-copy">
             <h2 id="book-restrictions-title"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Sending restrictions</h2>

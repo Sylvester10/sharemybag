@@ -71,6 +71,7 @@ class Home extends MY_Controller
                 'area'             => isset($selected_traveller->area) ? $selected_traveller->area : '',
                 'destination_area' => isset($selected_traveller->destination_area) ? $selected_traveller->destination_area : '',
                 'available_space'  => $selected_traveller->available_space,
+                'in_person_only' => !empty($selected_traveller->in_person_only),
                 'id'               => $selected_traveller->id,
                 'status'           => true,
                 'csrf_hash'        => $csrf_hash
@@ -109,9 +110,45 @@ class Home extends MY_Controller
 
     public function track()
     {
-        $data['meta_description'] = 'Track your Share My Bag parcel in real time across the UK, Nigeria, and Canada using your unique tracking number.';
-        $this->website_header('Track Your Parcel | Share My Bag', $data);
-        $this->load->view('website/track');
+        $this->load->helper('sender');
+        $this->output->set_header('Cache-Control: no-store');
+        $reference = $this->input->post('reference');
+        $reference = is_string($reference) ? strtoupper(trim($reference)) : '';
+        $data = ['reference' => '', 'stage' => null, 'error' => '', 'delivered_at' => null];
+        if ($this->input->method(true) === 'POST') {
+            $key = 'track:' . $this->input->ip_address();
+            if (!auth_throttle_check($key, 30, 300)['allowed']) {
+                $this->output->set_status_header(429);
+                $data['error'] = 'Too many searches. Please try again in five minutes.';
+            } else {
+                auth_throttle_hit($key, 30, 300);
+                $this->load->model('booking_read_model');
+                $this->load->model('parcel_handover_model');
+                $data['reference'] = substr($reference, 0, 24);
+                $booking = $this->booking_read_model->trackable_booking($reference);
+                if ($booking) {
+                    $stage = $this->parcel_handover_model->stages([$booking])[$booking->id];
+                    $data['stage'] = max($stage, delivery_status_normalize($booking->delivery_status) === 'Completed' ? 4 : 0);
+                    if ($stage === 5) {
+                        $data['delivered_at'] = $this->parcel_handover_model->delivery_time($booking->id);
+                    }
+                } else {
+                    $data['error'] = $reference === '' ? 'Enter your booking reference.' : 'Booking not found';
+                }
+            }
+            if ($this->input->is_ajax_request()) {
+                return $this->output->set_content_type('application/json')->set_output(json_encode([
+                    'html' => $this->load->view('website/tracking_result', $data, true),
+                    'csrf' => $this->security->get_csrf_hash(),
+                    'token' => $this->security->get_csrf_token_name(),
+                ]));
+            }
+        }
+        $this->website_header('Track my parcel | ShareMyBag', [
+            'tracking_page' => true,
+            'meta_description' => 'Track your ShareMyBag parcel using your booking reference.',
+        ]);
+        $this->load->view('website/track', $data);
         $this->website_footer();
     }
 

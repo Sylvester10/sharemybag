@@ -28,8 +28,12 @@ $this->load->view('admin/partials/smb_datatable', array(
             <p><a class="btn btn-default btn-sm btn-block action-btn shipping-action-view"><i class="las la-eye" aria-hidden="true"></i> View shipping</a></p>
             <p><button type="button" class="btn btn-default btn-sm btn-block action-btn" data-shipping-action="edit"><i class="las la-pen" aria-hidden="true"></i> Edit shipping</button></p>
             <p><button type="button" class="btn btn-default btn-sm btn-block action-btn" data-shipping-action="update"><i class="las la-sync" aria-hidden="true"></i> Update status</button></p>
+            <p class="d-none"><button type="button" class="btn btn-default btn-sm btn-block action-btn" data-shipping-action="deliver"><i class="las la-camera" aria-hidden="true"></i> Mark as delivered</button></p>
             <p><button type="button" class="btn btn-danger btn-sm btn-block action-btn" data-shipping-action="delete"><i class="las la-trash" aria-hidden="true"></i> Delete shipping</button></p>
         </div>
     </div></div>
 </div>
 <?php echo $delete_modal; ?>
+
+<link rel="stylesheet" href="<?= base_url('assets/website/css/delivery.css') ?>">
+<?php require __DIR__ . '/modal/delivery.php'; ?>

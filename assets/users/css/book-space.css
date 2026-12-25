@@ -630,3 +630,8 @@
 .booking-page .book-royal-mail h2 { margin: 0 0 4px; }
 .booking-page .book-royal-mail p { margin: 0; }
 .booking-page .wizard > .content .body .book-option[hidden] { display: none; }
+
+.book-layout > .smb-dropoff-badge { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+    .book-layout > .smb-dropoff-badge { margin-bottom: 14px; }
+}

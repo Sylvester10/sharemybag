@@ -72,6 +72,7 @@ jQuery(function ($) {
                 </header>
                 <div class="sender-result-route">
                     <h3>${escapeHtml(from || 'Origin')} <span class="sender-result-to">to</span> ${escapeHtml(to || traveller.destination)}</h3>
+                    ${traveller.in_person_only ? '<span class="smb-dropoff-badge">Drop off in person only</span>' : ''}
                     ${airports ? '<p>' + escapeHtml(airports) + '</p>' : ''}
                     ${traveller.flight_type ? '<p class="sender-result-flight"><i class="ti ti-plane" aria-hidden="true"></i>' + escapeHtml(traveller.flight_type) + '</p>' : ''}
                     ${traveller.arrival_time ? '<p class="sender-result-flight"><i class="ti ti-clock" aria-hidden="true"></i>Est. arrival ' + escapeHtml(traveller.arrival_time) + '</p>' : ''}

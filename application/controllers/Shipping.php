@@ -166,8 +166,9 @@ class Shipping extends MY_Controller
             $data[] = array(
                 '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#shippingActions"'
                     . ' data-booking-id="' . (int) $row->booking_id . '" data-reference="' . html_escape($row->tracking_id) . '"'
+                    . ' data-delivery-state="' . (!empty($row->delivered_at) ? 'confirmed' : (shipping_status_normalize($row->status) === 'Awaiting Collection' ? 'waiting' : 'ready')) . '"'
                     . ' aria-label="Shipping actions for ' . html_escape($row->tracking_id) . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>',
-                admin_record_status_pill(shipping_status_normalize($row->status)),
+                admin_record_status_pill(!empty($row->delivered_at) ? 'Delivered' : shipping_status_normalize($row->status)),
                 '<a class="smb-mono" href="' . $viewUrl . '">' . html_escape($row->tracking_id) . '</a>',
                 '<div class="smb-who"><b>' . html_escape($row->courier ?: 'Not Assigned') . '</b>'
                     . '<span class="smb-sub smb-mono">' . html_escape($row->carrier_tracking_id) . '</span></div>',
@@ -365,6 +366,35 @@ class Shipping extends MY_Controller
         $this->jsonResponse(!empty($result['status']), $result['msg'] ?? 'Unable to add shipping update.', $result);
     }
 
+    public function mark_delivered($bookingId)
+    {
+        if ($this->input->method(true) !== 'POST') { show_error('POST required.', 405); return; }
+        $bookingId = (int) $bookingId;
+        $file = $_FILES['photo'] ?? [];
+        $this->load->library('delivery_photo');
+        $photo = ($file['error'] ?? null) === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
+            ? $this->delivery_photo->encode($file['tmp_name']) : null;
+        $result = $photo
+            ? $this->shipping_model->confirm_delivery($bookingId, (int) $this->admin_details->id, $photo)
+            : ['status' => false, 'msg' => 'Choose a valid JPG or PNG up to 5 MB and 16 megapixels.'];
+        if ($this->input->is_ajax_request()) {
+            $this->output->set_content_type('application/json');
+            $this->jsonResponse($result['status'], $result['msg']);
+            return;
+        }
+        $this->session->set_flashdata($result['status'] ? 'status_msg' : 'status_msg_error', $result['msg']);
+        redirect('shipping/view_shipping/' . $bookingId);
+    }
+
+    public function delivery_photo($bookingId)
+    {
+        $photo = $this->shipping_model->delivery_photo((int) $bookingId);
+        if (!$photo) { show_404(); return; }
+        $this->output->set_header('Cache-Control: private, no-store')
+            ->set_header('X-Content-Type-Options: nosniff')
+            ->set_content_type('image/jpeg')->set_output(base64_decode($photo));
+    }
+
     public function view_shipping($bookingId)
     {
         $record = $this->shipping_read_model->get_shipping_record_view((int) $bookingId);
@@ -373,6 +403,9 @@ class Shipping extends MY_Controller
             redirect('shipping');
         }
 
+        $this->load->helper('sender');
+        $this->load->model('parcel_handover_model');
+        $data['delivered_at'] = $this->parcel_handover_model->delivery_time($bookingId);
         $data['record'] = $record;
         $data['history'] = $this->shipping_read_model->get_shipping_details_by_tracking_id($record->tracking_id);
         $data['staff_options'] = $this->shippingStaffOptions();

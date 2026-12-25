@@ -89,7 +89,9 @@ $shippingData = array(
     'status_options' => array('Awaiting Collection' => 'Awaiting Collection'),
     'country_options' => $table->country_options(),
 );
-$render('admin/shipping/all_shipping', $shippingData);
+$shippingPage = $render('admin/shipping/all_shipping', $shippingData);
+support_check(strpos($shippingPage, 'data-shipping-action="deliver"') !== false && substr_count($shippingPage, 'id="delivery-dialog"') === 1, 'Shipping actions include a shared proof dialog.');
+support_check(strpos($cells[0], 'data-delivery-state="waiting"') !== false && strpos($response['data'][1][0], 'data-delivery-state="ready"') !== false, 'Only collected bookings offer the proof action.');
 $labels = array_column($controller->load->views['admin/partials/smb_datatable']['columns'], 'label');
 support_check($labels === array('Actions', 'Status', 'Booking reference', 'Courier', 'User', 'Traveller', 'Pickup → drop-off', 'Country', 'Added', 'Staff'), 'Shipping headings match JSON order.');
 $_POST['shipping_status'] = 'Awaiting Collection';
