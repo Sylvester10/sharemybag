@@ -123,6 +123,9 @@
     <script type="application/ld+json">
         <?php echo json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT); ?>
     </script>
+    <?php if (!empty($tracking_page)): ?>
+        <link rel="stylesheet" href="<?= base_url('assets/website/css/parcel-tracking.css') ?>?v=<?= filemtime(FCPATH . 'assets/website/css/parcel-tracking.css') ?>">
+    <?php endif; ?>
 </head>
 
 <body>
@@ -157,13 +160,17 @@
         </div>
     </div>
 
-    <?php if (!empty($policy_page) || !empty($traveller_page)): ?>
+    <?php if (!empty($policy_page) || !empty($traveller_page) || !empty($tracking_page)): ?>
         <header class="smb-policy-header">
             <div class="container">
                 <a class="smb-policy-logo" href="<?php echo base_url(); ?>"><img src="<?php echo business_logo; ?>" width="101" height="63" alt="ShareMyBag home"></a>
                 <nav aria-label="Main navigation">
-                    <a class="smb-policy-traveller" href="<?php echo base_url('travellers'); ?>">I'm a Traveller</a>
-                    <a class="smb-policy-login" href="<?php echo base_url('signin'); ?>">Login <i class="las la-sign-in-alt" aria-hidden="true"></i></a>
+                    <?php require __DIR__ . '/menu_toggle.php'; ?>
+                    <div id="public-links" class="smb-public-links">
+                        <a class="smb-policy-traveller" href="<?php echo base_url('travellers'); ?>">I'm a Traveller</a>
+                        <a class="smb-policy-traveller" href="<?= base_url('track') ?>">Track my parcel</a>
+                        <a class="smb-policy-login" href="<?php echo base_url('signin'); ?>">Login <i class="las la-sign-in-alt" aria-hidden="true"></i></a>
+                    </div>
                 </nav>
             </div>
         </header>
@@ -188,6 +195,9 @@
                                             <ul class="navbar-nav m-auto">
                                                 <li class="nav-item">
                                                     <a class="nav-link" href="<?php echo base_url('travellers'); ?>">I'm a Traveller</a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link" href="<?= base_url('track') ?>">Track my parcel</a>
                                                 </li>
                                                 <li class="nav-item">
                                                     <a href="<?php echo base_url('signin'); ?>" class="login-btn primary">Login</a>

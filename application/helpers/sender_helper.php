@@ -94,7 +94,7 @@ function sender_parcel_size($parcel)
 // The steps a sender follows, in order. Each one is something that really happened, never a guess from dates.
 function sender_steps()
 {
-    return ['Paid', 'With traveller', 'Arrived', 'Awaiting collection', 'Collected by courier'];
+    return ['Paid', 'With traveller', 'Arrived', 'Awaiting collection', 'Collected by courier', 'Delivered'];
 }
 
 function sender_home_parcels(array $parcels, array $routes, array $stages, DateTimeImmutable $today)
@@ -256,10 +256,10 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
         $tone = 'gray';
         $group = 'past';
         if ($payment === 'completed' && !$cancelled) {
-            $stage = $delivered ? 4 : ($stages[$id] ?? 0);
+            $stage = max($delivered ? 4 : 0, $stages[$id] ?? 0);
             $status = sender_steps()[$stage];
-            $tone = $stage === 0 || $stage === 4 ? 'green' : 'orange';
-            $group = $stage === 4 ? 'past' : 'active';
+            $tone = $stage === 0 || $stage === 5 ? 'green' : 'orange';
+            $group = $stage >= 4 ? 'past' : 'active';
         } elseif ($recovery && !empty($recovery['review_required'])) {
             [$status, $tone, $group] = ['Payment needs review', 'warning', 'active'];
         } elseif ($recovery && empty($recovery['recovery_expired']) && (!empty($recovery['checking_payment']) || !empty($recovery['resume_available']))) {

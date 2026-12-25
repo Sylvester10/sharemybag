@@ -1605,3 +1605,15 @@ a.sender-stat:hover,
 /* Book button while the booking page loads */
 .sender-button.is-loading { cursor: progress; opacity: .8; }
 .sender-button.is-loading .spinner-border { width: 14px; height: 14px; border-width: 2px; flex: none; }
+
+.smb-dropoff-badge {
+    display: inline-block;
+    width: fit-content;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff0e4;
+    color: #943909;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+}

@@ -260,6 +260,7 @@ class Admin_travellers extends MY_Controller
             'arrival_time',
             'airline',
             'flight_type',
+            'in_person_only',
             'address',
             'available_space',
             'area',
@@ -322,6 +323,7 @@ class Admin_travellers extends MY_Controller
         $this->form_validation->set_rules('arrival_state', 'Final Destination', 'trim|required');
         $this->form_validation->set_rules('destination_area', 'Final Destination Area', 'trim|max_length[150]');
         $this->form_validation->set_rules('airline', 'Airline', 'required');
+        $this->form_validation->set_rules('in_person_only', 'Drop off in person only', 'in_list[0,1]');
         $this->form_validation->set_rules('flight_type', 'Flight Type', 'required|in_list[Direct,Transit]');
         $this->form_validation->set_rules('area', 'Area', 'trim|min_length[2]|max_length[100]');
         $this->form_validation->set_rules('address', 'Address', 'trim|min_length[2]|max_length[500]');
@@ -564,6 +566,7 @@ class Admin_travellers extends MY_Controller
         $this->form_validation->set_rules('arrival_state', 'Final Destination', 'trim|required');
         $this->form_validation->set_rules('destination_area', 'Final Destination Area', 'trim|max_length[150]');
         $this->form_validation->set_rules('airline', 'Airline', 'required');
+        $this->form_validation->set_rules('in_person_only', 'Drop off in person only', 'in_list[0,1]');
         $this->form_validation->set_rules('flight_type', 'Flight Type', 'required|in_list[Direct,Transit]');
         $this->form_validation->set_rules('address', 'Address', 'trim|min_length[2]|max_length[500]');
         $this->form_validation->set_rules('available_space', 'Available Space', 'trim|required');

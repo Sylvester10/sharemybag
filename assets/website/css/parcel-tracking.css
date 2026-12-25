@@ -1,0 +1,55 @@
+@import url("delivery-progress.css");
+
+.smb-tracking {
+    max-width: 1024px;
+    min-height: 65vh;
+    padding-block: clamp(32px, 5vw, 64px);
+}
+.smb-tracking-heading,
+#parcel-lookup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.smb-tracking-heading svg { width: 205px; }
+.smb-tracking .smb-public-card {
+    max-width: none;
+    margin-bottom: 20px;
+}
+#parcel-lookup { align-items: end; }
+#parcel-lookup .smb-standard-field { flex: 1; }
+@media (min-width: 768px) {
+    #parcel-lookup .smb-traveller-button { margin-bottom: 4px; }
+}
+.smb-tracking h2 { margin: 0; font-size: 24px; font-weight: 600; }
+.smb-tracking p { margin: 8px 0 0; color: #687179; }
+@media (max-width: 767px) {
+    .smb-tracking-heading svg { display: none; }
+    .smb-tracking-heading { flex-wrap: wrap; }
+    #parcel-lookup { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+
+#parcel-lookup .smb-traveller-button { position: relative; }
+#parcel-lookup .spinner-border { display: none; }
+#parcel-lookup [aria-busy="true"] > span:first-child { visibility: hidden; }
+#parcel-lookup [aria-busy="true"] .spinner-border {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #tracking-result > section { animation: smb-tracking-reveal 220ms ease-out; }
+    #tracking-result .parcel-progress .now::before,
+    #tracking-result .parcel-progress .done::before {
+        transform-origin: left;
+        animation: smb-progress-fill 350ms ease-out;
+    }
+}
+@keyframes smb-tracking-reveal {
+    from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes smb-progress-fill {
+    from { transform: scaleX(0); }
+}

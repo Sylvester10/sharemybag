@@ -12,6 +12,17 @@ class Booking_read_model extends \MY_Model
         $this->primary_cols = array('id');
     }
 
+    public function trackable_booking($reference)
+    {
+        if (!preg_match('/^SMB[A-Z0-9]{6,7}$/D', $reference)) { return null; }
+        $this->applyNotDeleted();
+        $this->db->select('id, traveller_id, delivery_status')->where('tracking_id', $reference)
+            ->where('payment_status', 'completed')
+            ->where("LOWER(TRIM(COALESCE(status, ''))) NOT IN ('declined', 'booking declined', 'cancelled', 'canceled')", null, false);
+        if ($this->db->field_exists('cancelled_at', 'bookings')) { $this->db->where('cancelled_at', null); }
+        return $this->db->get($this->table, 1)->row();
+    }
+
     public function get_booking_details_by_id($id)
     {
         return $this->dataById($id);

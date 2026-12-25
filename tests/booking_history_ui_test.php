@@ -74,3 +74,7 @@ $rows=[];$counts=['active'=>0,'past'=>0];$filter='active';$open_id=0;$resume_tok
 ob_start();include dirname(__DIR__).'/application/views/users/history.php';$empty=ob_get_clean();
 recovery_view_check(strpos($empty,'No bookings yet')!==false && strpos($empty,'user_bookings')!==false && strpos($empty,'data-bookings-tab')===false,'An empty history offers Send a parcel without tabs.');
 echo "PASS: Bookings list, tabs, search, shared details dialog, financial actions, safe permitted details and empty state.\n";
+$confirmed = recovery_history([], ['payment_status'=>'completed','delivery_status'=>'Delivered'], [], [7=>5]);
+recovery_view_check(history_text($confirmed,'//*[@data-history-status]') === 'Delivered', 'Confirmed delivery appears in the user booking list.');
+recovery_view_check($confirmed->query('//ol[@class="bk-steps"]/li[@class="is-done"]')->length === 6, 'All six bars are complete after photo confirmation.');
+recovery_view_check(history_text($confirmed, '//ol[@class="bk-steps"]/li[@aria-current="step"]') === 'Delivered', 'Final step is Delivered.');

@@ -160,8 +160,12 @@ echo form_open_multipart('admin_travellers/recycle_traveller_ajax/' . $y->id, 'i
             </select>
             <div class="form-error"><?php echo form_error('flight_type'); ?></div>
         </div>
-<div class="form-group">
-            <label class="form-control-label">Travel Date *</label>
+            <div class="form-group">
+                <input type="hidden" name="in_person_only" value="0">
+                <label><input type="checkbox" name="in_person_only" value="1" <?= set_checkbox('in_person_only', '1', false) ?>> Drop off in person only</label>
+            </div>
+            <div class="form-group">
+                <label class="form-control-label">Travel Date *</label>
             <div class="input-group date calendar_date_datepicker">
                 <input type="text" class="form-control" name="travel_date" value="<?php echo set_value('travel_date', $y->travel_date); ?>" readonly required />
                 <div class="input-group-addon">

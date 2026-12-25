@@ -15,7 +15,7 @@ $db = DB(array('dbdriver' => 'sqlite3', 'database' => ':memory:', 'db_debug' => 
 support_check($sourceDb->conn_id->backup($db->conn_id), 'Recycle test uses a separate in-memory database.');
 $columns = array('fullname','phone','alt_phone','email','current_state','drop_date1','departure_state',
     'arrival_airport','arrival_state','destination_area','drop_address2','drop_date2','travel_date','arrival_date',
-    'airline','flight_type','address','available_space','original_bag_space','unwanted_items','itinerary_photo','itinerary_photo_thumb','status','hash');
+    'airline','flight_type','in_person_only','address','available_space','original_bag_space','unwanted_items','itinerary_photo','itinerary_photo_thumb','status','hash');
 $existingFields = $db->list_fields('travellers');
 foreach ($columns as $column) {
     if (!in_array($column, $existingFields, true)) $db->query('ALTER TABLE travellers ADD COLUMN ' . $column . ' TEXT');
@@ -25,7 +25,7 @@ $originalShipment = $db->where('booking_id', 1)->get('shipping_records')->row_ar
 $_POST = array_fill_keys($columns, '');
 $_POST = array_merge($_POST, array('fullname'=>'Recycled Traveller','email'=>'kodevros@gmail.com',
     'c_code1'=>'+44','phone'=>'7424591497','c_code2'=>'','location'=>'United Kingdom','destination'=>'Nigeria',
-    'travel_date'=>'2026-11-18','arrival_date'=>'2026-11-19','available_space'=>'10','airline'=>'Fixture Airline','flight_type'=>'Transit',
+    'travel_date'=>'2026-11-18','arrival_date'=>'2026-11-19','available_space'=>'10','airline'=>'Fixture Airline','flight_type'=>'Transit','in_person_only'=>'1',
     'additional_info'=>"Collection point, Benin\nAsk for the traveler."));
 $recycle = (new ReflectionClass('Travellers_model'))->newInstanceWithoutConstructor();
 $recycle->db = $db;
@@ -37,6 +37,8 @@ $saved = $db->where('id', $newTravellerId)->get('travellers')->row();
 support_check($newTravellerId !== 1 && $saved->additional_info === $_POST['additional_info'], 'The first recycle insert must retain the submitted pickup address, including line breaks.');
 support_check($db->where('id', 1)->get('travellers')->row_array() === $originalTraveller, 'The original traveler trip is unchanged.');
 support_check($db->where('booking_id', 1)->get('shipping_records')->row_array() === $originalShipment, 'Existing shipment address snapshots are unchanged.');
+support_check((int) $saved->in_person_only === 1, 'The display-only drop-off setting is saved on the new trip.');
+$_POST['in_person_only'] = '0';
 support_check($saved->flight_type === 'Transit', 'The recycled trip saves direct or transit.');
 support_check($recycle->traveller_read_model->clears === 1, 'Successful recycling retains count-cache invalidation.');
 $booking = $db->where('id', 1)->get('bookings')->row_array();
@@ -52,6 +54,7 @@ ob_start(); $controller->shipping_context_ajax(4); $result = json_decode(ob_get_
 support_check($result['status'] && $result['context']['pickup_address'] === $_POST['additional_info'], 'Book Shipping receives the pickup address immediately after the first save, without a second traveler edit.');
 $_POST['additional_info'] = str_repeat('a', 100);
 support_check($recycle->recycle_traveller(1, 'fixture.pdf', 'fixture-thumb.jpg'), 'A 100-character address can be recycled.');
+support_check($db->where('id', $db->insert_id())->get('travellers')->row()->in_person_only === '0', 'An unchecked trip does not inherit the drop-off badge.');
 support_check(strlen($db->where('id', $db->insert_id())->get('travellers')->row()->additional_info) === 100, 'The maximum supported address length is preserved.');
 $_POST['additional_info'] = '';
 support_check($recycle->recycle_traveller(1, 'fixture.pdf', 'fixture-thumb.jpg'), 'The existing optional Additional Information behavior is preserved.');

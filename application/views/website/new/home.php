@@ -12,8 +12,10 @@
         </div>
         <nav class="smb-hero-nav" aria-label="Main navigation">
             <a class="smb-hero-logo" href="<?= base_url(); ?>"><img src="<?= business_logo_white; ?>" width="101" height="63" alt="ShareMyBag home"></a>
-            <div class="smb-hero-nav-links">
+            <?php require __DIR__ . '/layout/menu_toggle.php'; ?>
+            <div id="public-links" class="smb-hero-nav-links smb-public-links">
                 <a href="<?= base_url('travellers'); ?>">I'm a Traveller</a>
+                <a href="<?= base_url('track'); ?>">Track my parcel</a>
                 <a class="smb-hero-login" href="<?= base_url('signin'); ?>">Login <i class="las la-sign-in-alt" aria-hidden="true"></i></a>
             </div>
         </nav>

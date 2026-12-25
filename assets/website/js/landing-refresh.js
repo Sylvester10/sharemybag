@@ -106,3 +106,26 @@ jQuery(function ($) {
     motion.addEventListener('change', schedule);
     schedule();
 });
+
+(() => {
+    const toggle = document.querySelector('.smb-menu-toggle');
+    if (!toggle) return;
+    const nav = toggle.closest('nav');
+    const close = () => toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('click', event => {
+        if (!nav.contains(event.target) || event.target.closest('a')) close();
+    });
+    nav.addEventListener('focusout', event => {
+        if (!nav.contains(event.relatedTarget)) close();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+            close();
+            toggle.focus();
+        }
+    });
+    window.matchMedia('(max-width: 767px)').addEventListener('change', close);
+})();

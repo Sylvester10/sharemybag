@@ -104,6 +104,7 @@ class User_bookings extends MY_Controller
                     'departure_state' => $traveller->departure_state,
                     'arrival_airport' => $traveller->arrival_airport,
                     'arrival_state' => $traveller->arrival_state,
+                    'in_person_only' => !empty($traveller->in_person_only),
                     'flight_type' => flight_types()[$traveller->flight_type ?? ''] ?? '',
                     'arrival_time' => !empty($traveller->arrival_time) ? date('g:i A', strtotime($traveller->arrival_time)) : '',
                     'destination_area' => isset($traveller->destination_area) ? $traveller->destination_area : '',

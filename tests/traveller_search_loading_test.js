@@ -34,3 +34,15 @@ submit();requests[2].error();requests[2].complete();
 assert(node('#search-spinner').classes.has('d-none'));assert(!node('button').disabled);assert.match(notices.join(' '), /try again/);
 assert.equal(node('#search-results').attributes['aria-busy'],'false');
 console.log('PASS: search loading starts and stops across results, empty results, errors and duplicate submissions.');
+
+// The flag is informational. Compare the real card and booking action both ways.
+const cardContext = {base_url: '/fixture/'};
+vm.runInNewContext(source.slice(source.indexOf('    function escapeHtml'), source.indexOf('    // Book opens')) +
+    source.slice(source.indexOf('    function buildTravellerCard'), source.indexOf('    var flags =')), cardContext);
+const trip = {hash: 'example', destination: 'Nigeria', available_space: 5, profile_completed: 1};
+const standard = cardContext.buildTravellerCard(trip);
+const marked = cardContext.buildTravellerCard({...trip, in_person_only: true});
+const badge = '<span class="smb-dropoff-badge">Drop off in person only</span>';
+assert(marked.includes(badge));
+assert.equal(marked.replace(badge, ''), standard);
+assert(marked.includes('data-traveller-book'));

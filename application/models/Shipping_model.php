@@ -217,6 +217,54 @@ class Shipping_model extends \MY_Model
         return array('status' => true, 'msg' => 'Tracking update added successfully.');
     }
 
+    public function confirm_delivery($bookingId, $adminId, $photo)
+    {
+        if (!$photo || !$adminId || !$this->db->table_exists('delivery_proofs')) {
+            return ['status' => false, 'msg' => 'Delivery proof could not be saved.'];
+        }
+        $this->db->trans_begin();
+        $lock = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
+        $booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [$bookingId])->row();
+        $record = $this->db->query('SELECT status FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
+        if (!$booking || !$record || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
+            || payment_status_normalize($booking->payment_status) !== 'completed'
+            || in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
+            || !in_array(shipping_status_normalize($record->status), ['In Transit', 'Completed'], true)
+            || $this->has_delivery_proof($bookingId)) {
+            $this->db->trans_rollback();
+            return ['status' => false, 'msg' => 'This shipment cannot be marked as delivered. Check its status.'];
+        }
+        $this->db->insert('delivery_proofs', [
+            'booking_id' => $bookingId, 'admin_id' => $adminId,
+            'delivered_at' => gmdate('Y-m-d H:i:s'), 'photo_base64' => $photo,
+        ]);
+        $this->db->where('booking_id', $bookingId)->update('shipping_records', [
+            'status' => 'Completed', 'date_updated' => date('Y-m-d H:i:s'),
+        ]);
+        $this->syncBookingDeliveryStatus($booking->tracking_id, 'Completed');
+        $this->insertShippingHistory($booking->tracking_id, 'Completed', 'Delivery confirmed.', false, 'Delivered');
+        if (!$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return ['status' => false, 'msg' => 'Unable to save delivery. Please try again.'];
+        }
+        $this->db->trans_commit();
+        $this->clearShippingCaches();
+        return ['status' => true, 'msg' => 'Delivery confirmed.'];
+    }
+
+    private function has_delivery_proof($bookingId)
+    {
+        return $this->db->table_exists('delivery_proofs')
+            && $this->db->where('booking_id', $bookingId)->count_all_results('delivery_proofs') > 0;
+    }
+
+    public function delivery_photo($bookingId)
+    {
+        if (!$this->db->table_exists('delivery_proofs')) { return null; }
+        $row = $this->db->select('photo_base64')->where('booking_id', $bookingId)->get('delivery_proofs')->row();
+        return $row->photo_base64 ?? null;
+    }
+
     public function delete_shipping_record($bookingId)
     {
         $booking = $this->booking_read_model->get_booking_details_by_id($bookingId);
@@ -233,6 +281,13 @@ class Shipping_model extends \MY_Model
         }
 
         $this->db->trans_start();
+        if ($this->db->dbdriver === 'mysqli') {
+            $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
+        }
+        if ($this->has_delivery_proof($bookingId)) {
+            $this->db->trans_complete();
+            return ['status' => false, 'msg' => 'A shipment with confirmed delivery cannot be deleted.'];
+        }
         $this->db->delete('shipping_records', array('booking_id' => $bookingId));
         $this->syncBookingDeliveryStatus($booking->tracking_id, 'In Transit');
         $this->db->delete('shipping', array('tracking_id' => $booking->tracking_id));

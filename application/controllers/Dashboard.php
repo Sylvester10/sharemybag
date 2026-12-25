@@ -27,7 +27,7 @@ class Dashboard extends MY_Controller
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
         $parcels = $held ? [] : $this->booking_read_model->get_active_parcels_by_user_id($id);
         $stages = $this->parcel_handover_model->stages($parcels);
-        // Collected by courier is the last step, so those parcels are no longer active.
+        // Keep the dashboard focused on parcels awaiting courier collection.
         $parcels = array_values(array_filter($parcels, static function ($parcel) use ($stages) { return $stages[(int) $parcel->id] < 4; }));
         $routes = $this->traveller_read_model->get_routes_by_ids(array_column($parcels, 'traveller_id'));
         $data = [

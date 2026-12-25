@@ -166,6 +166,9 @@ jQuery(document).ready(function ($) {
                         $('<p></p>').text(detail[2] || '—').appendTo(item);
                         grid.append(item);
                     });
+                    if (response.in_person_only) {
+                        $('<span class="smb-dropoff-badge">Drop off in person only</span>').appendTo(body);
+                    }
                     body.append(grid);
                     $('<a class="smb-estimate-primary smb-traveller-cta"></a>').attr('href', base_url + 'registration').text('Sign up to see all available travellers').appendTo(body);
                 } else {

@@ -1,105 +1,24 @@
-<!-- Hero -->
-<section class="hero-wrap hero-wrap-custom">
-    <div class="hero-mask opacity-7 bg-dark"></div>
-    <div class="hero-bg" style="background-image:url('<?php echo base_url(); ?>assets/website/images/bg/map.jpeg');"></div>
-    <div class="hero-content d-flex flex-column fullscreen-with-header">
-        <div class="container my-auto py-5">
-            <div class="row align-items-center text-center tw-pb-80">
-                <div class="col-12 max-[460px]:tw-pt-20 mb-3">
-                    <h2 class="text-14 text-white">Enter your <span class="tw-text-color-primary">Tracking ID</span></h2>
-                </div>
-                <div class="col-md-10 col-lg-8 col-xl-6 mx-auto">
-
-                    <?php
-                    $form_attributes = array("id" => "tracking_form");
-                    echo form_open('home/track_parcel', $form_attributes); ?>
-
-                    <div class="input-group">
-                        <input class="form-control shadow-none border-0" type="text" name="parcel" id="parcel-input" placeholder="SMB839549346347">
-                        <span class="input-group-text p-0">
-                            <div class="dropdown bootstrap-select form-control bg-transparent">
-                                <button data-bs-toggle="modal" data-bs-target="#tracking-detail" class="btn bg-primary tw-text-white" type="submit" id="submit-me">
-                                    Search <span class="spinner-border spinner-border-sm text-light ms-2 d-none"
-                                        id="search-spinner" role="status" aria-hidden="true"></span>
-                                </button>
-                            </div>
-                        </span>
-                    </div>
-
-                    <?php echo form_close(); ?>
-
-                </div>
-            </div>
+<main class="smb-traveller-page smb-tracking container">
+    <div class="section-title smb-tracking-heading">
+        <div>
+            <h1>Track my parcel</h1>
+            <p>Find your booking reference in your confirmation email or Booking History.</p>
         </div>
+        <svg viewBox="0 0 210 120" fill="none" aria-hidden="true"><ellipse cx="117" cy="107" rx="76" ry="6" fill="#ebe9e4"/><path d="M8 89Q87 94 57 54T27 54Q35 78 112 26" stroke="#d86829" stroke-dasharray="4 5" stroke-width="2"/><path d="M76 37l53-22 53 22v51l-53 21-53-21Z" fill="#ffb27c"/><path d="M76 37l53 21v51L76 88Z" fill="#ff863b"/><path d="M129 58l53-21v51l-53 21Z" fill="#e65d12"/><path d="M96 29l53 21v21l13-5V45l-53-21Z" fill="#fff1d8"/><path d="M85 66l25 10v13L85 79Z" fill="white"/><circle cx="179" cy="29" r="23" fill="#191919"/><path d="M169 29l7 7 13-14" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <div class="wave hero"></div>
-</section>
-<!-- Hero End -->
-
-<!-- Adverts (Carousel) -->
-<section class="section bg-white">
-    <div class="container">
-        <h2 class="text-9 text-center">Ads and <span class="text-primary text-10 fw-600">Promotions</span></h2>
-        <p class="lead text-center text-4 mb-4 mb-sm-3">Take advantage of our exclusive deals and limited-time promotions.</p>
-
-        <?php if (!empty($adverts)) : ?>
-            <?php if (count($adverts) < 5) : ?>
-                <div class="row justify-content-center">
-                    <?php foreach ($adverts as $a) : ?>
-                        <div class="col-6 col-md-4 col-lg-3 mb-4">
-                            <div class="item">
-                                <a href="<?= base_url('assets/adverts/' . $a->photo); ?>" target="_blank">
-                                    <img class="img-fluid" src="<?= base_url('assets/adverts/' . $a->photo); ?>" width="370" height="370" alt="<?= $a->alt_text ?? 'Advert' ?>" />
-                                </a>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php else : ?>
-                <div class="owl-carousel owl-theme" data-autoplay="true" data-nav="true" data-loop="true" data-margin="30" data-slideby="2" data-stagepadding="5" data-items-xs="2" data-items-sm="3" data-items-md="4" data-items-lg="6">
-                    <?php foreach ($adverts as $a) : ?>
-                        <div class="item">
-                            <a href="<?= base_url('assets/adverts/' . $a->photo); ?>" target="_blank">
-                                <img class="img-fluid" src="<?= base_url('assets/adverts/' . $a->photo); ?>" width="370" height="370" alt="<?= $a->alt_text ?? 'Advert' ?>" />
-                            </a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        <?php else : ?>
-            <p class="text-center">No ads or promotions available at the moment.</p>
-        <?php endif; ?>
-    </div>
-</section>
-<!-- Adverts (Carousel) end -->
-
-
-<!-- Tracking Item Details Modal -->
-<div id="tracking-detail" class="modal fade" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered tracking-details" role="document">
-        <div class="modal-content" id="trackingIdContainer">
-            <h5 class="text-5 fw-400 m-3">Tracking History
-                <button type="button" class="btn-close text-2 float-end" data-bs-dismiss="modal" aria-label="Close"></button>
-            </h5>
-            <div class="modal-body">
-                <div class="row g-0">
-                    <div class="col-sm-12 d-flex justify-content-center bg-primary rounded-start py-4">
-                        <div class="my-auto text-center">
-                            <h3 class="text-4 text-white fw-400 my-3"></h3>
-                            <div class="text-4 fw-500 text-white my-4" id="m-trackingNumber">
-                                <p class="text-white"></p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-12">
-                        <hr>
-                        <div class="px-3" id="trackingHistory">
-
-                        </div>
-                    </div>
-                </div>
+    <section class="smb-public-card">
+        <?= form_open('track', ['id' => 'parcel-lookup']) ?>
+            <div class="smb-standard-field">
+                <input id="reference" name="reference" aria-label="Booking reference" value="<?= html_escape($reference) ?>" placeholder="Enter your booking reference" autocomplete="off" autocapitalize="characters" maxlength="24" required>
             </div>
-        </div>
+            <button class="smb-traveller-button" type="submit" aria-controls="tracking-result">
+                <span>Track item <i class="las la-arrow-right" aria-hidden="true"></i></span>
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            </button>
+        <?= form_close() ?>
+    </section>
+    <div id="tracking-result" aria-live="polite" aria-atomic="true">
+        <?php require __DIR__ . '/tracking_result.php'; ?>
     </div>
-</div>
-<!-- Tracking Item Details Modal End -->
+</main>
+<script defer src="<?= base_url('assets/website/js/parcel-lookup.js') ?>?v=<?= filemtime(FCPATH . 'assets/website/js/parcel-lookup.js') ?>"></script>

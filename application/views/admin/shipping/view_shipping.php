@@ -21,15 +21,19 @@ $contacts = array(
         <i class="las la-arrow-left" aria-hidden="true"></i> Back to Shipping
     </a>
     <button type="button" class="btn btn-default open-edit-shipping" data-booking-id="<?php echo $bookingId; ?>"><i class="las la-pen" aria-hidden="true"></i> Edit shipping</button>
+    <?php if (empty($delivered_at)): ?>
     <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#delete<?php echo $bookingId; ?>"><i class="las la-trash" aria-hidden="true"></i> Delete shipping</button>
+    <?php endif; ?>
 </div>
+
+<?php require __DIR__ . '/delivery.php'; ?>
 
 <div class="smb-card shipping-detail">
     <div class="smb-bar">
         <div class="smb-bar-title">
             <h2>Summary</h2>
             <span class="smb-mono"><?php echo html_escape($record->booking_tracking_id); ?></span>
-            <?php echo admin_record_status_pill(shipping_status_normalize($record->status)); ?>
+            <?php echo admin_record_status_pill(!empty($delivered_at) ? 'Delivered' : shipping_status_normalize($record->status)); ?>
         </div>
     </div>
     <dl class="shipping-summary">
