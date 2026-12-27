@@ -31,6 +31,14 @@ class History extends MY_Controller
         $bookings = $this->booking_read_model->get_bookings_by_user_id($user_id);
         $routes = $this->traveller_read_model->get_routes_by_ids(array_map(static function ($booking) { return (int) $booking->traveller_id; }, $bookings));
         $stages = $this->parcel_handover_model->stages($bookings);
+        // Senders see how many parcels came in and when, never the photos.
+        $handovers = $this->parcel_handover_model->rows($bookings);
+        $photos = $this->parcel_handover_model->photos($handovers);
+        $received = [];
+        foreach ($bookings as $booking) {
+            $sent = isset($handovers[(int) $booking->id]) ? $photos[(int) $handovers[(int) $booking->id]->id] : [];
+            if ($sent) { $received[(int) $booking->id] = array_map(static function ($item) { return parcel_received_text($item['photos']); }, parcel_items_received($booking->items, $sent)); }
+        }
 
         $checkouts = [];
         if ($this->booking_checkout_model->ready()) {
@@ -41,7 +49,7 @@ class History extends MY_Controller
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/London'));
-        $rows = sender_bookings($bookings, $routes, $stages, $checkouts, $now->setTime(0, 0));
+        $rows = sender_bookings($bookings, $routes, $stages, $checkouts, $now->setTime(0, 0), $received);
         $counts = ['active' => 0, 'past' => 0];
         foreach ($rows as $row) { $counts[$row['group']]++; }
         $open = null;

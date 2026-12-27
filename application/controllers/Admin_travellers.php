@@ -352,7 +352,7 @@ class Admin_travellers extends MY_Controller
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id($id);
         $this->load->model('parcel_handover_model');
         if ($this->input->get('photos')) {
-            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']));
+            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']), $this->traveller_read_model->get_traveller_details_by_id($id));
             return;
         }
         $traveller_details = $this->traveller_read_model->get_traveller_details_by_id($id);
@@ -360,6 +360,7 @@ class Admin_travellers extends MY_Controller
         $this->admin_header($page_title, $page_title, true);
         $data['y'] = $traveller_details;
         $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
+        $data['parcel_photos'] = $this->parcel_handover_model->photos($data['handovers'] ?? array());
         $data['is_super_admin'] = $this->get_admin_role() === 'super_admin';
         $this->load->view('admin/travellers/traveller_profile', $data);
         $this->admin_footer();

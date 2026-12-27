@@ -138,10 +138,11 @@ class Shipping extends MY_Controller
         $data['booking_details'] = $this->traveller_read_model->get_booking_details_by_traveller_id((int) $id);
         $this->load->model('parcel_handover_model');
         if ($this->input->get('photos')) {
-            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']));
+            $this->parcel_photo_updates($data['booking_details'], $this->parcel_handover_model->rows($data['booking_details']), $traveller);
             return;
         }
         $data['handovers'] = $this->parcel_handover_model->rows_with_links($data['booking_details']);
+        $data['parcel_photos'] = $this->parcel_handover_model->photos($data['handovers'] ?? array());
         $data['staff_options'] = $this->shippingStaffOptions();
         $data['courier_options'] = shipping_courier_options();
         $data['current_admin_id'] = (int) $this->admin_details->id;

@@ -1,10 +1,18 @@
 /* The traveller's parcel photo page. Everything else comes from kyc.css. */
-.pp-parcel { display: grid; gap: 10px; padding: 16px 18px; font-size: 13px; }
-.pp-parcel ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pp-line { display: flex; justify-content: space-between; gap: 16px; }
-.pp-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.pp-line > :last-child { flex: none; color: var(--sender-muted); }
-.pp-line strong { font-weight: 600; }
+.pp-pick { display: grid; gap: 10px; }
+.pp-pick[hidden], .pp-again[hidden], .kyc-head [hidden] { display: none; }
+.kyc-body .pp-ref { margin: 0; color: var(--sender-muted); font-size: 13px; }
+.pp-again { text-align: center; }
+.pp-items { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--sender-line); border-radius: 14px; background: #fff; list-style: none; }
+.pp-items li + li { border-top: 1px solid var(--sender-line); }
+.pp-items label { display: flex; align-items: center; gap: 12px; min-height: 60px; margin: 0; padding: 10px 16px; color: var(--sender-ink); font-size: 13px; cursor: pointer; }
+.pp-items input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--sender-brand); }
+.pp-items label > span { min-width: 0; overflow-wrap: anywhere; }
+.pp-items b { display: block; font-weight: 500; }
+.pp-items small { display: block; color: var(--sender-muted); font-size: 13px; }
+.pp-items .pp-received { color: var(--sender-green); }
+.pp-items small[hidden] { display: none; }
+.pp-change { padding: 4px; border: 0; background: none; color: var(--sender-ink); font-weight: 500; text-decoration: underline; }
 /* The back camera is not a mirror. */
 [data-photo-camera] video { transform: none; }
 [data-photo-camera][hidden] { display: none; }

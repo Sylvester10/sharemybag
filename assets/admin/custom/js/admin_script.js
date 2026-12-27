@@ -1001,7 +1001,7 @@ jQuery(document).ready(function ($) {
         });
         pinTableColumns(tripTable, tripApi, tripPhoto ? [0, 1, 2] : [0, 1]);
 
-        // Show a traveller's photo as soon as it comes in, while the page is in use and any are still missing.
+        // Show a traveller's photo as soon as it comes in, while the page is in use and any link is still open.
         var waitingForPhoto = function () { return $(tripApi.cells().nodes()).filter('[data-parcel-photo]').has('.smb-copy-link'); };
         var lastActive = Date.now();
         var checkingPhotos = false;
@@ -1013,7 +1013,7 @@ jQuery(document).ready(function ($) {
                 success: function (result) {
                     waitingForPhoto().each(function () {
                         var html = result && result.cells && result.cells[this.dataset.parcelPhoto];
-                        if (html) tripApi.cell(this).data(html);
+                        if (html && $(html).attr('data-photos') !== $(this).children('.smb-photo-cell').attr('data-photos')) tripApi.cell(this).data(html);
                     });
                 },
                 complete: function () { checkingPhotos = false; },

@@ -150,29 +150,14 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                             <button type="button" class="btn <?php echo $needs_shipping ? 'btn-danger' : ($is_arrival_profile ? 'btn-primary' : 'btn-default'); ?> btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#options<?php echo $id; ?>" aria-label="<?php echo $needs_shipping ? 'Booking actions — shipping not booked' : 'Booking actions'; ?>" title="<?php echo $needs_shipping ? 'Shipping not booked' : 'Actions'; ?>"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>
                             <div class="modal fade smb-modal smb-modal-sm" id="options<?php echo $id; ?>" tabindex="-1" role="dialog" aria-labelledby="options_title_<?php echo $id; ?>">
                                 <div class="modal-dialog"><div class="modal-content">
-                                    <?php echo smb_modal_header($reference, html_escape(trim(($booking->user_fullname ?? '') . ' · ' . x_date($booking->date_added), ' ·')), 'options_title_' . $id); ?>
+                                    <?php echo smb_modal_header('Actions: ' . $reference, '', 'options_title_' . $id); ?>
                                     <div class="modal-body"><?php echo $menu; ?></div>
                                 </div></div>
                             </div>
                         </td>
                         <?php if ($handovers_ready): $handover = $handovers[$id] ?? null; ?>
                             <td class="table-pin-1" data-parcel-photo="<?php echo $id; ?>">
-                                <?php if ($handover && $handover->received_at): ?>
-                                    <?php echo parcel_photo_received_html($handover, $booking->tracking_id ?: '#' . $id, $is_support); ?>
-                                <?php elseif ($handover && !(int) $handover->photo_required): ?>
-                                    <span class="smb-na">Not needed</span>
-                                <?php elseif ($completed && $handover && $handover->token && !$has_shipping): ?>
-                                    <?php $photo_link = base_url('parcel-photo/' . $handover->token); ?>
-                                    <?php $whatsapp = parcel_photo_whatsapp_url($y->phone ?? '', $y->fullname ?? '', $booking->tracking_id ?: '#' . $id, $photo_link); ?>
-                                    <div class="smb-photo-link">
-                                        <?php if ($whatsapp !== ''): ?>
-                                            <a class="btn btn-default btn-sm smb-whatsapp" href="<?php echo html_escape($whatsapp); ?>" target="_blank" rel="noopener"><i class="lab la-whatsapp" aria-hidden="true"></i> WhatsApp</a>
-                                        <?php endif; ?>
-                                        <button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="<?php echo $photo_link; ?>"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button>
-                                    </div>
-                                <?php else: ?>
-                                    —
-                                <?php endif; ?>
+                                <?php echo parcel_photo_cell_html($booking, $handover, $handover ? $parcel_photos[(int) $handover->id] : array(), $y, $is_support); ?>
                             </td>
                         <?php endif; ?>
                         <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>

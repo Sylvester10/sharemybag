@@ -22,6 +22,7 @@ $tiles[] = array(
             <span><?php echo html_escape($tile['label']); ?></span>
             <b><?php echo $tile['value']; ?></b>
             <?php if (isset($tile['detail'])): ?><small><?php echo html_escape($tile['detail']); ?></small><?php endif; ?>
+            <i class="<?php echo $tile['icon']; ?>" aria-hidden="true"></i>
         </div>
     <?php endforeach; ?>
 </div>

@@ -150,7 +150,7 @@ $route_label = static function ($row) {
                                     <h3>Parcel</h3>
                                     <dl class="bk-kv bk-items">
                                         <?php foreach ($row['items'] as $item): ?>
-                                            <div><dt><?= html_escape($item['name']) ?><small><?= html_escape(implode(' · ', array_filter([strcasecmp($item['category'], $item['name']) ? $item['category'] : '', $item['size']]))) ?></small></dt><dd class="bk-num"><?= html_escape($item['price']) ?></dd></div>
+                                            <div><dt><?= html_escape($item['name']) ?><small><?= html_escape(implode(' · ', array_filter([strcasecmp($item['category'], $item['name']) ? $item['category'] : '', $item['size']]))) ?></small><?php if ($row['paid'] && $item['received'] !== ''): ?><?php [$count, $dates] = explode(' · ', $item['received'], 2); ?><span class="bk-received"><?= html_escape($count) ?></span><small><?= html_escape($dates) ?></small><?php endif; ?></dt><dd class="bk-num"><?= html_escape($item['price']) ?></dd></div>
                                         <?php endforeach; ?>
                                         <?php if (!$row['items']): ?><div><dt>Space</dt><dd class="bk-num"><?= html_escape($row['size']) ?></dd></div><?php endif; ?>
                                     </dl>

@@ -206,7 +206,7 @@ function sender_schedule($stage, $departure, $arrival, DateTimeImmutable $today)
     return $arrival && $arrival >= $today ? 'Arrives ' . $arrival->format('D j M') : 'Departed ' . $departure->format('D j M');
 }
 
-function sender_bookings(array $bookings, array $routes, array $stages, array $checkouts, DateTimeImmutable $today)
+function sender_bookings(array $bookings, array $routes, array $stages, array $checkouts, DateTimeImmutable $today, array $received = [])
 {
     $rows = [];
     $timezone = $today->getTimezone();
@@ -230,6 +230,7 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
 
         $items = [];
         $space = 0.0;
+        $keys = array_keys(parcel_item_list($booking->items ?? ''));
         foreach ((array) json_decode((string) ($booking->items ?? '')) as $item) {
             if (!is_object($item)) { continue; }
             $unit = strtolower(trim((string) ($item->unit ?? '')));
@@ -241,6 +242,7 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
                 'category' => trim((string) ($item->category ?? '')),
                 'size' => rtrim(rtrim(number_format($size, 3, '.', ''), '0'), '.') . ' ' . $unit,
                 'price' => $symbol . number_format((float) ($item->unit_price ?? 0) * $size, 2),
+                'received' => $received[$id][$keys[count($items)]] ?? '',
             ];
         }
 
