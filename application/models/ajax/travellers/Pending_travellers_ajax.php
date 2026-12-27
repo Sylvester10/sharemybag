@@ -103,7 +103,7 @@ class Pending_travellers_ajax extends CI_Model
 	{
 		return '<div class="modal fade smb-modal smb-modal-sm" id="options' . (int) $traveller->id . '" tabindex="-1" role="dialog">
 			<div class="modal-dialog"><div class="modal-content">
-				' . smb_modal_header(html_escape($traveller->fullname), smb_traveller_modal_sub($traveller)) . '
+				' . smb_modal_header('Actions: ' . html_escape($traveller->fullname)) . '
 				<div class="modal-body">' . $this->actions($traveller) . '</div>
 			</div></div>
 		</div>';

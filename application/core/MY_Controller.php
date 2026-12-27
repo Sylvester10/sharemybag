@@ -108,13 +108,14 @@ class MY_Controller extends CI_Controller
 
 
 	/** Photos received so far, for a traveller page that is already open. */
-	protected function parcel_photo_updates($bookings, $handovers)
+	protected function parcel_photo_updates($bookings, $handovers, $traveller)
 	{
 		$cells = array();
+		$photos = $this->parcel_handover_model->photos($handovers);
 		foreach ($bookings as $booking) {
 			$handover = $handovers[(int) $booking->id] ?? null;
 			if ($handover && $handover->received_at) {
-				$cells[(int) $booking->id] = parcel_photo_received_html($handover, $booking->tracking_id ?: '#' . $booking->id, $this->get_admin_role() === 'customer_support');
+				$cells[(int) $booking->id] = parcel_photo_cell_html($booking, $handover, $photos[(int) $handover->id], $traveller, $this->get_admin_role() === 'customer_support');
 			}
 		}
 		$this->output->set_content_type('application/json')->set_output(json_encode(array('cells' => (object) $cells)));

@@ -7,9 +7,16 @@
     var video = part('video'), shot = part('shot'), snap = part('snap'), submit = part('submit');
     var stream = null, photo = null, starting = false, sending = false;
 
+    var boxes = [].slice.call(form.querySelectorAll('.pp-items input'));
+    function chosen() { return boxes.filter(function (box) { return box.checked; }); }
+
     // start, live, review or nocam
     function show(state) {
         ['start', 'live', 'review', 'nocam'].forEach(function (name) { part(name).hidden = name !== state; });
+        [].forEach.call(root.querySelectorAll('[data-photo-pick]'), function (el) { el.hidden = state !== 'start'; });
+        part('chosen').hidden = state === 'start';
+        part('title').textContent = { start: 'What has arrived?', review: 'Check your photo' }[state] || 'Take a photo';
+        part('names').textContent = 'This photo is for: ' + chosen().map(function (box) { return box.dataset.name; }).join(', ') + '.';
         part('camera').hidden = state !== 'live' && state !== 'review';
         video.hidden = state === 'review';
         shot.hidden = state !== 'review';
@@ -36,7 +43,21 @@
             .catch(function () { stopCamera(); show('nocam'); })
             .then(function () { starting = false; });
     }
-    part('open').addEventListener('click', startCamera);
+    part('open').addEventListener('click', function () {
+        if (!chosen().length) { toastr.error('Choose what has arrived first.'); return; }
+        startCamera();
+    });
+    part('change').addEventListener('click', function () {
+        if (sending || starting) return;
+        stopCamera();
+        photo = null;
+        show('start');
+    });
+    part('another').addEventListener('click', function () {
+        part('done').hidden = true;
+        form.hidden = false;
+        window.scrollTo(0, 0);
+    });
     part('retry').addEventListener('click', startCamera);
     part('retake').addEventListener('click', function () { if (!sending) startCamera(); });
 
@@ -63,6 +84,7 @@
         var body = new FormData();
         body.append(window.appCsrf.name, window.appCsrf.hash);
         body.append('photo', photo, 'parcel.jpg');
+        chosen().forEach(function (box) { body.append('items[]', box.value); });
         sending = true;
         submit.disabled = true;
         submit.setAttribute('aria-busy', 'true');
@@ -72,6 +94,14 @@
             .then(function (result) {
                 if (result.csrf_hash) window.appCsrf.hash = result.csrf_hash;
                 if (!result.status) { toastr.error(result.msg); return; }
+                photo = null;
+                boxes.forEach(function (box) {
+                    var line = form.querySelector('[data-received="' + box.value + '"]');
+                    line.textContent = result.received[box.value] || '';
+                    line.hidden = !line.textContent;
+                    box.checked = boxes.length === 1;
+                });
+                show('start');
                 form.hidden = true;
                 part('done').hidden = false;
                 window.scrollTo(0, 0);

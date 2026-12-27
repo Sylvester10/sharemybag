@@ -21,7 +21,7 @@ $this->load->view('admin/partials/smb_datatable', array(
 <div class="modal fade admin-form-modal" id="shippingActions" tabindex="-1" role="dialog" aria-labelledby="shippingActionsTitle">
     <div class="modal-dialog"><div class="modal-content modal-width">
         <div class="modal-header">
-            <h4 class="modal-title" id="shippingActionsTitle">Actions · <span class="shipping-action-reference"></span></h4>
+            <h4 class="modal-title" id="shippingActionsTitle">Actions: <span class="shipping-action-reference"></span></h4>
             <button type="button" class="btn btn-default modal_close_btn" data-dismiss="modal" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">

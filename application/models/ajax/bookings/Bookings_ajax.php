@@ -131,7 +131,7 @@ class Bookings_ajax extends CI_Model
         $actions = $this->actions($booking, $isSuperAdmin);
         return '<div class="modal fade admin-form-modal" id="options' . $id . '" tabindex="-1" role="dialog" aria-label="Booking actions">
             <div class="modal-dialog"><div class="modal-content modal-width">
-                <div class="modal-header"><h4 class="modal-title">Actions · ' . html_escape($booking->tracking_id) . '</h4>
+                <div class="modal-header"><h4 class="modal-title">Actions: ' . html_escape($booking->tracking_id) . '</h4>
                     <button type="button" class="btn btn-default modal_close_btn" data-dismiss="modal" aria-label="Close">&times;</button>
                 </div>
                 <div class="modal-body">' . $actions . '</div>

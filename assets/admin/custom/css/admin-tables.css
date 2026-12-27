@@ -538,12 +538,20 @@ div.dt-button-background { background: transparent !important; }
     background: var(--smb-ink);
     border: 1px solid var(--smb-ink);
     border-radius: 10px;
-    padding: 16px 18px;
+    position: relative;
+    padding: 16px 74px 16px 18px;
     color: #fff;
 }
+.smb-stat > i { position: absolute; top: 50%; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: rgb(255 255 255 / 12%); font-size: 24px; transform: translateY(-50%); }
 .smb-stat span { display: block; font-size: 13px; }
 .smb-stat b { display: block; margin-top: 4px; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .smb-stat small { display: block; margin-top: 6px; font-size: 12px; }
+/* Narrow cards: long amounts must not run into the icon */
+.smb-stat { container-type: inline-size; }
+@container (max-width: 190px) {
+    .smb-stat > b { font-size: 20px; }
+    .smb-stat > i { right: 12px; width: 34px; height: 34px; font-size: 20px; }
+}
 
 /* ---------- Modals: one look for every admin form modal ---------- */
 .admin-form-modal .modal-content {
@@ -1863,6 +1871,12 @@ ul.dt-button-collection.dropdown-menu > li.buttons-columnVisibility.active > a::
 .smb-parcel-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .smb-card .btn.smb-mark-arrived { min-height: 30px; height: 30px; margin-left: 6px; padding: 0 12px !important; font-size: 12px; font-weight: 600; line-height: 28px; }
 
+.smb-photo-cell { display: grid; justify-items: start; gap: 10px; min-width: 170px; }
+.smb-received { display: grid; justify-items: start; gap: 5px; }
+.smb-received b { font-weight: 500; }
+.smb-received-photos { display: flex; flex-wrap: wrap; gap: 8px; max-width: 220px; }
+.smb-received-photos > span { width: 66px; }
+.smb-received-photos .smb-sub { white-space: normal; }
 .smb-photo-link { display: inline-flex; flex-direction: column; gap: 6px; }
 .smb-photo-link .btn { margin: 0; }
 .smb-photo-link .la-whatsapp { font-size: 16px; }

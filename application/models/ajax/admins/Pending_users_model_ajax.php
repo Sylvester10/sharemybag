@@ -64,7 +64,7 @@ class Pending_users_model_ajax extends CI_Model
 						<div class="pull-right">
 							<button class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" class="close" title="Close"> &times;</button>
 						</div>
-						<h4 class="modal-title">Actions: ' . $y->firstname . '</h4>
+						<h4 class="modal-title">Actions: ' . html_escape(trim(($y->firstname ?? '') . ' ' . ($y->lastname ?? ''))) . '</h4>
 					</div><!--/.modal-header-->
 					<div class="modal-body">'
             . $this->actions($y) .

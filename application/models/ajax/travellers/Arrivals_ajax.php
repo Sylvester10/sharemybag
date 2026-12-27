@@ -156,7 +156,7 @@ class Arrivals_ajax extends CI_Model
             : '';
         $modal = '<div class="modal fade smb-modal smb-modal-sm" id="' . $modalId . '" tabindex="-1" role="dialog">
             <div class="modal-dialog"><div class="modal-content">
-                ' . smb_modal_header(html_escape($traveller->fullname), smb_traveller_modal_sub($traveller)) . '
+                ' . smb_modal_header('Actions: ' . html_escape($traveller->fullname)) . '
                 <div class="modal-body">
                     ' . smb_action('View Traveller', '<i class="las la-user" style="color: green"></i>', 'href="' . base_url('shipping/arrival_traveller/' . $id) . '"') . '
                     ' . $payoutAction . '

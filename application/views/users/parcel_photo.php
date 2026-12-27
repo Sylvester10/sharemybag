@@ -1,7 +1,6 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
-$done = $booking && $booking->received_at;
-$items = $booking ? array_filter((array) json_decode((string) $booking->items), 'is_object') : array();
+$deadline = $closes ? $closes->format('j F') : '';
 $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FCPATH . $path); };
 ?>
 <!DOCTYPE html>
@@ -29,21 +28,31 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
                     <p>Ask ShareMyBag to send you a new one.</p>
                 </div>
             </section>
-        <?php else: ?>
-            <form class="kyc-form kyc-step" action="<?= base_url('parcel-photo/' . $token . '/submit') ?>" data-photo-form <?= $done ? 'hidden' : '' ?>>
+        <?php elseif ($closed): ?>
+            <section class="kyc-done">
                 <div class="kyc-head">
-                    <h1>Take a photo of this parcel</h1>
-                    <p>This confirms you have it with you.</p>
+                    <h1>This link has closed</h1>
+                    <p>It closed at 11:59pm UK time on <?= $deadline ?>. Contact ShareMyBag if you need help.</p>
                 </div>
-                <section class="sender-card pp-parcel" aria-label="Parcel">
-                    <div class="pp-line"><strong><?= html_escape($booking->tracking_id ?: 'Booking #' . $booking->id) ?></strong><span>From <?= html_escape(sender_short_name($booking->user_fullname)) ?></span></div>
-                    <ul role="list">
-                        <?php foreach ($items as $item):
-                            $unit = in_array(strtolower(trim((string) ($item->unit ?? ''))), ['pc', 'pcs', 'piece', 'pieces'], true) ? 'pc' : 'KG'; ?>
-                            <li class="pp-line"><span><?= html_escape(trim((string) ($item->item_name ?? '')) ?: 'Item') ?></span><span><?= (float) ($item->size ?? 0) . ' ' . $unit ?></span></li>
+            </section>
+        <?php else: ?>
+            <form class="kyc-form kyc-step" action="<?= base_url('parcel-photo/' . $token . '/submit') ?>" data-photo-form>
+                <div class="kyc-head">
+                    <h1 data-photo-title>What has arrived?</h1>
+                    <p data-photo-pick>Choose what is in this parcel, then take a photo of it.</p>
+                    <p data-photo-chosen hidden><span data-photo-names></span> <button type="button" class="pp-change" data-photo-change>Change</button></p>
+                </div>
+                <div class="pp-pick" data-photo-pick>
+                    <p class="pp-ref"><?= html_escape($booking->tracking_id ?: 'Booking #' . $booking->id) ?> · From <?= html_escape(sender_short_name($booking->user_fullname)) ?></p>
+                    <ul class="pp-items" role="list">
+                        <?php foreach ($items as $key => $item): $received = parcel_received_text($item['photos']); ?>
+                            <li><label>
+                                <input type="checkbox" value="<?= $key ?>" data-name="<?= html_escape($item['name']) ?>" <?= count($items) === 1 ? 'checked' : '' ?>>
+                                <span><b><?= html_escape($item['name']) ?></b><small><?= $item['size'] ?></small><small class="pp-received" data-received="<?= $key ?>" <?= $received === '' ? 'hidden' : '' ?>><?= $received ?></small></span>
+                            </label></li>
                         <?php endforeach; ?>
                     </ul>
-                </section>
+                </div>
                 <div class="kyc-camera" data-photo-camera hidden>
                     <video playsinline muted data-photo-video></video>
                     <img alt="Your photo of the parcel" data-photo-shot hidden>
@@ -51,6 +60,7 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
                 <div class="kyc-actions" data-photo-start>
                     <button type="button" class="sender-button kyc-wide" data-photo-open><i class="ti ti-camera" aria-hidden="true"></i>Open camera</button>
                 </div>
+                <p class="pp-ref pp-again" data-photo-pick>Use this same link each time another parcel arrives.<?= $deadline ? ' It closes at 11:59pm UK time on ' . $deadline . '.' : '' ?></p>
                 <div class="kyc-actions" data-photo-live hidden>
                     <button type="button" class="sender-button kyc-wide" data-photo-snap disabled><i class="ti ti-camera" aria-hidden="true"></i>Take photo</button>
                 </div>
@@ -63,17 +73,18 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
                     <button type="button" class="sender-button sender-button-secondary kyc-wide" data-photo-retry><i class="ti ti-refresh" aria-hidden="true"></i>Try again</button>
                 </div>
             </form>
-            <section class="kyc-done" data-photo-done <?= $done ? '' : 'hidden' ?>>
+            <section class="kyc-done" data-photo-done hidden>
                 <span class="pp-tick" aria-hidden="true"><i class="ti ti-check"></i></span>
                 <div class="kyc-head">
-                    <h1 tabindex="-1">Photo received</h1>
-                    <p>Thank you. You can close this page.</p>
+                    <h1 tabindex="-1">Photo saved</h1>
+                    <p>Thank you. When another parcel arrives, open this same link again.</p>
                 </div>
+                <button type="button" class="sender-button sender-button-secondary kyc-wide" data-photo-another><i class="ti ti-camera" aria-hidden="true"></i>Add another parcel</button>
             </section>
         <?php endif; ?>
     </div>
 </main>
-<?php if ($booking && !$done): ?>
+<?php if ($booking && !$closed): ?>
     <?php $this->load->view('partials/csrf_bootstrap'); ?>
     <?php foreach (['assets/general/js/jquery-3.7.1.min.js', 'assets/users/js/plugins/toastr-init.js', 'assets/users/js/parcel-photo.js'] as $script): ?>
         <script src="<?= $asset($script) ?>"></script>

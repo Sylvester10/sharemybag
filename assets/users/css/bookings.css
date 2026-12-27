@@ -216,6 +216,7 @@
 .bk-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .bk-kv dd { flex: none; max-width: 60%; text-align: right; }
 .bk-items dt { color: var(--sender-ink); overflow-wrap: anywhere; }
+.bk-received { display: table; margin: 6px 0 2px; padding: 3px 9px; border-radius: 999px; background: var(--sender-green-tint); color: var(--sender-green); }
 .bk-kv .bk-total { padding-top: 12px; border-top: 1px dashed var(--sender-control-line); }
 .bk-kv .bk-total :is(dt, dd) { color: var(--sender-ink); font-size: 13px; font-weight: 600; }
 

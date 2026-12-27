@@ -21,6 +21,7 @@ $mail_hidden = array('admin_mail_token' => $mail_token);
         <?php endif; ?>
             <span><?= html_escape($tile['label']) ?></span>
             <b><?= $tile['value'] ?></b>
+            <i class="<?= html_escape($tile['icon']) ?>" aria-hidden="true"></i>
         <?= !empty($tile['url']) ? '</a>' : '</div>' ?>
     <?php endforeach; ?>
 </div>

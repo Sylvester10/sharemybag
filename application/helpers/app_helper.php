@@ -2299,7 +2299,7 @@ function smb_traveller_modals($traveller, $actions, $original_space, $user_optio
 	return '
 		<div class="modal fade smb-modal smb-modal-sm" id="options' . $id . '" tabindex="-1" role="dialog" aria-labelledby="options_title_' . $id . '">
 			<div class="modal-dialog"><div class="modal-content">
-				' . smb_modal_header($name, $sub, 'options_title_' . $id) . '
+				' . smb_modal_header('Actions: ' . $name, '', 'options_title_' . $id) . '
 				<div class="modal-body">' . $actions . '</div>
 			</div></div>
 		</div>
@@ -3487,19 +3487,111 @@ function currency_label($currency)
  * @param array|object $booking
  * @return string
  */
-/* The traveller's photo and when it came in. Customer Support only sees that it was received. */
-function parcel_photo_received_html($handover, $reference, $is_support)
+/* The items on a booking, keyed so each one can be chosen. Adding or removing another item doesn't change a key. */
+function parcel_item_list($items_json)
 {
-	$photo = $is_support ? '' : html_escape(smb_protected_file('parcel_photos', $handover->photo));
-	$html = $photo !== ''
-		? '<a class="smb-parcel-photo" href="' . $photo . '" target="_blank" rel="noopener" title="Open photo"><img src="' . $photo . '" alt="Parcel ' . html_escape($reference) . '" loading="lazy"></a>'
-		: '<span class="smb-pill smb-pill-ok">Received</span>';
-	return $html . '<span class="smb-sub">' . date('jS M, g:i A', strtotime($handover->received_at)) . '</span>';
+	$items = array();
+	$seen = array();
+	foreach (array_filter((array) json_decode((string) $items_json), 'is_object') as $item) {
+		$name = trim((string) ($item->item_name ?? '')) ?: 'Item';
+		$unit = in_array(strtolower(trim((string) ($item->unit ?? ''))), array('pc', 'pcs', 'piece', 'pieces'), true) ? 'pc' : 'KG';
+		$size = (float) ($item->size ?? 0) . ' ' . $unit;
+		$hash = substr(md5($name . '|' . ($item->category ?? '') . '|' . $size), 0, 12);
+		$seen[$hash] = ($seen[$hash] ?? 0) + 1;
+		$items[$hash . '-' . $seen[$hash]] = array('name' => $name, 'size' => $size);
+	}
+	return $items ?: array('parcel' => array('name' => 'Parcel', 'size' => ''));
+}
+
+
+/* Each item with the photos sent for it. Items since removed from the booking stay, marked as not listed. */
+function parcel_items_received($items_json, array $photos)
+{
+	$items = array();
+	foreach (parcel_item_list($items_json) as $key => $item) {
+		$items[$key] = $item + array('listed' => true, 'photos' => array());
+	}
+	$listed = array_keys($items);
+	foreach ($photos as $photo) {
+		foreach ($photo->items ?? array_fill_keys($listed, array()) as $key => $item) {
+			if (!isset($items[$key])) { $items[$key] = $item + array('listed' => false, 'photos' => array()); }
+			$items[$key]['photos'][] = $photo;
+		}
+	}
+	return $items;
+}
+
+
+function parcel_received_count(array $photos)
+{
+	return count($photos) . (count($photos) === 1 ? ' parcel' : ' parcels') . ' received';
+}
+
+
+/* "2 parcels received · 22 Dec, 24 Dec", or empty when nothing has come in. */
+function parcel_received_text(array $photos)
+{
+	if (!$photos) { return ''; }
+	$dates = array_map(static function ($photo) { return date('j M', strtotime($photo->received_at)); }, $photos);
+	return parcel_received_count($photos) . ' · ' . implode(', ', array_unique($dates));
+}
+
+
+/* A photo link works until 11:59pm UK time on the flight date. Null when the trip has no valid date. */
+function parcel_link_closes_at($travel_date)
+{
+	$day = substr(trim((string) $travel_date), 0, 10);
+	$closes = DateTimeImmutable::createFromFormat('!Y-m-d', $day, new DateTimeZone('Europe/London'));
+	return $closes && $closes->format('Y-m-d') === $day ? $closes->setTime(23, 59, 59) : null;
+}
+
+
+function parcel_link_closed($closes)
+{
+	return $closes !== null && time() > $closes->getTimestamp();
+}
+
+
+/* The Parcel photo column: every photo by item, then the link while it still works. Customer Support sees no photos. */
+function parcel_photo_cell_html($booking, $handover, array $photos, $traveller, $is_support)
+{
+	$reference = $booking->tracking_id ?: '#' . $booking->id;
+	$html = '';
+	if ($photos) {
+		$waiting = array();
+		foreach (parcel_items_received($booking->items, $photos) as $item) {
+			if (!$item['photos']) { $waiting[] = $item['name']; continue; }
+			$html .= '<div class="smb-received"><b>' . html_escape($item['name']) . '</b><span class="smb-pill smb-pill-ok">' . parcel_received_count($item['photos']) . '</span><div class="smb-received-photos">';
+			foreach ($item['photos'] as $photo) {
+				$url = $is_support ? '' : html_escape(smb_protected_file('parcel_photos', $photo->photo));
+				$html .= '<span>' . ($url !== '' ? '<a class="smb-parcel-photo" href="' . $url . '" target="_blank" rel="noopener" title="Open photo"><img src="' . $url . '" alt="' . html_escape($item['name'] . ', parcel ' . $reference) . '" loading="lazy"></a>' : '')
+					. '<span class="smb-sub">' . date('jS M, g:i A', strtotime($photo->received_at)) . '</span></span>';
+			}
+			$html .= '</div></div>';
+		}
+		if ($waiting) { $html .= '<span class="smb-sub">Waiting for: ' . html_escape(implode(', ', $waiting)) . '</span>'; }
+	} elseif ($handover && !(int) $handover->photo_required) {
+		return '<span class="smb-na">Not needed</span>';
+	}
+
+	if (payment_status_normalize($booking->payment_status) === 'completed' && $handover && $handover->token && empty($booking->shipping_record_id)) {
+		$closes = parcel_link_closes_at($traveller->travel_date ?? '');
+		if (parcel_link_closed($closes)) {
+			$html .= '<span class="smb-sub">Link closed ' . $closes->format('jS M, g:i A') . '</span>';
+		} else {
+			$link = base_url('parcel-photo/' . $handover->token);
+			$whatsapp = parcel_photo_whatsapp_url($traveller->phone ?? '', $traveller->fullname ?? '', $reference, $link, $closes);
+			$html .= '<div class="smb-photo-link">'
+				. ($whatsapp !== '' ? '<a class="btn btn-default btn-sm smb-whatsapp" href="' . html_escape($whatsapp) . '" target="_blank" rel="noopener"><i class="lab la-whatsapp" aria-hidden="true"></i> WhatsApp</a>' : '')
+				. '<button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="' . $link . '"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button></div>';
+		}
+	}
+	return $html !== '' ? '<div class="smb-photo-cell" data-photos="' . count($photos) . '">' . $html . '</div>' : '—';
 }
 
 
 /* Opens the traveller's WhatsApp chat with the photo link already typed. Empty when the number can't be used. */
-function parcel_photo_whatsapp_url($phone, $name, $reference, $link)
+function parcel_photo_whatsapp_url($phone, $name, $reference, $link, $closes = null)
 {
 	$number = split_phone_number($phone);
 	// WhatsApp needs the country code without the leading 0 of the local number, e.g. +44 07... becomes 447...
@@ -3509,8 +3601,9 @@ function parcel_photo_whatsapp_url($phone, $name, $reference, $link)
 	}
 
 	$first_name = strtok(trim((string) $name), ' ');
-	$message = 'Hi' . ($first_name ? ' ' . $first_name : '') . ",\n\nPlease take a photo of parcel " . $reference
-		. " to confirm you have it with you. Open this link on your phone:\n" . $link . "\n\nThank you,\n" . business_name;
+	$message = 'Hi' . ($first_name ? ' ' . $first_name : '') . ",\n\nPlease take a photo of each parcel you receive for booking " . $reference
+		. " to confirm you have it with you. Open this link on your phone:\n" . $link . "\n\nUse the same link each time another parcel arrives."
+		. ($closes ? ' It closes at 11:59pm UK time on ' . $closes->format('j F') . '.' : '') . "\n\nThank you,\n" . business_name;
 	return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
 }
 

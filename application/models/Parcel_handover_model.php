@@ -84,8 +84,8 @@ class Parcel_handover_model extends MY_Model
     public function find_by_token($token)
     {
         if (!is_string($token) || !preg_match('/^[a-f0-9]{40}$/D', $token) || !$this->ready()) { return null; }
-        $row = $this->db->select('parcel_handovers.received_at, bookings.id, bookings.tracking_id, bookings.items, bookings.user_fullname, bookings.payment_status, bookings.cancelled_at,
-                travellers.location, travellers.destination')
+        $row = $this->db->select('parcel_handovers.id AS handover_id, parcel_handovers.photo, parcel_handovers.received_at, bookings.id, bookings.tracking_id, bookings.items, bookings.user_fullname, bookings.payment_status, bookings.cancelled_at,
+                travellers.location, travellers.destination, travellers.travel_date')
             ->from('parcel_handovers')
             ->join('bookings', 'bookings.id = parcel_handovers.booking_id AND bookings.traveller_id = parcel_handovers.traveller_id')
             ->join('travellers', 'travellers.id = parcel_handovers.traveller_id')
@@ -95,12 +95,50 @@ class Parcel_handover_model extends MY_Model
         return $row && payment_status_normalize($row->payment_status) === 'completed' && empty($row->cancelled_at) ? $row : null;
     }
 
-    /** Saves the photo once. False when one was already saved. */
-    public function receive($token, $photo)
+    /** Adds a photo to the parcel. False when this exact photo is already saved. */
+    public function receive($handoverId, $photo, $hash, array $items)
     {
-        $this->db->where('token', $token)->where('received_at IS NULL', null, false)
-            ->update('parcel_handovers', array('photo' => $photo, 'received_at' => date('Y-m-d H:i:s')));
-        return $this->db->affected_rows() === 1;
+        $now = date('Y-m-d H:i:s');
+        if (!$this->photos_ready()) {
+            $this->db->where('id', (int) $handoverId)->where('received_at IS NULL', null, false)
+                ->update('parcel_handovers', array('photo' => $photo, 'received_at' => $now));
+            return $this->db->affected_rows() === 1;
+        }
+        $this->db->query('INSERT ' . ($this->db->dbdriver === 'sqlite3' ? 'OR IGNORE' : 'IGNORE') . ' INTO parcel_photos (handover_id, photo, photo_hash, items, received_at) VALUES (?, ?, ?, ?, ?)',
+            array((int) $handoverId, $photo, $hash, json_encode($items), $now));
+        if ($this->db->affected_rows() !== 1) { return false; }
+        // The first photo is what moves the booking to With traveller.
+        $this->db->where('id', (int) $handoverId)->where('received_at IS NULL', null, false)
+            ->update('parcel_handovers', array('photo' => $photo, 'received_at' => $now));
+        return true;
+    }
+
+    public function has_photo($handoverId, $hash)
+    {
+        return $this->db->where('handover_id', (int) $handoverId)->where('photo_hash', $hash)->count_all_results('parcel_photos') > 0;
+    }
+
+    public function photos_ready()
+    {
+        return $this->db->table_exists('parcel_photos');
+    }
+
+    /** handover id => its photos, oldest first. Photos from before items were chosen have items null: they cover the whole parcel. */
+    public function photos(array $handovers)
+    {
+        $photos = array();
+        foreach ($handovers as $handover) { $photos[(int) $handover->id] = array(); }
+        if (!$photos) { return array(); }
+        if ($this->photos_ready()) {
+            foreach ($this->db->where_in('handover_id', array_keys($photos))->order_by('id')->get('parcel_photos')->result() as $row) {
+                $photos[(int) $row->handover_id][] = (object) array('photo' => $row->photo, 'items' => (array) json_decode($row->items, true), 'received_at' => $row->received_at);
+            }
+        }
+        foreach ($handovers as $handover) {
+            if (!$handover->received_at || in_array($handover->photo, array_column($photos[(int) $handover->id], 'photo'), true)) { continue; }
+            array_unshift($photos[(int) $handover->id], (object) array('photo' => $handover->photo, 'items' => null, 'received_at' => $handover->received_at));
+        }
+        return $photos;
     }
 
     /** traveller id => bookings that are ready to be marked, waiting for a photo, or already arrived. */
