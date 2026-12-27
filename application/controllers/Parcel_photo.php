@@ -18,9 +18,8 @@ class Parcel_photo extends MY_Controller
     {
         $booking = $this->parcel_handover_model->find_by_token($token);
         if (!$booking) { $this->output->set_status_header(404); }
-        $closes = $booking ? parcel_link_closes_at($booking->travel_date) : null;
         $this->load->view('users/parcel_photo', array(
-            'booking' => $booking, 'token' => $token, 'closes' => $closes, 'closed' => parcel_link_closed($closes),
+            'booking' => $booking, 'token' => $token,
             'items' => $booking ? $this->items($booking) : array(),
         ));
     }
@@ -29,7 +28,6 @@ class Parcel_photo extends MY_Controller
     {
         $booking = $this->input->method() === 'post' ? $this->parcel_handover_model->find_by_token($token) : null;
         if (!$booking) { return $this->reply(false, 'This link no longer works. Ask ShareMyBag for a new one.'); }
-        if (parcel_link_closed(parcel_link_closes_at($booking->travel_date))) { return $this->reply(false, 'This link has closed. Contact ShareMyBag for help.'); }
         if (empty($_FILES['photo']['name']) || empty($_FILES['photo']['tmp_name'])) { return $this->reply(false, 'Take a photo of the parcel first.'); }
 
         $keys = array_filter((array) $this->input->post('items'), 'is_string');

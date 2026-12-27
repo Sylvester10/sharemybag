@@ -85,7 +85,7 @@ class Parcel_handover_model extends MY_Model
     {
         if (!is_string($token) || !preg_match('/^[a-f0-9]{40}$/D', $token) || !$this->ready()) { return null; }
         $row = $this->db->select('parcel_handovers.id AS handover_id, parcel_handovers.photo, parcel_handovers.received_at, bookings.id, bookings.tracking_id, bookings.items, bookings.user_fullname, bookings.payment_status, bookings.cancelled_at,
-                travellers.location, travellers.destination, travellers.travel_date')
+                travellers.location, travellers.destination')
             ->from('parcel_handovers')
             ->join('bookings', 'bookings.id = parcel_handovers.booking_id AND bookings.traveller_id = parcel_handovers.traveller_id')
             ->join('travellers', 'travellers.id = parcel_handovers.traveller_id')
