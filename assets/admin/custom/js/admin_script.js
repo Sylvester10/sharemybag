@@ -1108,7 +1108,7 @@ jQuery(document).ready(function ($) {
     if ($('#arrivals_travellers_table').length) {
         var arrivalDestination = $('#arrivals_destination_filter');
         var arrivalsDestinationKey = 'smb_arrivals_destination';
-        var destination = 'Nigeria';
+        var destination = '';
         try {
             var saved = sessionStorage.getItem(arrivalsDestinationKey);
             if (['', 'Nigeria', 'United Kingdom'].indexOf(saved) !== -1) destination = saved;
