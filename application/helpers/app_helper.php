@@ -3537,22 +3537,7 @@ function parcel_received_text(array $photos)
 }
 
 
-/* A photo link works until 11:59pm UK time on the flight date. Null when the trip has no valid date. */
-function parcel_link_closes_at($travel_date)
-{
-	$day = substr(trim((string) $travel_date), 0, 10);
-	$closes = DateTimeImmutable::createFromFormat('!Y-m-d', $day, new DateTimeZone('Europe/London'));
-	return $closes && $closes->format('Y-m-d') === $day ? $closes->setTime(23, 59, 59) : null;
-}
-
-
-function parcel_link_closed($closes)
-{
-	return $closes !== null && time() > $closes->getTimestamp();
-}
-
-
-/* The Parcel photo column: every photo by item, then the link while it still works. Customer Support sees no photos. */
+/* The Parcel photo column: every photo by item, then the link. Customer Support sees no photos. */
 function parcel_photo_cell_html($booking, $handover, array $photos, $traveller, $is_support)
 {
 	$reference = $booking->tracking_id ?: '#' . $booking->id;
@@ -3575,23 +3560,18 @@ function parcel_photo_cell_html($booking, $handover, array $photos, $traveller, 
 	}
 
 	if (payment_status_normalize($booking->payment_status) === 'completed' && $handover && $handover->token && empty($booking->shipping_record_id)) {
-		$closes = parcel_link_closes_at($traveller->travel_date ?? '');
-		if (parcel_link_closed($closes)) {
-			$html .= '<span class="smb-sub">Link closed ' . $closes->format('jS M, g:i A') . '</span>';
-		} else {
-			$link = base_url('parcel-photo/' . $handover->token);
-			$whatsapp = parcel_photo_whatsapp_url($traveller->phone ?? '', $traveller->fullname ?? '', $reference, $link, $closes);
-			$html .= '<div class="smb-photo-link">'
-				. ($whatsapp !== '' ? '<a class="btn btn-default btn-sm smb-whatsapp" href="' . html_escape($whatsapp) . '" target="_blank" rel="noopener"><i class="lab la-whatsapp" aria-hidden="true"></i> WhatsApp</a>' : '')
-				. '<button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="' . $link . '"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button></div>';
-		}
+		$link = base_url('parcel-photo/' . $handover->token);
+		$whatsapp = parcel_photo_whatsapp_url($traveller->phone ?? '', $traveller->fullname ?? '', $reference, $link);
+		$html .= '<div class="smb-photo-link">'
+			. ($whatsapp !== '' ? '<a class="btn btn-default btn-sm smb-whatsapp" href="' . html_escape($whatsapp) . '" target="_blank" rel="noopener"><i class="lab la-whatsapp" aria-hidden="true"></i> WhatsApp</a>' : '')
+			. '<button type="button" class="btn btn-default btn-sm clipboard_copy smb-copy-link" data-clipboard-text="' . $link . '"><i class="las la-link" aria-hidden="true"></i> <span>Copy link</span></button></div>';
 	}
 	return $html !== '' ? '<div class="smb-photo-cell" data-photos="' . count($photos) . '">' . $html . '</div>' : '—';
 }
 
 
 /* Opens the traveller's WhatsApp chat with the photo link already typed. Empty when the number can't be used. */
-function parcel_photo_whatsapp_url($phone, $name, $reference, $link, $closes = null)
+function parcel_photo_whatsapp_url($phone, $name, $reference, $link)
 {
 	$number = split_phone_number($phone);
 	// WhatsApp needs the country code without the leading 0 of the local number, e.g. +44 07... becomes 447...
@@ -3602,8 +3582,7 @@ function parcel_photo_whatsapp_url($phone, $name, $reference, $link, $closes = n
 
 	$first_name = strtok(trim((string) $name), ' ');
 	$message = 'Hi' . ($first_name ? ' ' . $first_name : '') . ",\n\nPlease take a photo of each parcel you receive for booking " . $reference
-		. " to confirm you have it with you. Open this link on your phone:\n" . $link . "\n\nUse the same link each time another parcel arrives."
-		. ($closes ? ' It closes at 11:59pm UK time on ' . $closes->format('j F') . '.' : '') . "\n\nThank you,\n" . business_name;
+		. " to confirm you have it with you. Open this link on your phone:\n" . $link . "\n\nUse the same link each time another parcel arrives.\n\nThank you,\n" . business_name;
 	return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
 }
 

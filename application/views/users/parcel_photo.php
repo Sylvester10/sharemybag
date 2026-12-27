@@ -1,6 +1,5 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
-$deadline = $closes ? $closes->format('j F') : '';
 $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FCPATH . $path); };
 ?>
 <!DOCTYPE html>
@@ -28,13 +27,6 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
                     <p>Ask ShareMyBag to send you a new one.</p>
                 </div>
             </section>
-        <?php elseif ($closed): ?>
-            <section class="kyc-done">
-                <div class="kyc-head">
-                    <h1>This link has closed</h1>
-                    <p>It closed at 11:59pm UK time on <?= $deadline ?>. Contact ShareMyBag if you need help.</p>
-                </div>
-            </section>
         <?php else: ?>
             <form class="kyc-form kyc-step" action="<?= base_url('parcel-photo/' . $token . '/submit') ?>" data-photo-form>
                 <div class="kyc-head">
@@ -60,7 +52,7 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
                 <div class="kyc-actions" data-photo-start>
                     <button type="button" class="sender-button kyc-wide" data-photo-open><i class="ti ti-camera" aria-hidden="true"></i>Open camera</button>
                 </div>
-                <p class="pp-ref pp-again" data-photo-pick>Use this same link each time another parcel arrives.<?= $deadline ? ' It closes at 11:59pm UK time on ' . $deadline . '.' : '' ?></p>
+                <p class="pp-ref pp-again" data-photo-pick>Use this same link each time another parcel arrives.</p>
                 <div class="kyc-actions" data-photo-live hidden>
                     <button type="button" class="sender-button kyc-wide" data-photo-snap disabled><i class="ti ti-camera" aria-hidden="true"></i>Take photo</button>
                 </div>
@@ -84,7 +76,7 @@ $asset = static function ($path) { return base_url($path) . '?v=' . filemtime(FC
         <?php endif; ?>
     </div>
 </main>
-<?php if ($booking && !$closed): ?>
+<?php if ($booking): ?>
     <?php $this->load->view('partials/csrf_bootstrap'); ?>
     <?php foreach (['assets/general/js/jquery-3.7.1.min.js', 'assets/users/js/plugins/toastr-init.js', 'assets/users/js/parcel-photo.js'] as $script): ?>
         <script src="<?= $asset($script) ?>"></script>
