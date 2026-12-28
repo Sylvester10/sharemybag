@@ -166,7 +166,7 @@ class Shipping extends MY_Controller
             $data[] = array(
                 '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#shippingActions"'
                     . ' data-booking-id="' . (int) $row->booking_id . '" data-reference="' . html_escape($row->tracking_id) . '"'
-                    . ' data-delivery-state="' . (!empty($row->delivered_at) ? 'confirmed' : (shipping_status_normalize($row->status) === 'Awaiting Collection' ? 'waiting' : 'ready')) . '"'
+                    . ' data-delivery-state="' . (!empty($row->delivered_at) ? 'confirmed' : 'ready') . '"'
                     . ' aria-label="Shipping actions for ' . html_escape($row->tracking_id) . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>',
                 admin_record_status_pill(!empty($row->delivered_at) ? 'Delivered' : shipping_status_normalize($row->status)),
                 '<a class="smb-mono" href="' . $viewUrl . '">' . html_escape($row->tracking_id) . '</a>',

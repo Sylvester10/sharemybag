@@ -213,11 +213,10 @@ class Shipping_model extends \MY_Model
         $this->db->trans_begin();
         $lock = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
         $booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [$bookingId])->row();
-        $record = $this->db->query('SELECT status FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
+        $record = $this->db->query('SELECT id FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
         if (!$booking || !$record || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
             || payment_status_normalize($booking->payment_status) !== 'completed'
             || in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
-            || !in_array(shipping_status_normalize($record->status), ['In Transit', 'Completed'], true)
             || $this->has_delivery_proof($bookingId)) {
             $this->db->trans_rollback();
             return ['status' => false, 'msg' => 'This shipment cannot be marked as delivered. Check its status.'];

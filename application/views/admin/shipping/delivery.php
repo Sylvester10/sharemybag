@@ -18,7 +18,7 @@ $stage = !empty($delivered_at) ? 5 : (shipping_status_normalize($record->status)
         </div>
         <p><?= html_escape($delivered_at) ?></p>
         <img src="<?= base_url('shipping/delivery_photo/' . $bookingId) ?>" alt="Proof of delivery" class="delivery-image">
-    <?php elseif ($stage === 4): ?>
+    <?php else: ?>
         <div class="delivery-row">
             <small>Attach a delivery photo to confirm delivery.</small>
             <button type="button" id="open-delivery">Mark as delivered →</button>
