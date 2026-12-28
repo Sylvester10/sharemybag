@@ -112,9 +112,10 @@ class Traveller_read_model extends \MY_Model
 
     public function get_booking_details_by_traveller_id($travellerId)
     {
+        $confirmation = join_parcel_confirmations($this->db, 'bookings.id');
+        $this->db->select("$confirmation AS confirmed_booking_id", false);
         if ($this->db->table_exists('delivery_proofs')) {
-            $this->db->select('delivery_proofs.delivered_at AS proof_delivered_at')
-                ->join('delivery_proofs', 'delivery_proofs.booking_id = bookings.id', 'left');
+            $this->db->select('delivery_proofs.delivered_at AS proof_delivered_at');
         }
         $this->db->select('bookings.*, shipping_records.id AS shipping_record_id, shipping_records.status AS shipping_status');
         $this->db->from('bookings');

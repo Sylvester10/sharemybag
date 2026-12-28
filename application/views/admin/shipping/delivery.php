@@ -1,5 +1,5 @@
 <?php
-$stage = !empty($delivered_at) ? 5 : (shipping_status_normalize($record->status) === 'Awaiting Collection' ? 3 : 4);
+$stage = !empty($confirmed) ? 5 : (shipping_status_normalize($record->status) === 'Awaiting Collection' ? 3 : 4);
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/website/css/delivery.css') ?>">
 <section class="delivery-card">
@@ -8,7 +8,9 @@ $stage = !empty($delivered_at) ? 5 : (shipping_status_normalize($record->status)
         <?= admin_record_status_pill(sender_steps()[$stage]) ?>
     </div>
     <?php require APPPATH . 'views/shared/parcel_progress.php'; ?>
-    <?php if ($stage === 5): ?>
+    <?php if ($stage === 5 && empty($delivered_at)): ?>
+        <p>Historical delivery · No photo or delivery date recorded.</p>
+    <?php elseif ($stage === 5): ?>
         <div class="delivery-row">
             <b>Proof of delivery · Admin only</b>
             <?= form_open('track', ['target' => '_blank', 'rel' => 'noopener']) ?>

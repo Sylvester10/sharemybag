@@ -3167,6 +3167,18 @@ function shipping_status_normalize($status)
 }
 
 
+// Return a SQL expression for an admin-confirmed or historical delivery, without fetching photos.
+function join_parcel_confirmations($db, $id)
+{
+    $columns = [];
+    foreach (['delivery_proofs', 'historical_delivery_confirmations'] as $table) {
+        if (!$db->table_exists($table)) { continue; }
+        $db->join($table, "$table.booking_id = $id", 'left');
+        $columns[] = "$table.booking_id";
+    }
+    return count($columns) > 1 ? 'COALESCE(' . implode(', ', $columns) . ')' : ($columns[0] ?? 'NULL');
+}
+
 function shipping_status_label($status, $confirmed = false)
 {
     if ($confirmed) { return 'Delivered'; }

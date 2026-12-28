@@ -36,11 +36,8 @@ class Shipping_records_ajax extends CI_Model
 
     private function the_query()
     {
-        $hasProofTable = $this->db->table_exists('delivery_proofs');
-        if ($hasProofTable) {
-            $this->db->select('delivery_proofs.delivered_at')
-                ->join('delivery_proofs', 'delivery_proofs.booking_id = shipping_records.booking_id', 'left');
-        }
+        $confirmation = join_parcel_confirmations($this->db, 'shipping_records.booking_id');
+        $this->db->select("$confirmation AS confirmed_booking_id", false);
         $search_value = datatable_search_value();
 
         $this->db->select('
@@ -90,9 +87,9 @@ class Shipping_records_ajax extends CI_Model
         $status_column = "LOWER(TRIM(COALESCE(shipping_records.status, '')))";
         $active_statuses = array('in transit', 'completed', 'delivered');
         if ($status === 'Delivered') {
-            $this->db->where($hasProofTable ? 'delivery_proofs.booking_id IS NOT NULL' : '1 = 0', null, false);
+            $this->db->where("$confirmation IS NOT NULL", null, false);
         } elseif (in_array($status, shipping_status_creation_options(), true)) {
-            if ($hasProofTable) { $this->db->where('delivery_proofs.booking_id IS NULL', null, false); }
+            $this->db->where("$confirmation IS NULL", null, false);
             if ($status === 'Awaiting Collection') {
                 $this->db->where_not_in($status_column, $active_statuses);
             } else {

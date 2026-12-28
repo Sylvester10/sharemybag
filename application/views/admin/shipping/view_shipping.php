@@ -21,7 +21,7 @@ $contacts = array(
         <i class="las la-arrow-left" aria-hidden="true"></i> Back to Shipping
     </a>
     <button type="button" class="btn btn-default open-edit-shipping" data-booking-id="<?php echo $bookingId; ?>"><i class="las la-pen" aria-hidden="true"></i> Edit shipping</button>
-    <?php if (empty($delivered_at)): ?>
+    <?php if (empty($confirmed)): ?>
     <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#delete<?php echo $bookingId; ?>"><i class="las la-trash" aria-hidden="true"></i> Delete shipping</button>
     <?php endif; ?>
 </div>
@@ -33,7 +33,7 @@ $contacts = array(
         <div class="smb-bar-title">
             <h2>Summary</h2>
             <span class="smb-mono"><?php echo html_escape($record->booking_tracking_id); ?></span>
-            <?php echo admin_record_status_pill(shipping_status_label($record->status, !empty($delivered_at))); ?>
+            <?php echo admin_record_status_pill(shipping_status_label($record->status, !empty($confirmed))); ?>
         </div>
     </div>
     <dl class="shipping-summary">
@@ -54,7 +54,7 @@ $contacts = array(
     <div class="smb-bar">
         <div class="smb-bar-title"><h2>Updates</h2></div>
         <div class="smb-bar-tools">
-            <?php if (empty($delivered_at)): ?>
+            <?php if (empty($confirmed)): ?>
             <button type="button" class="btn btn-primary smb-dark open-status-shipping" data-booking-id="<?php echo $bookingId; ?>"><i class="las la-plus" aria-hidden="true"></i> Update status</button>
             <?php endif; ?>
         </div>
@@ -78,7 +78,7 @@ $contacts = array(
                                 <span class="smb-sub"><?php echo nl2br(html_escape($item->body)); ?></span>
                             <?php endif; ?>
                         </td>
-                        <td><?php echo admin_record_status_pill(shipping_status_label($item->delivery_status, !empty($delivered_at) && $item->heading === 'Delivered')); ?></td>
+                        <td><?php echo admin_record_status_pill(shipping_status_label($item->delivery_status, !empty($confirmed) && $item->heading === 'Delivered')); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($history)): ?>
