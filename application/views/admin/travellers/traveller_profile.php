@@ -118,16 +118,25 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                     $reference = html_escape($booking->tracking_id ?: '#' . $id);
                     $completed = payment_status_normalize($booking->payment_status) === 'completed';
                     $has_shipping = !empty($booking->shipping_record_id);
-                    $needs_shipping = $is_arrival_profile && $completed && !$has_shipping;
+                    $delivered = $is_arrival_profile && !empty($booking->proof_delivered_at);
+                    $needs_shipping = $is_arrival_profile && $completed && !$has_shipping && !$delivered;
 
                     $menu = smb_action('View Booking', '<i class="las la-eye" style="color: green"></i>', 'href="' . base_url('admin_bookings/view_booking/' . $id) . '"');
-                    if ($is_arrival_profile && $completed) {
+                    if ($is_arrival_profile && $completed && ($has_shipping || !$delivered)) {
                         $menu .= smb_action($has_shipping ? 'Edit Shipping' : 'Book Shipping', '<i class="las la-truck"></i>',
                             'data-booking-id="' . $id . '" data-dismiss="modal"', $has_shipping ? 'open-edit-shipping' : 'open-create-shipping');
                     }
+                    if ($delivered) {
+                        $menu .= smb_action('View delivery photo', '<i class="las la-image"></i>',
+                            'target="_blank" rel="noopener" href="' . base_url('shipping/delivery_photo/' . $id) . '"');
+                    } elseif ($is_arrival_profile && $completed && empty($booking->cancelled_at)
+                        && !in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)) {
+                        $menu .= smb_action('Mark as delivered', '<i class="las la-camera"></i>',
+                            'data-booking-id="' . $id . '" data-reference="' . $reference . '"', 'open-arrival-delivery');
+                    }
                     $menu .= smb_action('Add Parcel', '<i class="las la-plus"></i>', 'href="#" onclick="openAddParcelModal(' . $id . ')" data-dismiss="modal"');
                     if (!empty($is_super_admin)) {
-                        if (!$has_shipping) {
+                        if (!$has_shipping && !$delivered) {
                             $menu .= smb_action('Move Parcel', '<i class="las la-exchange-alt"></i>',
                                 'data-booking-id="' . $id . '" data-booking-reference="' . html_escape($booking->tracking_id) . '"', 'open-move-parcel');
                         }
@@ -218,6 +227,10 @@ foreach (array('add' => 'Add', 'remove' => 'Remove') as $kind => $verb):
 <?php $this->load->view('admin/bookings/modal/add_remove_parcel'); ?>
 <?php if (!empty($is_super_admin)) $this->load->view('admin/bookings/modal/cancel_parcel'); ?>
 <?php if (!empty($is_super_admin)) $this->load->view('admin/bookings/modal/move_parcel'); ?>
+<?php if ($is_arrival_profile): ?>
+    <link rel="stylesheet" href="<?= base_url('assets/website/css/delivery.css') ?>">
+    <?php $arrivalId = (int) $y->id; require __DIR__ . '/../shipping/modal/delivery.php'; ?>
+<?php endif; ?>
 <?php if ($is_arrival_profile) {
     $this->load->view('admin/shipping/modal/manage_shipping', array(
         'staff_options' => $staff_options,

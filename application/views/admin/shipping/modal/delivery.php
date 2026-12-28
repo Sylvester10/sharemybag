@@ -4,6 +4,9 @@
         <button type="button" aria-label="Close" data-close>×</button>
     </div>
     <?= form_open_multipart('shipping/mark_delivered/' . ($bookingId ?? 0), 'id="delivery-form"') ?>
+        <?php if (!empty($arrivalId)): ?>
+            <input type="hidden" name="arrival_id" value="<?= (int) $arrivalId ?>">
+        <?php endif; ?>
         <b>Booking reference <span id="delivery-reference"><?= html_escape($record->booking_tracking_id ?? '') ?></span></b>
         <p>Add the rider’s delivery photo. Only admins can see it.</p>
         <label class="delivery-file">

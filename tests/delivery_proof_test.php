@@ -48,4 +48,26 @@ foreach (['In Transit', 'Completed'] as $status) {
     support_check($model->confirm_delivery(2, 9, $photo)['status'], "Allow proof from $status.");
     $db->trans_rollback();
 }
+// A direct handoff is scoped to its trip, with the same evidence requirement.
+support_check(!$model->confirm_delivery(3, 9, null, 1)['status'], 'Arrival proof is mandatory.');
+support_check(!$model->confirm_delivery(3, 9, $photo, 2)['status'], 'Reject another trip.');
+support_check($model->confirm_delivery(3, 9, $photo, 1)['status'], 'Allow a direct delivery on the matching trip.');
+support_check(!$read->get_shipping_record_by_booking_id(3), 'No courier record is invented.');
+support_check(!$model->confirm_delivery(3, 9, $photo, 1)['status'], 'Do not overwrite a delivery.');
+support_check($progress->stages([$bookingRead->get_booking_details_by_id(3)])[3] === 5, 'Direct handoff completes tracking.');
+require_once APPPATH . 'models/ajax/travellers/Arrivals_ajax.php';
+require_once APPPATH . 'models/Traveller_read_model.php';
+$db->query("ALTER TABLE travellers ADD COLUMN travel_date TEXT DEFAULT '2020-01-01'");
+$db->query("ALTER TABLE travellers ADD COLUMN deleted_at TEXT");
+$db->query("ALTER TABLE bookings ADD COLUMN selected_space INTEGER DEFAULT 1");
+$db->data_cache = [];
+$arrivals = new Arrivals_ajax();
+$arrivals->db = $db;
+$arrivals->input = new class { public function post($key, $clean = false) { return ''; } };
+$trip = $arrivals->get_eligible_traveller(1);
+support_check($trip && $trip->arrival_lifecycle === 'Cleared' && (int) $trip->shipping_count === 3, 'Delivered parcels no longer need shipping.');
+$travellers = (new ReflectionClass(Traveller_read_model::class))->newInstanceWithoutConstructor();
+$travellers->db = $db;
+$tripRows = array_column($travellers->get_booking_details_by_traveller_id(1), null, 'id');
+support_check(!empty($tripRows[3]->proof_delivered_at) && !isset($tripRows[3]->photo_base64), 'Trip rows use proof timestamps only.');
 echo "PASS: proof validation, public lookup, confirmation, delivery stage and duplicate prevention.\n";

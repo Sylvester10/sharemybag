@@ -2678,6 +2678,25 @@ jQuery(document).ready(function ($) {
             }
         );
 
+        $('#shipping_status_filter, #shipping_country_filter').on('change', function () {
+            shippingRecordsTable.ajax.reload();
+        });
+    }
+
+    function openDeliveryDialog(id, reference) {
+        $('#delivery-reference').text(reference);
+        $('#delivery-form').attr('action', base_url + 'shipping/mark_delivered/' + id);
+        document.getElementById('delivery-dialog').showModal();
+    }
+
+    $(document).on('click', '.open-arrival-delivery', function () {
+        var button = $(this);
+        button.closest('.modal').one('hidden.bs.modal', function () {
+            openDeliveryDialog(button.data('booking-id'), button.attr('data-reference'));
+        }).modal('hide');
+    });
+
+    if (shippingRecordsTable || $('#delivery-form [name=arrival_id]').length) {
         $('#delivery-form').on('submit', function (event) {
             event.preventDefault();
             var form = this;
@@ -2713,10 +2732,6 @@ jQuery(document).ready(function ($) {
                 $(dialog).find('button, input[type=file]').prop('disabled', false);
                 submit.textContent = 'Mark as delivered';
             });
-        });
-
-        $('#shipping_status_filter, #shipping_country_filter').on('change', function () {
-            shippingRecordsTable.ajax.reload();
         });
     }
 
@@ -2943,9 +2958,7 @@ jQuery(document).ready(function ($) {
             } else if (action === 'update') {
                 openShippingStatus(id);
             } else if (action === 'deliver') {
-                $('#delivery-reference').text(menu.find('.shipping-action-reference').text());
-                $('#delivery-form').attr('action', base_url + 'shipping/mark_delivered/' + id);
-                document.getElementById('delivery-dialog').showModal();
+                openDeliveryDialog(id, menu.find('.shipping-action-reference').text());
             } else if (action === 'delete') {
                 var dialog = $('#shippingListDelete');
                 dialog.find('.shipping-delete-reference').text(menu.find('.shipping-action-reference').text());
