@@ -118,6 +118,8 @@ $booking->user_email = 'sender@example.invalid';
 foreach (array(null => 'btn-danger', 1 => 'btn-primary') as $shippingId => $buttonClass) {
     $booking->shipping_record_id = $shippingId;
     $html = $render('admin/travellers/traveller_profile', array('y' => $profileTrip, 'booking_details' => array($booking), 'is_super_admin' => false, 'is_arrival_profile' => true, 'staff_options' => array(), 'courier_options' => array(), 'current_admin_id' => 9, 'lock_staff_selection' => false));
+    support_check(substr_count($html, 'id="delivery-dialog"') === 1 && strpos($html, 'open-arrival-delivery') !== false
+        && strpos($html, 'name="arrival_id"') !== false, 'Every paid arrival booking can open the same delivery photo dialog.');
     support_check(strpos($html, '>SMB user</th>') !== false && strpos($html, '>Help</th>') === false
         && strpos($html, 'Test User') !== false && strpos($html, $booking->user_email) !== false,
         'The arrival trip table shows the SMB user name and email in place of Help.');

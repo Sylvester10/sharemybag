@@ -370,12 +370,17 @@ class Shipping extends MY_Controller
     {
         if ($this->input->method(true) !== 'POST') { show_error('POST required.', 405); return; }
         $bookingId = (int) $bookingId;
+        $arrivalId = (int) $this->input->post('arrival_id');
+        if ($arrivalId && !$this->arrivals_model->get_eligible_traveller($arrivalId)) {
+            $this->jsonResponse(false, 'This trip is no longer available in Arrivals.');
+            return;
+        }
         $file = $_FILES['photo'] ?? [];
         $this->load->library('delivery_photo');
         $photo = ($file['error'] ?? null) === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
             ? $this->delivery_photo->encode($file['tmp_name']) : null;
         $result = $photo
-            ? $this->shipping_model->confirm_delivery($bookingId, (int) $this->admin_details->id, $photo)
+            ? $this->shipping_model->confirm_delivery($bookingId, (int) $this->admin_details->id, $photo, $arrivalId)
             : ['status' => false, 'msg' => 'Choose a valid JPG or PNG up to 5 MB and 16 megapixels.'];
         if ($this->input->is_ajax_request()) {
             $this->output->set_content_type('application/json');
@@ -383,7 +388,7 @@ class Shipping extends MY_Controller
             return;
         }
         $this->session->set_flashdata($result['status'] ? 'status_msg' : 'status_msg_error', $result['msg']);
-        redirect('shipping/view_shipping/' . $bookingId);
+        redirect($arrivalId ? 'shipping/arrival_traveller/' . $arrivalId . '#parcels' : 'shipping/view_shipping/' . $bookingId);
     }
 
     public function delivery_photo($bookingId)

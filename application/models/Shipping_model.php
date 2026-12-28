@@ -84,6 +84,13 @@ class Shipping_model extends \MY_Model
         }
 
         $this->db->trans_start();
+        if ($this->db->dbdriver === 'mysqli') {
+            $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
+        }
+        if ($this->has_delivery_proof($bookingId)) {
+            $this->db->trans_complete();
+            return ['status' => false, 'msg' => 'This parcel has already been delivered.'];
+        }
         $this->db->insert('shipping_records', $data);
         $this->syncBookingDeliveryStatus($booking->tracking_id, $data['status']);
         $this->insertShippingHistory($booking->tracking_id, $data['status'], $payload['tracking_note'] ?? '', true);
@@ -205,7 +212,7 @@ class Shipping_model extends \MY_Model
         return array('status' => true, 'msg' => 'Tracking update added successfully.');
     }
 
-    public function confirm_delivery($bookingId, $adminId, $photo)
+    public function confirm_delivery($bookingId, $adminId, $photo, $arrivalId = 0)
     {
         if (!$photo || !$adminId || !$this->db->table_exists('delivery_proofs')) {
             return ['status' => false, 'msg' => 'Delivery proof could not be saved.'];
@@ -214,7 +221,9 @@ class Shipping_model extends \MY_Model
         $lock = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
         $booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [$bookingId])->row();
         $record = $this->db->query('SELECT id FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
-        if (!$booking || !$record || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
+        // Only the validated Arrivals flow can confirm a direct handoff without a courier record.
+        $matchesTrip = $booking && $arrivalId > 0 && (int) $booking->traveller_id === (int) $arrivalId;
+        if (!$booking || ($arrivalId ? !$matchesTrip : !$record) || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
             || payment_status_normalize($booking->payment_status) !== 'completed'
             || in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
             || $this->has_delivery_proof($bookingId)) {
@@ -225,9 +234,11 @@ class Shipping_model extends \MY_Model
             'booking_id' => $bookingId, 'admin_id' => $adminId,
             'delivered_at' => gmdate('Y-m-d H:i:s'), 'photo_base64' => $photo,
         ]);
-        $this->db->where('booking_id', $bookingId)->update('shipping_records', [
-            'status' => 'Completed', 'date_updated' => date('Y-m-d H:i:s'),
-        ]);
+        if ($record) {
+            $this->db->where('booking_id', $bookingId)->update('shipping_records', [
+                'status' => 'Completed', 'date_updated' => date('Y-m-d H:i:s'),
+            ]);
+        }
         $this->syncBookingDeliveryStatus($booking->tracking_id, 'Completed');
         $this->insertShippingHistory($booking->tracking_id, 'Completed', 'Delivery confirmed.', false, 'Delivered');
         if (!$this->db->trans_status()) {

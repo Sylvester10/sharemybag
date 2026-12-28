@@ -31,6 +31,9 @@ class Arrivals_ajax extends CI_Model
         $this->db->from('travellers');
         $this->db->join('bookings', 'bookings.traveller_id = travellers.id', 'inner');
         $this->db->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left');
+        if ($this->db->table_exists('delivery_proofs')) {
+            $this->db->join('delivery_proofs', 'delivery_proofs.booking_id = bookings.id', 'left');
+        }
         ci_where_not_deleted($this->db, 'travellers');
         ci_where_not_deleted($this->db, 'bookings');
         $this->db->where('travellers.travel_date <', date('Y-m-d'));
@@ -62,20 +65,25 @@ class Arrivals_ajax extends CI_Model
 
     private function lifecycleSelect()
     {
+        // A confirmed direct handoff needs no further shipping arrangement.
+        $status = $this->db->table_exists('delivery_proofs')
+            ? "CASE WHEN delivery_proofs.booking_id IS NOT NULL THEN 'Completed' ELSE shipping_records.status END"
+            : 'shipping_records.status';
+        $arranged = $this->db->table_exists('delivery_proofs')
+            ? 'COALESCE(shipping_records.id, delivery_proofs.booking_id)' : 'shipping_records.id';
+        $shippingCount = "COUNT(DISTINCT CASE WHEN $arranged IS NOT NULL THEN bookings.id END)";
         return "
             COUNT(DISTINCT bookings.id) AS booking_count,
             SUM(COALESCE(bookings.selected_space, 0)) AS booked_kg,
-            COUNT(DISTINCT CASE WHEN shipping_records.id IS NOT NULL THEN bookings.id END) AS shipping_count,
-            COUNT(DISTINCT CASE WHEN shipping_records.status = 'Awaiting Collection' THEN bookings.id END) AS awaiting_collection_count,
-            COUNT(DISTINCT CASE WHEN shipping_records.status = 'In Transit' THEN bookings.id END) AS in_transit_count,
-            COUNT(DISTINCT CASE WHEN shipping_records.status = 'Completed' THEN bookings.id END) AS completed_shipping_count,
+            $shippingCount AS shipping_count,
+            COUNT(DISTINCT CASE WHEN ($status) = 'Awaiting Collection' THEN bookings.id END) AS awaiting_collection_count,
+            COUNT(DISTINCT CASE WHEN ($status) = 'In Transit' THEN bookings.id END) AS in_transit_count,
+            COUNT(DISTINCT CASE WHEN ($status) = 'Completed' THEN bookings.id END) AS completed_shipping_count,
             CASE
-                WHEN COUNT(DISTINCT CASE WHEN shipping_records.id IS NOT NULL THEN bookings.id END) = 0 THEN 'Needs Shipping'
-                WHEN COUNT(DISTINCT CASE WHEN shipping_records.id IS NOT NULL THEN bookings.id END) < COUNT(DISTINCT bookings.id) THEN 'Partially Arranged'
-                WHEN (
-                    COUNT(DISTINCT CASE WHEN shipping_records.status = 'In Transit' THEN bookings.id END)
-                    + COUNT(DISTINCT CASE WHEN shipping_records.status = 'Completed' THEN bookings.id END)
-                ) = COUNT(DISTINCT bookings.id) THEN 'Cleared'
+                WHEN $shippingCount = 0 THEN 'Needs Shipping'
+                WHEN $shippingCount < COUNT(DISTINCT bookings.id) THEN 'Partially Arranged'
+                WHEN COUNT(DISTINCT CASE WHEN ($status) IN ('In Transit', 'Completed') THEN bookings.id END)
+                    = COUNT(DISTINCT bookings.id) THEN 'Cleared'
                 ELSE 'Fully Arranged'
             END AS arrival_lifecycle
         ";
