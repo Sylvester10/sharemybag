@@ -5,7 +5,7 @@ ob_start();
 require __DIR__ . '/shipping_workflow_test.php';
 ob_end_clean();
 require APPPATH . 'models/Parcel_handover_model.php';
-require APPPATH . 'helpers/sender_helper.php';
+require_once APPPATH . 'helpers/sender_helper.php';
 $db = DB(array('dbdriver' => 'sqlite3', 'database' => ':memory:', 'db_debug' => true), true);
 $db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id TEXT, items TEXT, user_fullname TEXT, payment_status TEXT, delivery_status TEXT, cancelled_at TEXT, deleted_at TEXT)');
 $db->query('CREATE TABLE travellers (id INTEGER PRIMARY KEY, location TEXT, destination TEXT, travel_date TEXT)');

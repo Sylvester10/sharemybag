@@ -18,6 +18,8 @@
             <img alt="Photo preview" class="delivery-image">
             <button type="button" id="remove-delivery">Remove photo</button>
         </div>
+        <label for="delivery-note">Update note (optional)</label>
+        <textarea id="delivery-note" name="body" class="form-control" rows="2"></textarea>
         <div role="alert"></div>
         <div class="delivery-row">
             <button type="button" data-close>Cancel</button>

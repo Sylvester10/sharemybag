@@ -51,7 +51,7 @@ foreach (($booking_action_logs ?? array()) as $actionLog) {
         <div><dt>Payment Status</dt><dd><?php echo $paymentStatus; ?></dd></div>
         <div><dt>Payment Method</dt><dd><?php echo $paymentMethod; ?></dd></div>
         <div><dt>Booking Status</dt><dd><?php echo admin_record_status_pill($valueOrDefault($y->status, 'Pending')); ?></dd></div>
-        <div><dt>Delivery status</dt><dd><?php echo admin_record_status_pill(delivery_status_normalize($y->delivery_status)); ?></dd></div>
+        <div><dt>Delivery status</dt><dd><?php echo admin_record_status_pill($parcel_status ?? '—'); ?></dd></div>
     </dl>
 </section>
 

@@ -31,8 +31,8 @@ parcel_integration_assert(
     'Shipping updates must preserve the forward-only lifecycle.'
 );
 parcel_integration_assert(
-    strpos($arrivals, "shipping_records.status = 'In Transit'") !== false
-        && strpos($arrivals, "shipping_records.status = 'Completed'") !== false,
+    strpos($arrivals, "delivery_proofs.booking_id IS NOT NULL THEN 'Completed' ELSE shipping_records.status") !== false
+        && strpos($arrivals, "IN ('In Transit', 'Completed')") !== false,
     'Arrival clearance must derive from collected or completed parcels.'
 );
 parcel_integration_assert(

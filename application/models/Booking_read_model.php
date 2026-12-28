@@ -16,10 +16,8 @@ class Booking_read_model extends \MY_Model
     {
         if (!preg_match('/^SMB[A-Z0-9]{6,7}$/D', $reference)) { return null; }
         $this->applyNotDeleted();
-        $this->db->select('id, traveller_id, delivery_status')->where('tracking_id', $reference)
-            ->where('payment_status', 'completed')
-            ->where("LOWER(TRIM(COALESCE(status, ''))) NOT IN ('declined', 'booking declined', 'cancelled', 'canceled')", null, false);
-        if ($this->db->field_exists('cancelled_at', 'bookings')) { $this->db->where('cancelled_at', null); }
+        $this->db->select('id, traveller_id, delivery_status')->where('tracking_id', $reference);
+        $this->applyPaidBooking();
         return $this->db->get($this->table, 1)->row();
     }
 
@@ -40,7 +38,7 @@ class Booking_read_model extends \MY_Model
 
     public function get_active_parcels_by_user_id($userId)
     {
-        $this->db->select('id, traveller_id, traveller_name, traveller_current_state, traveller_destination,
+        $this->db->select('id, delivery_status, traveller_id, traveller_name, traveller_current_state, traveller_destination,
             traveller_arrival_state, traveller_departure_date, traveller_arrival_date, traveller_drop_date1,
             traveller_drop_date2, traveller_drop_address1, traveller_drop_address2, selected_space, items');
         $this->db->where('user_id', (int) $userId)->order_by('date_added', 'desc');
@@ -54,7 +52,7 @@ class Booking_read_model extends \MY_Model
         $this->db->where('user_id', (int) $userId);
         $this->applyNotDeleted();
         $this->applyPaidBooking();
-        $this->db->where("LOWER(TRIM(COALESCE(delivery_status, ''))) IN ('completed', 'delivered')", null, false);
+        $this->filterByDeliveryProof(true);
         return (int) $this->db->count_all_results($this->table);
     }
 
@@ -79,13 +77,24 @@ class Booking_read_model extends \MY_Model
     {
         // Match legacy payment aliases; completed payment is not completed delivery.
         $this->applyPaidBooking();
-        $this->db->where("LOWER(TRIM(COALESCE(delivery_status, ''))) NOT IN ('completed', 'delivered', 'cancelled', 'canceled')", null, false);
+        $this->filterByDeliveryProof(false);
+    }
+
+    private function filterByDeliveryProof($confirmed)
+    {
+        if (!$this->db->table_exists('delivery_proofs')) {
+            if ($confirmed) { $this->db->where('1 = 0', null, false); }
+            return;
+        }
+        $exists = 'EXISTS (SELECT 1 FROM delivery_proofs WHERE delivery_proofs.booking_id = bookings.id)';
+        $this->db->where(($confirmed ? '' : 'NOT ') . $exists, null, false);
     }
 
     private function applyPaidBooking()
     {
         $this->db->where("LOWER(TRIM(COALESCE(payment_status, ''))) IN ('completed', 'complete', 'success', 'paid')", null, false);
         $this->db->where("LOWER(TRIM(COALESCE(status, ''))) NOT IN ('declined', 'booking declined', 'cancelled', 'canceled')", null, false);
+        $this->db->where("LOWER(TRIM(COALESCE(delivery_status, ''))) NOT IN ('cancelled', 'canceled')", null, false);
         if ($this->db->field_exists('cancelled_at', $this->table)) {
             $this->db->where('cancelled_at IS NULL', null, false);
         }

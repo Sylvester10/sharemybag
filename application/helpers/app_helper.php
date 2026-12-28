@@ -3167,24 +3167,21 @@ function shipping_status_normalize($status)
 }
 
 
-function shipping_status_creation_options()
+function shipping_status_label($status, $confirmed = false)
 {
-	return array('Awaiting Collection', 'In Transit', 'Completed');
+    if ($confirmed) { return 'Delivered'; }
+    return shipping_status_normalize($status) === 'Awaiting Collection' ? 'Awaiting collection' : 'Collected by courier';
 }
 
+function shipping_status_creation_options()
+{
+    return ['Awaiting Collection', 'In Transit'];
+}
 
 function shipping_status_next_options($currentStatus)
 {
-	$currentStatus = shipping_status_normalize($currentStatus);
-	$options = array(
-		'Awaiting Collection' => array('In Transit', 'Completed'),
-		'In Transit' => array('Completed'),
-		'Completed' => array(),
-	);
-
-	return $options[$currentStatus];
+    return shipping_status_normalize($currentStatus) === 'Awaiting Collection' ? ['In Transit'] : [];
 }
-
 
 function shipping_status_transition_allowed($currentStatus, $nextStatus, $allowSame = false)
 {
@@ -3215,7 +3212,7 @@ function admin_record_status_pill($status)
 {
     $tones = array(
         'awaiting collection' => 'warn', 'pending' => 'warn', 'booking pending' => 'warn',
-        'in transit' => 'info', 'approved' => 'ok', 'booking approved' => 'ok',
+        'collected by courier' => 'info', 'in transit' => 'info', 'approved' => 'ok', 'booking approved' => 'ok',
         'completed' => 'ok', 'delivered' => 'ok', 'available' => 'ok', 'confirmed' => 'ok',
         'declined' => 'bad', 'unapproved' => 'bad', 'booking declined' => 'bad', 'unavailable' => 'bad',
         'canceled' => 'bad', 'cancelled' => 'bad',

@@ -127,9 +127,8 @@ class Home extends MY_Controller
                 $data['reference'] = substr($reference, 0, 24);
                 $booking = $this->booking_read_model->trackable_booking($reference);
                 if ($booking) {
-                    $stage = $this->parcel_handover_model->stages([$booking])[$booking->id];
-                    $data['stage'] = max($stage, delivery_status_normalize($booking->delivery_status) === 'Completed' ? 4 : 0);
-                    if ($stage === 5) {
+                    $data['stage'] = $this->parcel_handover_model->stages([$booking])[$booking->id];
+                    if ($data['stage'] === 5) {
                         $data['delivered_at'] = $this->parcel_handover_model->delivery_time($booking->id);
                     }
                 } else {

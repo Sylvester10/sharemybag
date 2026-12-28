@@ -2532,38 +2532,8 @@ jQuery(document).ready(function ($) {
         );
     }
 
-    function shippingRenderStatusOptions(currentStatus, mode, providedOptions, selector) {
-        var $select = $(selector || '#shipping_status');
-        var creationOptions = ['Awaiting Collection', 'In Transit', 'Completed'];
-        var transitionOptions = {
-            'Awaiting Collection': ['In Transit', 'Completed'],
-            'In Transit': ['Completed'],
-            'Completed': [],
-        };
-        var options = mode === 'create'
-            ? creationOptions
-            : (providedOptions || transitionOptions[currentStatus] || []);
-
-        $select.empty().prop('disabled', false);
-        if (!options.length) {
-            $select
-                .append($('<option>').val(currentStatus).text(currentStatus + ' (final)'))
-                .val(currentStatus)
-                .prop('disabled', true);
-            return;
-        }
-
-        if (mode === 'edit') {
-            $select.append($('<option>').val('').text('Select the next status'));
-        }
-
-        $.each(options, function (_, status) {
-            $select.append($('<option>').val(status).text(status));
-        });
-
-        if (mode === 'create') {
-            $select.val(currentStatus || 'Awaiting Collection');
-        }
+    function shippingStatusLabel(status) {
+        return { 'Awaiting Collection': 'Awaiting collection', 'In Transit': 'Collected by courier' }[status] || status;
     }
 
     function shippingApplyContext(context) {
@@ -2574,12 +2544,13 @@ jQuery(document).ready(function ($) {
         $('#shipping_pickup_country').val(context.pickup_country || '');
         $('#shipping_courier').val(context.courier || '');
         $('#shipping_staff_admin_id').val(context.staff_admin_id || '');
-        shippingRenderStatusOptions(
-            context.status || 'Awaiting Collection',
-            $('#shipping_mode').val() || 'create',
-            context.status_next_options || null,
-            '#shipping_status'
-        );
+        // Status changes belong to Update status. Editing details preserves the current stage.
+        var editing = $('#shipping_mode').val() === 'edit';
+        var select = $('#shipping_status').empty().prop('disabled', editing);
+        var options = editing ? [context.confirmed ? 'Delivered' : context.status] : context.status_next_options;
+        $.each(options, function (_, status) {
+            select.append($('<option>').val(status).text(shippingStatusLabel(status === 'Completed' ? 'In Transit' : status)));
+        });
         shippingRenderSelectedContext(context);
         if (!context.pickup_address) {
             shippingShowFieldErrors({ pickup_address: "Enter the traveler's collection address." });
@@ -2683,7 +2654,8 @@ jQuery(document).ready(function ($) {
         });
     }
 
-    function openDeliveryDialog(id, reference) {
+    function openDeliveryDialog(id, reference, note) {
+        $('#delivery-note').val(note || '');
         $('#delivery-reference').text(reference);
         $('#delivery-form').attr('action', base_url + 'shipping/mark_delivered/' + id);
         document.getElementById('delivery-dialog').showModal();
@@ -2779,9 +2751,9 @@ jQuery(document).ready(function ($) {
             var html = '';
             $.each(res.results, function (_, row) {
                 var statusClass = {
-                    'Awaiting Collection': 'smb-pill-warn',
-                    'In Transit': 'smb-pill-info',
-                    'Completed': 'smb-pill-ok',
+                    'Awaiting collection': 'smb-pill-warn',
+                    'Collected by courier': 'smb-pill-info',
+                    'Delivered': 'smb-pill-ok',
                 };
                 var status = row.shipping_status || (row.shipping_exists ? 'Has shipping' : 'No shipping yet');
                 var stateBadge = '<span class="smb-pill ' + (statusClass[status] || 'smb-pill-mute') + '">' +
@@ -2945,7 +2917,7 @@ jQuery(document).ready(function ($) {
         $(this).data('booking-id', id);
         var deliveryState = trigger.attr('data-delivery-state');
         $(this).find('[data-shipping-action="deliver"]').parent().toggleClass('d-none', deliveryState !== 'ready');
-        $(this).find('[data-shipping-action="delete"]').parent().toggleClass('d-none', deliveryState === 'confirmed');
+        $(this).find('[data-shipping-action="delete"], [data-shipping-action="update"]').parent().toggleClass('d-none', deliveryState === 'confirmed');
         $(this).find('.shipping-action-reference').text(trigger.attr('data-reference'));
         $(this).find('.shipping-action-view').attr('href', base_url + 'shipping/view_shipping/' + id);
     }).on('click', '[data-shipping-action]', function () {
@@ -2974,7 +2946,6 @@ jQuery(document).ready(function ($) {
 
     function openShippingStatus(bookingId) {
         $('#shipping_status_booking_id').val(bookingId);
-        $('#shipping_status_heading').val('');
         $('#shipping_status_body').val('');
         $('#shipping_status_update').empty().append('<option value="">Loading...</option>').prop('disabled', true);
         $('#shipping_status_error').addClass('d-none').text('');
@@ -2993,18 +2964,17 @@ jQuery(document).ready(function ($) {
                     return;
                 }
 
-                shippingRenderStatusOptions(
-                    res.context.status,
-                    'edit',
-                    res.context.status_next_options || [],
-                    '#shipping_status_update'
-                );
-                if (!(res.context.status_next_options || []).length) {
-                    $('#shipping_status_error').text('This shipment is completed and has no further status options.').removeClass('d-none');
-                    $('#shipping_status_submit_btn').prop('disabled', true);
-                } else {
-                    $('#shipping_status_submit_btn').prop('disabled', false);
+                if (Number($('#shipping_status_booking_id').val()) !== bookingId) return;
+                if (res.context.confirmed || !res.context.shipping_exists) {
+                    $('#shipping_status_error').text('This shipment is no longer available for updates.').removeClass('d-none');
+                    return;
                 }
+                var select = $('#shipping_status_update').empty().prop('disabled', false)
+                    .data('reference', res.context.tracking_id)
+                    .append($('<option>').val('').text('Select the next status'));
+                $.each(res.context.status_next_options.concat('Delivered'), function (_, status) {
+                    select.append($('<option>').val(status).text(shippingStatusLabel(status)));
+                });
             },
             error: function (xhr) {
                 var res = parseJsonResponse(xhr.responseText) || {};
@@ -3014,11 +2984,22 @@ jQuery(document).ready(function ($) {
         });
     }
 
+    $(document).on('change', '#shipping_status_update', function () {
+        var delivery = this.value === 'Delivered';
+        $('#shipping_status_submit_btn').prop('disabled', !this.value || delivery);
+        if (!delivery) return;
+        var id = Number($('#shipping_status_booking_id').val());
+        var reference = $(this).data('reference');
+        var note = $('#shipping_status_body').val();
+        $('#shippingStatusModal').one('hidden.bs.modal', function () {
+            openDeliveryDialog(id, reference, note);
+        }).modal('hide');
+    });
+
     $(document).on('click', '#shipping_status_submit_btn', function () {
         var bookingId = parseInt($('#shipping_status_booking_id').val(), 10) || 0;
         var payload = {
             status: $('#shipping_status_update').val(),
-            heading: $.trim($('#shipping_status_heading').val()),
             body: $.trim($('#shipping_status_body').val()),
             q2r_secure: getCsrfHash(),
         };

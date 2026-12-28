@@ -11,26 +11,15 @@ function assert_same_value($expected, $actual, $message)
     }
 }
 
-assert_same_value(
-    array('Awaiting Collection', 'In Transit', 'Completed'),
-    shipping_status_creation_options(),
-    'New shipping records should offer all three approved statuses.'
-);
-assert_same_value(
-    array('In Transit', 'Completed'),
-    shipping_status_next_options('Awaiting Collection'),
-    'Awaiting Collection should only move forward to In Transit or Completed.'
-);
-assert_same_value(
-    array('Completed'),
-    shipping_status_next_options('In Transit'),
-    'In Transit should only move forward to Completed.'
-);
-assert_same_value(array(), shipping_status_next_options('Completed'), 'Completed should be terminal.');
-
-assert_same_value(true, shipping_status_transition_allowed('Awaiting Collection', 'In Transit'), 'Awaiting Collection to In Transit should be allowed.');
-assert_same_value(true, shipping_status_transition_allowed('Awaiting Collection', 'Completed'), 'Awaiting Collection may be completed directly.');
-assert_same_value(true, shipping_status_transition_allowed('In Transit', 'Completed'), 'In Transit to Completed should be allowed.');
+assert_same_value(['Awaiting Collection','In Transit'], shipping_status_creation_options(), 'New records cannot bypass proof.');
+assert_same_value(['In Transit'], shipping_status_next_options('Awaiting Collection'), 'Collection is the only ordinary transition.');
+assert_same_value([], shipping_status_next_options('In Transit'), 'Further progress requires delivery proof.');
+assert_same_value([], shipping_status_next_options('Completed'), 'No ordinary update after legacy completion.');
+assert_same_value('Collected by courier', shipping_status_label('Completed'), 'No delivery without proof.');
+assert_same_value('Delivered', shipping_status_label('Completed', true), 'Delivery confirmed.');
+assert_same_value(true, shipping_status_transition_allowed('Awaiting Collection', 'In Transit'), 'Can collect.');
+assert_same_value(false, shipping_status_transition_allowed('Awaiting Collection', 'Completed'), 'Direct delivery requires proof.');
+assert_same_value(false, shipping_status_transition_allowed('In Transit', 'Completed'), 'Delivery after collection requires proof.');
 assert_same_value(false, shipping_status_transition_allowed('In Transit', 'Awaiting Collection'), 'Shipping status must not move backwards.');
 assert_same_value(false, shipping_status_transition_allowed('Completed', 'In Transit'), 'Completed shipping must remain terminal.');
 
