@@ -141,43 +141,50 @@ class Parcel_handover_model extends MY_Model
         return $photos;
     }
 
-    /** traveller id => bookings that are ready to be marked, waiting for a photo, or already arrived. */
+    /** Arrival is recorded independently of traveller photos and courier collection. */
     public function arrival_summary(array $travellerIds)
     {
-        $summary = array_fill_keys(array_map('intval', $travellerIds), array('ready' => array(), 'waiting' => array(), 'arrived' => array()));
+        $summary = array_fill_keys(array_map('intval', $travellerIds), array('ready' => array(), 'arrived' => array()));
         if (!$summary || !$this->ready()) { return array(); }
-        $rows = $this->db->select('bookings.id, bookings.tracking_id, bookings.traveller_id, parcel_handovers.photo_required, parcel_handovers.received_at, parcel_handovers.arrived_at, shipping_records.id AS shipping_id')
+        $rows = $this->db->select('bookings.id, bookings.tracking_id, bookings.traveller_id, parcel_handovers.arrived_at')
             ->from('bookings')
             ->join('parcel_handovers', 'parcel_handovers.booking_id = bookings.id AND parcel_handovers.traveller_id = bookings.traveller_id', 'left')
-            ->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left')
             ->where_in('bookings.traveller_id', array_keys($summary))
             ->where('bookings.payment_status', 'completed')
             ->where('bookings.deleted_at IS NULL', null, false)
             ->where('bookings.cancelled_at IS NULL', null, false)
             ->get()->result();
         foreach ($rows as $row) {
-            $has_parcel = $row->received_at || ($row->photo_required !== null && !(int) $row->photo_required);
-            $state = $row->arrived_at || $row->shipping_id ? 'arrived' : ($has_parcel ? 'ready' : 'waiting');
+            $state = $row->arrived_at ? 'arrived' : 'ready';
             $summary[(int) $row->traveller_id][$state][(int) $row->id] = $row->tracking_id ?: '#' . $row->id;
         }
         return $summary;
     }
 
-    /** Moves the traveller's parcels to Arrived. Any without a photo stay as they are. */
     public function mark_arrived($travellerId, $adminId)
     {
-        $travellerId = (int) $travellerId;
-        $summary = $this->arrival_summary(array($travellerId))[$travellerId] ?? null;
-        if (!$summary || !$summary['ready']) {
-            return array('status' => false, 'msg' => $summary && $summary['waiting'] ? 'No parcels to mark yet. The traveller hasn’t sent a photo for any of them.' : 'These parcels are already marked as arrived.');
+        if (!$this->ready()) {
+            return array('status' => false, 'msg' => 'Arrival tracking is unavailable.');
         }
-        $saved = $this->db->where('traveller_id', $travellerId)->where_in('booking_id', array_keys($summary['ready']))
-            ->where('arrived_at IS NULL', null, false)
-            ->update('parcel_handovers', array('arrived_at' => date('Y-m-d H:i:s'), 'arrived_by' => (int) $adminId));
-        if (!$saved) { return array('status' => false, 'msg' => 'Unable to mark these parcels as arrived. Please try again.'); }
-        $count = count($summary['ready']);
-        $msg = $count . ($count === 1 ? ' parcel' : ' parcels') . ' marked as arrived.';
-        if ($summary['waiting']) { $msg .= ' Not marked, no photo yet: ' . implode(', ', $summary['waiting']) . '.'; }
-        return array('status' => true, 'msg' => $msg);
+        // A trip can arrive before anyone opens its photo links. Keep any existing tokens and receipts.
+        $eligible = "SELECT id FROM bookings WHERE traveller_id = ? AND payment_status = 'completed'
+            AND deleted_at IS NULL AND cancelled_at IS NULL";
+        $ignore = $this->db->dbdriver === 'sqlite3' ? 'OR IGNORE' : 'IGNORE';
+        $travellerId = (int) $travellerId;
+        $this->db->trans_start();
+        $this->db->query("INSERT $ignore INTO parcel_handovers (booking_id, traveller_id)
+            SELECT id, ? FROM ($eligible) AS eligible", [$travellerId, $travellerId]);
+        $this->db->query("UPDATE parcel_handovers SET arrived_at = ?, arrived_by = ?
+            WHERE traveller_id = ? AND arrived_at IS NULL AND booking_id IN ($eligible)",
+            [date('Y-m-d H:i:s'), (int) $adminId, $travellerId, $travellerId]);
+        $count = $this->db->affected_rows();
+        $this->db->trans_complete();
+        if (!$this->db->trans_status()) {
+            return array('status' => false, 'msg' => 'Unable to mark these parcels as arrived. Please try again.');
+        }
+        if (!$count) {
+            return array('status' => false, 'msg' => 'No outstanding parcels to mark as arrived.');
+        }
+        return array('status' => true, 'msg' => $count . ($count === 1 ? ' parcel' : ' parcels') . ' marked as arrived.');
     }
 }

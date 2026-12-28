@@ -102,15 +102,14 @@ class Shipping extends MY_Controller
         ));
     }
 
-    // Beside the traveller's name: one click moves their parcels to Arrived.
+    // Record arrival without changing any later shipping status.
     private function arrivedControl($traveller, $summary)
     {
         if (!$summary) { return ''; }
         if ($summary['ready']) {
-            return ' <button type="button" class="btn btn-primary btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '" data-waiting="' . count($summary['waiting']) . '">Mark arrived</button>';
+            return ' <button type="button" class="btn btn-primary btn-xs smb-mark-arrived" data-traveller-id="' . (int) $traveller->id . '" data-name="' . html_escape($traveller->fullname) . '" data-ready="' . count($summary['ready']) . '">Mark arrived</button>';
         }
-        $pill = $summary['arrived'] ? ' <span class="smb-pill smb-pill-ok">Arrived</span>' : '';
-        return $pill . ($summary['waiting'] ? '<span class="smb-sub">' . count($summary['waiting']) . ' without a photo</span>' : '');
+        return $summary['arrived'] ? ' <span class="smb-pill smb-pill-ok">Arrived</span>' : '';
     }
 
     public function mark_arrived_ajax($travellerId)
