@@ -65,6 +65,8 @@ support_check(!$missing['status'] && !empty($missing['field_errors']['pickup_add
 $db->where('id', 1)->update('travellers', array('additional_info' => 'Second collection address'));
 $payload['carrier_tracking_id'] = 'CARRIER2';
 $payload['status'] = 'Completed';
+support_check(!$model->create_shipping_record(2, $payload)['status'], 'Cannot complete shipping without delivery proof.');
+$payload['status'] = 'In Transit';
 support_check($model->create_shipping_record(2, $payload)['status'], 'Shipping is allowed with an outstanding traveller photo.');
 
 // Exercise actual table query ordering, JSON cell order, and framework-rendered headings.
@@ -81,7 +83,7 @@ $controller->security = new class {
 $controller->current_model = $table;
 ob_start(); $controller->records_ajax(); $response = json_decode(ob_get_clean(), true);
 $cells = $response['data'][0];
-support_check(count($cells) === 10 && strpos($cells[1], 'Awaiting Collection') !== false
+support_check(count($cells) === 10 && strpos($cells[1], 'Awaiting collection') !== false
     && strpos($cells[2], 'SMBTEST1') !== false && strpos($cells[3], 'Uber') !== false
     && strpos($cells[3], 'CARRIER1') !== false && strpos($cells[6], 'Receiver address') !== false
     && strpos($cells[9], 'Test Staff') !== false && strpos($cells[0], 'data-target="#shippingActions"') !== false,
@@ -95,14 +97,16 @@ $shippingData = array(
 );
 $shippingPage = $render('admin/shipping/all_shipping', $shippingData);
 support_check(strpos($shippingPage, 'data-shipping-action="deliver"') !== false && substr_count($shippingPage, 'id="delivery-dialog"') === 1, 'Shipping actions include a shared proof dialog.');
-support_check(strpos($cells[0], 'data-delivery-state="ready"') !== false && strpos($response['data'][1][0], 'data-delivery-state="ready"') !== false, 'Awaiting Collection and Completed shipments both offer the proof action.');
+support_check(strpos($cells[0], 'data-delivery-state="ready"') !== false && strpos($response['data'][1][0], 'data-delivery-state="ready"') !== false, 'Awaiting collection and collected shipments both offer the proof action.');
 $labels = array_column($controller->load->views['admin/partials/smb_datatable']['columns'], 'label');
 support_check($labels === array('Actions', 'Status', 'Booking reference', 'Courier', 'User', 'Traveller', 'Pickup → drop-off', 'Country', 'Added', 'Staff'), 'Shipping headings match JSON order.');
 $_POST['shipping_status'] = 'Awaiting Collection';
 support_check($table->count_filtered_records() === 1 && (int) $table->get_records()[0]->booking_id === 1, 'Awaiting Collection filter returns the matching record.');
 $db->where('booking_id', 2)->update('shipping_records', array('pickup_country' => '', 'status' => 'Delivered'));
 $_POST['shipping_country'] = 'United Kingdom';
-$_POST['shipping_status'] = 'Completed';
+$_POST['shipping_status'] = 'Delivered';
+support_check($table->count_filtered_records() === 0, 'Legacy completion is not delivery proof.');
+$_POST['shipping_status'] = 'In Transit';
 support_check($table->count_all_records() === 2 && $table->count_filtered_records() === 1
     && (int) $table->get_records()[0]->booking_id === 2
     && isset($table->country_options()['United Kingdom']), 'Combined filters include legacy status and inferred country with consistent counts.');

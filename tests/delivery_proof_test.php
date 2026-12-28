@@ -25,7 +25,9 @@ $photo = $encoder->encode(dirname(__DIR__) . '/assets/general/logo/colored_logo.
 support_check($photo && getimagesizefromstring(base64_decode($photo))[2] === IMAGETYPE_JPEG, 'Re-encode proof as JPEG.');
 support_check(!$model->confirm_delivery(1, 9, null)['status'], 'Awaiting Collection also requires a photo.');
 support_check(!$model->confirm_delivery(3, 9, $photo)['status'], 'An existing shipment is required.');
-$db->where('booking_id', 1)->update('shipping_records', ['status' => 'In Transit']);
+support_check(!$model->add_tracking_update(1, 'Completed')['status'], 'Ordinary tracking cannot confirm delivery.');
+support_check($model->add_tracking_update(1, 'In Transit')['status'], 'Collection does not require a heading or note.');
+support_check(!$model->add_tracking_update(1, 'Delivered')['status'], 'Delivery requires a photo even after collection.');
 support_check($progress->stages([$booking])[1] === 4, 'Collection is distinct from delivery.');
 support_check(!$model->confirm_delivery(1, 9, null)['status'], 'Require a photo.');
 foreach (['status' => 'Cancelled', 'payment_status' => 'pending', 'deleted_at' => '2026-12-01', 'cancelled_at' => '2026-12-01'] as $key => $value) {
@@ -41,12 +43,27 @@ support_check($model->delivery_photo(1) === $photo && !$model->delivery_photo(2)
 support_check(!$model->confirm_delivery(1, 9, $photo)['status'], 'No duplicate delivery.');
 support_check(!$model->delete_shipping_record(1)['status'], 'Preserve confirmed delivery.');
 support_check($db->where('heading','Delivered')->count_all_results('shipping') === 1, 'Only one delivery event.');
+$model->input = new class { function post($key, $clean = false) { return $key === 'body' ? 'Updated note' : 'Awaiting Collection'; } };
+$historyId = $db->where('heading', 'Delivered')->get('shipping')->row()->id;
+$model->edit_shipping($historyId);
+support_check($lookup->trackable_booking('SMBTEST001')->delivery_status === 'Delivered', 'Editing history cannot reverse a confirmed delivery.');
 foreach (['In Transit', 'Completed'] as $status) {
     $db->trans_begin();
     $db->where('booking_id', 2)->update('shipping_records', ['status' => $status]);
     support_check(!$model->confirm_delivery(2, 9, null)['status'], "$status still requires a photo.");
     support_check($model->confirm_delivery(2, 9, $photo)['status'], "Allow proof from $status.");
     $db->trans_rollback();
+}
+$_POST = ['shipping_status' => 'Delivered', 'length' => 10, 'start' => 0];
+support_check(array_column($table->get_records(), 'booking_id') === [1], 'Delivered filter requires proof.');
+support_check(!empty($read->get_booking_shipping_context(1)->delivered_at), 'Confirmed shipping context locks further tracking updates.');
+foreach ([4, 5] as $stage) {
+    $error = '';
+    $delivered_at = $progress->delivery_time(1);
+    ob_start();
+    require APPPATH . 'views/website/tracking_result.php';
+    $html = ob_get_clean();
+    support_check(substr_count($html, '<li ') === 6 && strpos($html, 'aria-current="step">' . sender_steps()[$stage]) !== false, 'Public tracking shows six stages with the correct current step.');
 }
 // A direct handoff is scoped to its trip, with the same evidence requirement.
 support_check(!$model->confirm_delivery(3, 9, null, 1)['status'], 'Arrival proof is mandatory.');

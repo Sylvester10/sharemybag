@@ -131,22 +131,19 @@ class Shipping_model extends \MY_Model
         if ($data['carrier_tracking_id'] === '') {
             return array('status' => false, 'msg' => 'Please enter the carrier tracking ID.');
         }
-        if (!shipping_status_transition_allowed($existing->status, $data['status'], true)) {
-            return array('status' => false, 'msg' => 'Shipping status cannot move backwards.');
-        }
+        // Editing addresses or staff must never overwrite a concurrent tracking update.
+        unset($data['status']);
         if ($this->carrierTrackingExists($data['courier'], $data['carrier_tracking_id'], $bookingId)) {
             return array('status' => false, 'msg' => 'That carrier tracking ID is already in use for the selected courier.');
         }
 
-        $statusChanged = shipping_status_normalize($existing->status) !== $data['status'];
         $note = trim((string) ($payload['tracking_note'] ?? ''));
 
         $this->db->trans_start();
         $this->db->where('booking_id', $bookingId);
         $this->db->update('shipping_records', $data);
-        $this->syncBookingDeliveryStatus($booking->tracking_id, $data['status']);
-        if ($statusChanged || $note !== '') {
-            $this->insertShippingHistory($booking->tracking_id, $data['status'], $note, false);
+        if ($note !== '') {
+            $this->insertShippingHistory($booking->tracking_id, $existing->status, $note, false, 'Shipping details updated');
         }
         $this->db->trans_complete();
 
@@ -163,7 +160,7 @@ class Shipping_model extends \MY_Model
         );
     }
 
-    public function add_tracking_update($bookingId, $status, $heading = '', $body = '')
+    public function add_tracking_update($bookingId, $status, $body = '')
     {
         $booking = $this->booking_read_model->get_booking_details_by_id($bookingId);
         if (!$booking) {
@@ -182,23 +179,26 @@ class Shipping_model extends \MY_Model
         if (!shipping_status_transition_allowed($record->status, $normalizedStatus)) {
             return array('status' => false, 'msg' => 'Select a valid next shipping status.');
         }
-        $updateHeading = trim((string) $heading);
-        $updateBody = trim((string) $body);
-
-        if ($updateHeading === '') {
-            $updateHeading = $normalizedStatus;
-        }
-
-        if ($updateBody === '') {
-            $updateBody = 'Shipping status updated to ' . $normalizedStatus . '.';
-        }
+        $updateHeading = shipping_status_label($normalizedStatus);
+        $updateBody = trim((string) $body) ?: $updateHeading . '.';
 
         $this->db->trans_start();
-        $this->db->where('booking_id', $bookingId);
+        if ($this->db->dbdriver === 'mysqli') {
+            $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
+        }
+        if ($this->has_delivery_proof($bookingId)) {
+            $this->db->trans_complete();
+            return ['status' => false, 'msg' => 'Delivery is already confirmed.'];
+        }
+        $this->db->where('booking_id', $bookingId)->where('status', $record->status);
         $this->db->update('shipping_records', array(
             'status' => $normalizedStatus,
             'date_updated' => date('Y-m-d H:i:s'),
         ));
+        if (!$this->db->affected_rows()) {
+            $this->db->trans_complete();
+            return ['status' => false, 'msg' => 'Shipping changed. Refresh and try again.'];
+        }
         $this->syncBookingDeliveryStatus($booking->tracking_id, $normalizedStatus);
         $this->insertShippingHistory($booking->tracking_id, $normalizedStatus, $updateBody, false, $updateHeading);
         $this->db->trans_complete();
@@ -212,12 +212,14 @@ class Shipping_model extends \MY_Model
         return array('status' => true, 'msg' => 'Tracking update added successfully.');
     }
 
-    public function confirm_delivery($bookingId, $adminId, $photo, $arrivalId = 0)
+    public function confirm_delivery($bookingId, $adminId, $photo, $arrivalId = 0, $note = '')
     {
         if (!$photo || !$adminId || !$this->db->table_exists('delivery_proofs')) {
             return ['status' => false, 'msg' => 'Delivery proof could not be saved.'];
         }
-        $this->db->trans_begin();
+        if (!$this->db->trans_begin()) {
+            return ['status' => false, 'msg' => 'Unable to start delivery confirmation.'];
+        }
         $lock = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
         $booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [$bookingId])->row();
         $record = $this->db->query('SELECT id FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
@@ -240,12 +242,11 @@ class Shipping_model extends \MY_Model
             ]);
         }
         $this->syncBookingDeliveryStatus($booking->tracking_id, 'Completed');
-        $this->insertShippingHistory($booking->tracking_id, 'Completed', 'Delivery confirmed.', false, 'Delivered');
-        if (!$this->db->trans_status()) {
+        $this->insertShippingHistory($booking->tracking_id, 'Completed', $note ?: 'Delivery confirmed.', false, 'Delivered');
+        if (!$this->db->trans_status() || !$this->db->trans_commit()) {
             $this->db->trans_rollback();
             return ['status' => false, 'msg' => 'Unable to save delivery. Please try again.'];
         }
-        $this->db->trans_commit();
         $this->clearShippingCaches();
         return ['status' => true, 'msg' => 'Delivery confirmed.'];
     }
@@ -307,7 +308,6 @@ class Shipping_model extends \MY_Model
         $body = ucfirst(trim((string) $this->input->post('body', true)));
         $deliveryStatus = shipping_status_normalize($this->input->post('heading', true));
         $this->insertShippingHistory($trackingId, $deliveryStatus, $body, false, $heading);
-        $this->syncBookingDeliveryStatus($trackingId, $deliveryStatus);
         $this->clearShippingCaches();
     }
 
@@ -343,26 +343,10 @@ class Shipping_model extends \MY_Model
 
     public function edit_shipping($historyId)
     {
-        $heading = ucfirst(trim((string) $this->input->post('heading', true)));
-        $body = ucfirst(trim((string) $this->input->post('body', true)));
-        $deliveryStatus = shipping_status_normalize($this->input->post('delivery_status', true));
-        $iconText = $this->resolveShippingIconText($deliveryStatus);
-
-        $data = array(
-            'heading' => $heading,
-            'body' => $body,
-            'delivery_status' => $deliveryStatus,
-            'icon_text' => $iconText,
-        );
-
-        $this->db->where('id', $historyId);
-        $this->db->update('shipping', $data);
-
-        $historyRow = $this->db->where('id', $historyId)->get('shipping')->row();
-        if ($historyRow) {
-            $this->syncBookingDeliveryStatus($historyRow->tracking_id, $deliveryStatus);
-        }
-
+        // History annotations must not change a parcel's confirmed progress.
+        $this->db->where('id', $historyId)->update('shipping', [
+            'body' => trim((string) $this->input->post('body', true)),
+        ]);
         $this->clearShippingCaches();
     }
 
@@ -374,9 +358,6 @@ class Shipping_model extends \MY_Model
         }
 
         $this->db->delete('shipping', array('id' => $historyId));
-        $latest = $this->shipping_read_model->get_shipping_by_tracking_id_row($historyRow->tracking_id);
-        $status = $latest ? shipping_status_normalize($latest->delivery_status) : 'In Transit';
-        $this->syncBookingDeliveryStatus($historyRow->tracking_id, $status);
         $this->clearShippingCaches();
     }
 

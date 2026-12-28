@@ -113,8 +113,17 @@ class Shipping_read_model extends \MY_Model
         return $this->db->get()->row();
     }
 
+    private function includeDeliveryProof()
+    {
+        if ($this->db->table_exists('delivery_proofs')) {
+            $this->db->select('delivery_proofs.delivered_at')
+                ->join('delivery_proofs', 'delivery_proofs.booking_id = bookings.id', 'left');
+        }
+    }
+
     public function get_booking_shipping_context($bookingId)
     {
+        $this->includeDeliveryProof();
         $this->db->select('
             bookings.id,
             travellers.additional_info AS traveller_pickup_address,
@@ -173,6 +182,7 @@ class Shipping_read_model extends \MY_Model
             return array();
         }
 
+        $this->includeDeliveryProof();
         $this->db->select('
             bookings.id,
             travellers.additional_info AS traveller_pickup_address,

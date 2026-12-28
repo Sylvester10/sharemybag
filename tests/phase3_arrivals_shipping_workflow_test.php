@@ -60,15 +60,16 @@ phase3_contains($shippingController, "set_rules('carrier_tracking_id'", 'Carrier
 phase3_contains($shippingController, "method(TRUE) !== 'POST'", 'Shipping deletion must reject non-POST requests.');
 phase3_contains($shippingModel, "'carrier_tracking_id'", 'Carrier tracking ID should be persisted separately from booking reference.');
 phase3_contains($shippingReadModel, 'shipping_records.carrier_tracking_id', 'Carrier tracking ID should be returned in shipping context.');
-phase3_contains($shippingView, 'Carrier Tracking ID', 'Shipping details should distinguish carrier tracking from booking reference.');
+phase3_contains($shippingView, 'Carrier tracking ID', 'Shipping details should distinguish carrier tracking from booking reference.');
 
 phase3_contains($shippingController, 'resolveShippingStaffAdminId', 'Non-super staff assignment should be enforced server-side.');
 phase3_contains($shippingReadModel, 'get_staff_options($currentAdminId', 'Eligible shipping staff should be account-aware.');
-phase3_contains($adminJs, 'shippingRenderStatusOptions', 'Shipping status choices should be rendered from the current state.');
+phase3_contains($adminJs, 'res.context.status_next_options.concat(\'Delivered\')', 'Shipping status choices should be rendered from the current state.');
 phase3_contains($shippingModel, 'shipping_status_transition_allowed', 'Status transitions should be enforced in persistence code.');
 phase3_contains($statusMigration, 'uniq_shipping_records_courier_tracking', 'Carrier tracking IDs should be unique within a courier.');
 
-phase3_contains($shippingAjax, "\$this->db->from('shipping_records')", 'Shipping table should begin with manually created shipping records.');
+phase3_contains($shippingAjax, "private \$table = 'shipping_records'", 'Shipping table must use courier records.');
+phase3_contains($shippingAjax, '$this->db->from($this->table)', 'Shipping table should begin with manually created shipping records.');
 phase3_not_contains($shippingAjax, "bookings.need_help', 'Yes'", 'Shipping table should no longer depend on the legacy Need Help flag.');
 
 fwrite(STDOUT, "PASS: Phase 3 Arrivals and booking-linked shipping contracts are present.\n");

@@ -257,6 +257,7 @@ class SupportBookingView extends Admin_bookings {
     public function admin_header($title, $inner_page_title, $plain = false) {}
     public function admin_footer() {}
 }
+require_once APPPATH . 'helpers/sender_helper.php';
 foreach (array('customer_support' => 0, 'super_admin' => 1) as $role => $expected) {
     // Keep the real route class; the subclass changes layout rendering only.
     $controller = support_controller('Admin_bookings', 'view_booking', $role);
@@ -268,7 +269,9 @@ foreach (array('customer_support' => 0, 'super_admin' => 1) as $role => $expecte
     };
     $controller->bookings_model = new class { public $seen = 0; function update_new_status($id) { $this->seen++; } };
     $controller->booking_action_log_model = new class { function getByBookingId($id) { return array(); } };
+    $controller->parcel_handover_model = new class { function stages($bookings) { return [1 => 4]; } };
     $controller->view_booking(1);
+    support_check($controller->load->views['admin/bookings/view_booking']['parcel_status'] === 'Collected by courier', 'Admin booking uses parcel progress.');
     support_check($controller->bookings_model->seen === $expected, 'Viewing must respect seen permissions.');
 }
 

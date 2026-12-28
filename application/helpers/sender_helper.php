@@ -221,8 +221,8 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
         $symbol = html_entity_decode(currency_symbol($booking->currency ?? ''), ENT_QUOTES, 'UTF-8');
         $payment = payment_status_normalize($booking->payment_status ?? '');
         $cancelled = in_array(strtolower(trim((string) ($booking->status ?? ''))), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
-            || !empty($booking->cancelled_at);
-        $delivered = delivery_status_normalize($booking->delivery_status ?? '') === 'Completed';
+            || !empty($booking->cancelled_at)
+            || in_array(strtolower(trim((string) ($booking->delivery_status ?? ''))), ['cancelled', 'canceled'], true);
         $recovery = $payment !== 'completed' && isset($checkouts[$id]) && is_array($checkouts[$id]) ? $checkouts[$id] : null;
         $departure = sender_date($booking->traveller_departure_date ?? '', $timezone);
         $trip = sender_booking_trip($booking, $route);
@@ -258,10 +258,10 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
         $tone = 'gray';
         $group = 'past';
         if ($payment === 'completed' && !$cancelled) {
-            $stage = max($delivered ? 4 : 0, $stages[$id] ?? 0);
+            $stage = $stages[$id] ?? 0;
             $status = sender_steps()[$stage];
             $tone = $stage === 0 || $stage === 5 ? 'green' : 'orange';
-            $group = $stage >= 4 ? 'past' : 'active';
+            $group = $stage === 5 ? 'past' : 'active';
         } elseif ($recovery && !empty($recovery['review_required'])) {
             [$status, $tone, $group] = ['Payment needs review', 'warning', 'active'];
         } elseif ($recovery && empty($recovery['recovery_expired']) && (!empty($recovery['checking_payment']) || !empty($recovery['resume_available']))) {

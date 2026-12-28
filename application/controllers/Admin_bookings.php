@@ -318,6 +318,14 @@ class Admin_bookings extends MY_Controller
         $this->admin_header($page_title, $page_title, true);
         $data['booking_reference'] = $booking_reference;
         $data['y'] = $bookings_details;
+        $this->load->model('parcel_handover_model');
+        $this->load->helper('sender');
+        if (payment_status_normalize($bookings_details->payment_status) === 'completed'
+            && empty($bookings_details->cancelled_at)
+            && !in_array(strtolower(trim($bookings_details->status ?? '')), ['cancelled', 'canceled', 'declined', 'booking declined'], true)) {
+            $stage = $this->parcel_handover_model->stages([$bookings_details])[(int) $id];
+            $data['parcel_status'] = sender_steps()[$stage];
+        }
         $data['booking_action_logs'] = $this->booking_action_log_model->getByBookingId((int) $id);
         $this->load->view('admin/bookings/view_booking', $data);
         $this->admin_footer();
@@ -343,9 +351,11 @@ class Admin_bookings extends MY_Controller
 
     public function edit_shipping($booking_id)
     {
-        $this->form_validation->set_rules('heading', 'Heading', 'trim|required');
-        $this->form_validation->set_rules('body', 'Body', 'trim|min_length[2]|max_length[500]|required');
-        $this->form_validation->set_rules('delivery_status', 'Delivery Status', 'trim|required');
+        if ($this->input->method(true) !== 'POST' || !is_string($this->input->post('body'))) {
+            show_error('A tracking note form is required.', 400);
+            return;
+        }
+        $this->form_validation->set_rules('body', 'Update note', 'trim|max_length[500]');
 
         if ($this->form_validation->run()) {
             $this->shipping_model->edit_shipping($booking_id);

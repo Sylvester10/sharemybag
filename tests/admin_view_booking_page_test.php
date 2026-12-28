@@ -50,7 +50,7 @@ view_booking_test_contains($view, '<h2>Payment breakdown</h2>', 'The page must s
 view_booking_test_contains($view, 'json_decode($y->items)', 'The page must decode and display the booking items.');
 view_booking_test_contains($view, 'data-traveller-back', 'Back must return to the page the admin actually came from.');
 view_booking_test_contains($view, 'class="smb-mono"', 'The top summary must use the booking reference alongside the summary heading.');
-view_booking_test_contains($view, 'admin_record_status_pill(delivery_status_normalize($y->delivery_status))', 'The top summary must show the delivery status.');
+view_booking_test_contains($view, 'admin_record_status_pill($parcel_status', 'The top summary must show the delivery status.');
 view_booking_test_count_at_least($view, '<section class="smb-card">', 5, 'Every booking section must use the shared Shipping card style.');
 view_booking_test_count_at_least($view, 'class="smb-bar-title"', 5, 'Every booking card must use the shared card header.');
 view_booking_test_not_contains($view, 'Booking Reference:', 'The booking reference must not be repeated below the page title.');

@@ -22,7 +22,10 @@
     const opener = document.querySelector('#open-delivery');
     if (opener) opener.onclick = () => dialog.showModal();
     dialog.querySelectorAll('[data-close]').forEach(button => button.onclick = () => dialog.close());
-    dialog.onclose = () => reset();
+    dialog.onclose = () => {
+        form.elements.body.value = '';
+        reset();
+    };
     form.querySelector('#remove-delivery').onclick = () => reset();
     file.onchange = async () => {
         const photo = file.files[0];

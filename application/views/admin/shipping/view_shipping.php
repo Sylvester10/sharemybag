@@ -33,7 +33,7 @@ $contacts = array(
         <div class="smb-bar-title">
             <h2>Summary</h2>
             <span class="smb-mono"><?php echo html_escape($record->booking_tracking_id); ?></span>
-            <?php echo admin_record_status_pill(!empty($delivered_at) ? 'Delivered' : shipping_status_normalize($record->status)); ?>
+            <?php echo admin_record_status_pill(shipping_status_label($record->status, !empty($delivered_at))); ?>
         </div>
     </div>
     <dl class="shipping-summary">
@@ -54,7 +54,9 @@ $contacts = array(
     <div class="smb-bar">
         <div class="smb-bar-title"><h2>Updates</h2></div>
         <div class="smb-bar-tools">
-            <button type="button" class="btn btn-primary smb-dark open-status-shipping" data-booking-id="<?php echo $bookingId; ?>"><i class="las la-plus" aria-hidden="true"></i> Add update</button>
+            <?php if (empty($delivered_at)): ?>
+            <button type="button" class="btn btn-primary smb-dark open-status-shipping" data-booking-id="<?php echo $bookingId; ?>"><i class="las la-plus" aria-hidden="true"></i> Update status</button>
+            <?php endif; ?>
         </div>
     </div>
     <div class="smb-scroll">
@@ -76,7 +78,7 @@ $contacts = array(
                                 <span class="smb-sub"><?php echo nl2br(html_escape($item->body)); ?></span>
                             <?php endif; ?>
                         </td>
-                        <td><?php echo admin_record_status_pill(shipping_status_normalize($item->delivery_status)); ?></td>
+                        <td><?php echo admin_record_status_pill(shipping_status_label($item->delivery_status, !empty($delivered_at) && $item->heading === 'Delivered')); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($history)): ?>

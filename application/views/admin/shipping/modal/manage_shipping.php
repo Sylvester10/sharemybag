@@ -97,7 +97,7 @@ $prefill_shipping_only = !empty($prefill_shipping_only);
                             <label class="admin-parcel-field__label" for="shipping_status">Status</label>
                             <select id="shipping_status" required class="form-control admin-parcel-field__input">
                                 <?php foreach (shipping_status_creation_options() as $statusOption) { ?>
-                                    <option value="<?php echo html_escape($statusOption); ?>"><?php echo html_escape($statusOption); ?></option>
+                                    <option value="<?php echo html_escape($statusOption); ?>"><?php echo html_escape(shipping_status_label($statusOption)); ?></option>
                                 <?php } ?>
                             </select>
                         </div>
@@ -126,7 +126,7 @@ $prefill_shipping_only = !empty($prefill_shipping_only);
     <div class="modal-dialog admin-form-modal__dialog" role="document">
         <div class="modal-content admin-form-modal__content">
             <div class="modal-header shipping-modal-heading">
-                <h4 class="modal-title" id="shippingStatusModalTitle">Add tracking update</h4>
+                <h4 class="modal-title" id="shippingStatusModalTitle">Update shipping status</h4>
                 <button type="button" class="btn btn-danger btn-sm modal_close_btn" data-dismiss="modal" aria-label="Close" title="Close">&times;</button>
             </div>
             <div class="modal-body admin-form-modal__body admin-shipping-modal__body">
@@ -134,20 +134,15 @@ $prefill_shipping_only = !empty($prefill_shipping_only);
                 <input type="hidden" id="shipping_status_booking_id" value="0">
 
                 <div class="admin-parcel-modal__grid">
-                    <div>
+                    <div class="admin-parcel-field--full">
                         <label class="admin-parcel-field__label" for="shipping_status_update">Status</label>
                         <select id="shipping_status_update" required class="form-control admin-parcel-field__input">
                             <option value="">Select the next status</option>
                         </select>
                     </div>
 
-                    <div>
-                        <label class="admin-parcel-field__label" for="shipping_status_heading">Heading</label>
-                        <input type="text" id="shipping_status_heading" class="form-control admin-parcel-field__input" placeholder="Optional heading">
-                    </div>
-
                     <div class="admin-parcel-field--full">
-                        <label class="admin-parcel-field__label" for="shipping_status_body">Update Note</label>
+                        <label class="admin-parcel-field__label" for="shipping_status_body">Update note (optional)</label>
                         <textarea id="shipping_status_body" class="form-control admin-parcel-field__input admin-parcel-field__textarea" rows="4" placeholder="Describe what changed for this shipment."></textarea>
                     </div>
                 </div>

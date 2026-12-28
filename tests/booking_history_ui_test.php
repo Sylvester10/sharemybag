@@ -61,8 +61,8 @@ $unpaidText=recovery_history([],$old,$trip)->query('//template[@data-bookings-de
 recovery_view_check(strpos($unpaidText,'British Airways')===false && strpos($unpaidText,'Existing first drop')===false,'Unpaid bookings never show traveller details.');
 $cancelled=recovery_history([],['payment_status'=>'canceled']);
 recovery_view_check(strpos($cancelled->query('//template[@data-bookings-detail]')->item(0)->textContent,'once payment')===false,'Canceled details need no payment note.');
-$delivered=recovery_history([],['payment_status'=>'completed','delivery_status'=>'Delivered']);
-recovery_view_check(history_text($delivered,'//*[@data-history-status]')==='Collected by courier' && $delivered->query('//*[@data-history-row][@data-group="past"]')->length===1,'Delivered bookings move to Past.');
+$delivered=recovery_history([],['payment_status'=>'completed','delivery_status'=>'Delivered'],[],[7=>4]);
+recovery_view_check(history_text($delivered,'//*[@data-history-status]')==='Collected by courier' && $delivered->query('//*[@data-history-row][@data-group="active"]')->length===1,'Collection stays active until proof is recorded.');
 $legacy=recovery_history([],['items'=>'[]','selected_space'=>8,'traveller_current_state'=>'Nigeria','traveller_destination'=>'United Kingdom']);
 recovery_view_check(history_text($legacy,'//*[contains(@class,"bk-row")]/*[contains(@class,"bk-num")]')==='8 KG','Legacy bookings without item JSON keep the stored space.');
 recovery_view_check(history_text($legacy,'//*[@data-bookings-open]')==='Nigeria → United Kingdom','Legacy country fields remain usable.');
@@ -75,6 +75,7 @@ ob_start();include dirname(__DIR__).'/application/views/users/history.php';$empt
 recovery_view_check(strpos($empty,'No bookings yet')!==false && strpos($empty,'user_bookings')!==false && strpos($empty,'data-bookings-tab')===false,'An empty history offers Send a parcel without tabs.');
 echo "PASS: Bookings list, tabs, search, shared details dialog, financial actions, safe permitted details and empty state.\n";
 $confirmed = recovery_history([], ['payment_status'=>'completed','delivery_status'=>'Delivered'], [], [7=>5]);
+recovery_view_check($confirmed->query('//*[@data-history-row][@data-group="past"]')->length===1, 'Delivery proof moves bookings to Past.');
 recovery_view_check(history_text($confirmed,'//*[@data-history-status]') === 'Delivered', 'Confirmed delivery appears in the user booking list.');
 recovery_view_check($confirmed->query('//ol[@class="bk-steps"]/li[@class="is-done"]')->length === 6, 'All six bars are complete after photo confirmation.');
 recovery_view_check(history_text($confirmed, '//ol[@class="bk-steps"]/li[@aria-current="step"]') === 'Delivered', 'Final step is Delivered.');

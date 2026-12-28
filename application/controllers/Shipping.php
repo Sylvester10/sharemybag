@@ -30,7 +30,7 @@ class Shipping extends MY_Controller
     {
         $this->load->model('ajax/shipping/shipping_records_ajax', 'shipping_records');
         $statuses = shipping_status_creation_options();
-        $data['status_options'] = array_combine($statuses, $statuses);
+        $data['status_options'] = array_combine($statuses, array_map('shipping_status_label', $statuses)) + ['Delivered' => 'Delivered'];
         $data['delete_modal'] = $this->renderDeleteShippingModal(0, '');
         $data['country_options'] = $this->shipping_records->country_options();
         $data['staff_options'] = $this->shippingStaffOptions();
@@ -168,7 +168,7 @@ class Shipping extends MY_Controller
                     . ' data-booking-id="' . (int) $row->booking_id . '" data-reference="' . html_escape($row->tracking_id) . '"'
                     . ' data-delivery-state="' . (!empty($row->delivered_at) ? 'confirmed' : 'ready') . '"'
                     . ' aria-label="Shipping actions for ' . html_escape($row->tracking_id) . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>',
-                admin_record_status_pill(!empty($row->delivered_at) ? 'Delivered' : shipping_status_normalize($row->status)),
+                admin_record_status_pill(shipping_status_label($row->status, !empty($row->delivered_at))),
                 '<a class="smb-mono" href="' . $viewUrl . '">' . html_escape($row->tracking_id) . '</a>',
                 '<div class="smb-who"><b>' . html_escape($row->courier ?: 'Not Assigned') . '</b>'
                     . '<span class="smb-sub smb-mono">' . html_escape($row->carrier_tracking_id) . '</span></div>',
@@ -258,8 +258,8 @@ class Shipping extends MY_Controller
             $payload[] = array(
                 'booking_id' => (int) $row->id,
                 'tracking_id' => $row->tracking_id,
-                'shipping_exists' => !empty($row->shipping_record_id),
-                'shipping_status' => !empty($row->shipping_record_id) ? shipping_status_normalize($row->shipping_status) : null,
+                'shipping_exists' => !empty($row->shipping_record_id) || !empty($row->delivered_at),
+                'shipping_status' => !empty($row->delivered_at) ? 'Delivered' : (!empty($row->shipping_record_id) ? shipping_status_label($row->shipping_status) : null),
                 'user' => trim($row->user_fullname),
                 'traveller' => trim($row->traveller_name),
                 'pickup_address' => trim((string) $row->traveller_pickup_address),
@@ -297,6 +297,7 @@ class Shipping extends MY_Controller
             'courier' => $context->courier ?: '',
             'staff_admin_id' => $context->staff_admin_id ? (int) $context->staff_admin_id : (int) $this->admin_details->id,
             'status' => shipping_status_normalize($context->status ?: 'Awaiting Collection'),
+            'confirmed' => !empty($context->delivered_at),
             'status_next_options' => !empty($context->shipping_record_id)
                 ? shipping_status_next_options($context->status)
                 : shipping_status_creation_options(),
@@ -315,7 +316,7 @@ class Shipping extends MY_Controller
         $this->form_validation->set_rules('dropoff_address', 'Drop-off Address', 'trim|required');
         $this->form_validation->set_rules('pickup_country', 'Pickup Country', 'trim|required');
         $this->form_validation->set_rules('courier', 'Courier', 'trim|required');
-        $this->form_validation->set_rules('status', 'Status', 'trim|required|in_list[Awaiting Collection,In Transit,Completed]');
+        $this->form_validation->set_rules('status', 'Status', 'trim|required|in_list[Awaiting Collection,In Transit]');
 
         if (!$this->form_validation->run()) {
             $this->jsonResponse(false, strip_tags(validation_errors()), array('field_errors' => $this->form_validation->error_array()));
@@ -334,7 +335,7 @@ class Shipping extends MY_Controller
         $this->form_validation->set_rules('dropoff_address', 'Drop-off Address', 'trim|required');
         $this->form_validation->set_rules('pickup_country', 'Pickup Country', 'trim|required');
         $this->form_validation->set_rules('courier', 'Courier', 'trim|required');
-        $this->form_validation->set_rules('status', 'Status', 'trim|required|in_list[Awaiting Collection,In Transit,Completed]');
+
 
         if (!$this->form_validation->run()) {
             $this->jsonResponse(false, strip_tags(validation_errors()), array('field_errors' => $this->form_validation->error_array()));
@@ -348,9 +349,8 @@ class Shipping extends MY_Controller
     public function update_status_ajax($bookingId)
     {
         $bookingId = (int) $bookingId;
-        $this->form_validation->set_rules('status', 'Status', 'trim|required|in_list[Awaiting Collection,In Transit,Completed]');
-        $this->form_validation->set_rules('heading', 'Heading', 'trim');
-        $this->form_validation->set_rules('body', 'Update Note', 'trim|required|min_length[2]');
+        $this->form_validation->set_rules('status', 'Status', 'trim|required|in_list[Awaiting Collection,In Transit]');
+        $this->form_validation->set_rules('body', 'Update Note', 'trim');
 
         if (!$this->form_validation->run()) {
             $this->jsonResponse(false, strip_tags(validation_errors()));
@@ -360,7 +360,6 @@ class Shipping extends MY_Controller
         $result = $this->shipping_model->add_tracking_update(
             $bookingId,
             $this->input->post('status', true),
-            $this->input->post('heading', true),
             $this->input->post('body', true)
         );
         $this->jsonResponse(!empty($result['status']), $result['msg'] ?? 'Unable to add shipping update.', $result);
@@ -380,7 +379,7 @@ class Shipping extends MY_Controller
         $photo = ($file['error'] ?? null) === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
             ? $this->delivery_photo->encode($file['tmp_name']) : null;
         $result = $photo
-            ? $this->shipping_model->confirm_delivery($bookingId, (int) $this->admin_details->id, $photo, $arrivalId)
+            ? $this->shipping_model->confirm_delivery($bookingId, (int) $this->admin_details->id, $photo, $arrivalId, trim((string) $this->input->post('body', true)))
             : ['status' => false, 'msg' => 'Choose a valid JPG or PNG up to 5 MB and 16 megapixels.'];
         if ($this->input->is_ajax_request()) {
             $this->output->set_content_type('application/json');

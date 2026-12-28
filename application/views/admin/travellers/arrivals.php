@@ -28,7 +28,10 @@ if (!empty($can_record_payout)) {
             </div>
             <button type="button" class="smb-mx" data-dismiss="modal" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body"><p data-arrived-text></p></div>
+        <div class="modal-body">
+            <p data-arrived-text></p>
+            <p class="admin-lifecycle-guide">This confirms the traveller’s arrival. To confirm a parcel reached its receiver, choose Mark as delivered on that booking and upload the delivery photo.</p>
+        </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-primary smb-dark" id="mark_arrived_submit">Mark arrived</button>
