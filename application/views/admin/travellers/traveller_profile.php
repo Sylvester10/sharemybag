@@ -98,7 +98,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
 
     <?php
     $handovers_ready = isset($handovers);
-    $labels = array('Actions', 'Booking reference', 'Help', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status');
+    $labels = array('Actions', 'Booking reference', $is_arrival_profile ? 'SMB user' : 'Help', 'Agent', 'Receiver', 'Items', 'Traveller payout', 'Payment method', 'Payment status');
     if ($handovers_ready) array_splice($labels, 1, 0, 'Parcel photo');
     ?>
     <span id="parcels"></span>
@@ -161,7 +161,11 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                             </td>
                         <?php endif; ?>
                         <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
-                        <td><?php echo html_escape(($booking->need_help ?? '') ?: '—'); ?></td>
+                        <?php if ($is_arrival_profile): ?>
+                            <td><?= $contact($booking->user_fullname ?? '', '', $booking->user_email ?? '', '') ?></td>
+                        <?php else: ?>
+                            <td><?= html_escape(($booking->need_help ?? '') ?: '—') ?></td>
+                        <?php endif; ?>
                         <td><?php echo $contact($booking->agent_name, $booking->agent_phone, $booking->agent_email, $agent_address); ?></td>
                         <td><?php echo $contact($booking->receiver_name, $booking->receiver_phone, $booking->receiver_email, $receiver_address); ?></td>
                         <td><?php echo $presenter->items_table($booking, $metrics); ?><?php if (royal_mail_label($booking) !== ''): ?><span class="smb-pill smb-pill-warn">Royal Mail <?php echo royal_mail_label($booking); ?></span><?php endif; ?></td>

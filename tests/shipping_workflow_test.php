@@ -45,6 +45,10 @@ support_check($context->traveller_pickup_address === 'Collection address, Benin'
 $search = $read->search_bookings_for_shipping('SMBTEST1');
 support_check($search[0]->traveller_pickup_address === 'Collection address, Benin', 'Search and direct booking use the same collection address.');
 $payload = array('carrier_tracking_id' => 'CARRIER1', 'pickup_address' => 'Old drop-off, London', 'dropoff_address' => 'Receiver address, Benin, 1001', 'pickup_country' => 'Nigeria', 'courier' => 'Uber', 'staff_admin_id' => 9, 'status' => 'Awaiting Collection');
+// A paid shipment needs neither an existing handover row nor a traveller photo.
+$db->query('CREATE TABLE parcel_handovers (booking_id INTEGER, traveller_id INTEGER, received_at TEXT, photo_required INTEGER DEFAULT 1)');
+$db->insert('parcel_handovers', ['booking_id' => 2, 'traveller_id' => 1]);
+$db->data_cache = [];
 $result = $model->create_shipping_record(1, $payload);
 support_check($result['status'] && $result['record']->pickup_address === 'Collection address, Benin', 'Actual insert saves the collection address, ignoring a stale origin address.');
 support_check(!$model->create_shipping_record(1, $payload)['status'], 'Duplicate shipping remains blocked.');
@@ -61,7 +65,7 @@ support_check(!$missing['status'] && !empty($missing['field_errors']['pickup_add
 $db->where('id', 1)->update('travellers', array('additional_info' => 'Second collection address'));
 $payload['carrier_tracking_id'] = 'CARRIER2';
 $payload['status'] = 'Completed';
-support_check($model->create_shipping_record(2, $payload)['status'], 'Second record is created.');
+support_check($model->create_shipping_record(2, $payload)['status'], 'Shipping is allowed with an outstanding traveller photo.');
 
 // Exercise actual table query ordering, JSON cell order, and framework-rendered headings.
 $table = (new ReflectionClass('Shipping_records_ajax'))->newInstanceWithoutConstructor();
@@ -110,9 +114,13 @@ unset($_POST['shipping_country'], $_POST['shipping_status'], $_POST['search']);
 // The Arrival action color changes only when a shipping record exists.
 $booking = $bookingRead->get_booking_details_by_id(1);
 foreach (array('items' => '[]', 'payment_method' => 'offline', 'currency' => 'gbp', 'total_amount' => 0, 'traveller_commission' => 0) as $key => $value) { $booking->$key = $value; }
+$booking->user_email = 'sender@example.invalid';
 foreach (array(null => 'btn-danger', 1 => 'btn-primary') as $shippingId => $buttonClass) {
     $booking->shipping_record_id = $shippingId;
     $html = $render('admin/travellers/traveller_profile', array('y' => $profileTrip, 'booking_details' => array($booking), 'is_super_admin' => false, 'is_arrival_profile' => true, 'staff_options' => array(), 'courier_options' => array(), 'current_admin_id' => 9, 'lock_staff_selection' => false));
+    support_check(strpos($html, '>SMB user</th>') !== false && strpos($html, '>Help</th>') === false
+        && strpos($html, 'Test User') !== false && strpos($html, $booking->user_email) !== false,
+        'The arrival trip table shows the SMB user name and email in place of Help.');
     support_check(strpos($html, 'class="btn ' . $buttonClass . ' btn-sm modal-toggle-btn clickable"') !== false, 'Arrival action uses ' . $buttonClass . ' for the shipping state.');
 }
 // An arrived traveler can correct a missing address without editing dates/capacity or existing shipments.

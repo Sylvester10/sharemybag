@@ -1138,12 +1138,11 @@ jQuery(document).ready(function ($) {
     $(document).on('click', '.smb-mark-arrived', function () {
         var button = $(this);
         var ready = Number(button.data('ready'));
-        var waiting = Number(button.data('waiting'));
         arrivedTravellerId = Number(button.data('traveller-id'));
         $('#markArrivedModal [data-arrived-name]').text(button.data('name'));
         $('#markArrivedModal [data-arrived-text]').text(
-            (ready === 1 ? '1 booking' : ready + ' bookings') + ' will show Arrived.' +
-            (waiting ? ' ' + waiting + ' without a photo will stay on Paid.' : '')
+            'Record arrival for ' + (ready === 1 ? '1 booking' : ready + ' bookings') +
+            '? Existing shipping and delivery updates will stay in place.'
         );
         $('#markArrivedModal').modal('show');
     });
