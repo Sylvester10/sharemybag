@@ -118,7 +118,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                     $reference = html_escape($booking->tracking_id ?: '#' . $id);
                     $completed = payment_status_normalize($booking->payment_status) === 'completed';
                     $has_shipping = !empty($booking->shipping_record_id);
-                    $delivered = $is_arrival_profile && !empty($booking->proof_delivered_at);
+                    $delivered = $is_arrival_profile && !empty($booking->confirmed_booking_id);
                     $needs_shipping = $is_arrival_profile && $completed && !$has_shipping && !$delivered;
 
                     $menu = smb_action('View Booking', '<i class="las la-eye" style="color: green"></i>', 'href="' . base_url('admin_bookings/view_booking/' . $id) . '"');
@@ -126,7 +126,9 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                         $menu .= smb_action($has_shipping ? 'Edit Shipping' : 'Book Shipping', '<i class="las la-truck"></i>',
                             'data-booking-id="' . $id . '" data-dismiss="modal"', $has_shipping ? 'open-edit-shipping' : 'open-create-shipping');
                     }
-                    if ($delivered) {
+                    if ($delivered && empty($booking->proof_delivered_at)) {
+                        $menu .= '<p>Historical delivery · No photo recorded</p>';
+                    } elseif ($delivered) {
                         $menu .= smb_action('View delivery photo', '<i class="las la-image"></i>',
                             'target="_blank" rel="noopener" href="' . base_url('shipping/delivery_photo/' . $id) . '"');
                     } elseif ($is_arrival_profile && $completed && empty($booking->cancelled_at)

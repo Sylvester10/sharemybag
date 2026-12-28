@@ -87,7 +87,7 @@ class Shipping_model extends \MY_Model
         if ($this->db->dbdriver === 'mysqli') {
             $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
         }
-        if ($this->has_delivery_proof($bookingId)) {
+        if ($this->has_delivery_confirmation($bookingId)) {
             $this->db->trans_complete();
             return ['status' => false, 'msg' => 'This parcel has already been delivered.'];
         }
@@ -186,7 +186,7 @@ class Shipping_model extends \MY_Model
         if ($this->db->dbdriver === 'mysqli') {
             $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
         }
-        if ($this->has_delivery_proof($bookingId)) {
+        if ($this->has_delivery_confirmation($bookingId)) {
             $this->db->trans_complete();
             return ['status' => false, 'msg' => 'Delivery is already confirmed.'];
         }
@@ -228,7 +228,7 @@ class Shipping_model extends \MY_Model
         if (!$booking || ($arrivalId ? !$matchesTrip : !$record) || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
             || payment_status_normalize($booking->payment_status) !== 'completed'
             || in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
-            || $this->has_delivery_proof($bookingId)) {
+            || $this->has_delivery_confirmation($bookingId)) {
             $this->db->trans_rollback();
             return ['status' => false, 'msg' => 'This shipment cannot be marked as delivered. Check its status.'];
         }
@@ -251,10 +251,13 @@ class Shipping_model extends \MY_Model
         return ['status' => true, 'msg' => 'Delivery confirmed.'];
     }
 
-    private function has_delivery_proof($bookingId)
+    private function has_delivery_confirmation($bookingId)
     {
-        return $this->db->table_exists('delivery_proofs')
-            && $this->db->where('booking_id', $bookingId)->count_all_results('delivery_proofs') > 0;
+        foreach (['delivery_proofs', 'historical_delivery_confirmations'] as $table) {
+            if ($this->db->table_exists($table)
+                && $this->db->where('booking_id', $bookingId)->count_all_results($table)) { return true; }
+        }
+        return false;
     }
 
     public function delivery_photo($bookingId)
@@ -283,7 +286,7 @@ class Shipping_model extends \MY_Model
         if ($this->db->dbdriver === 'mysqli') {
             $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
         }
-        if ($this->has_delivery_proof($bookingId)) {
+        if ($this->has_delivery_confirmation($bookingId)) {
             $this->db->trans_complete();
             return ['status' => false, 'msg' => 'A shipment with confirmed delivery cannot be deleted.'];
         }

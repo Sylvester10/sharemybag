@@ -166,9 +166,9 @@ class Shipping extends MY_Controller
             $data[] = array(
                 '<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#shippingActions"'
                     . ' data-booking-id="' . (int) $row->booking_id . '" data-reference="' . html_escape($row->tracking_id) . '"'
-                    . ' data-delivery-state="' . (!empty($row->delivered_at) ? 'confirmed' : 'ready') . '"'
+                    . ' data-delivery-state="' . (!empty($row->confirmed_booking_id) ? 'confirmed' : 'ready') . '"'
                     . ' aria-label="Shipping actions for ' . html_escape($row->tracking_id) . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></button>',
-                admin_record_status_pill(shipping_status_label($row->status, !empty($row->delivered_at))),
+                admin_record_status_pill(shipping_status_label($row->status, !empty($row->confirmed_booking_id))),
                 '<a class="smb-mono" href="' . $viewUrl . '">' . html_escape($row->tracking_id) . '</a>',
                 '<div class="smb-who"><b>' . html_escape($row->courier ?: 'Not Assigned') . '</b>'
                     . '<span class="smb-sub smb-mono">' . html_escape($row->carrier_tracking_id) . '</span></div>',
@@ -258,8 +258,8 @@ class Shipping extends MY_Controller
             $payload[] = array(
                 'booking_id' => (int) $row->id,
                 'tracking_id' => $row->tracking_id,
-                'shipping_exists' => !empty($row->shipping_record_id) || !empty($row->delivered_at),
-                'shipping_status' => !empty($row->delivered_at) ? 'Delivered' : (!empty($row->shipping_record_id) ? shipping_status_label($row->shipping_status) : null),
+                'shipping_exists' => !empty($row->shipping_record_id) || !empty($row->confirmed_booking_id),
+                'shipping_status' => !empty($row->confirmed_booking_id) ? 'Delivered' : (!empty($row->shipping_record_id) ? shipping_status_label($row->shipping_status) : null),
                 'user' => trim($row->user_fullname),
                 'traveller' => trim($row->traveller_name),
                 'pickup_address' => trim((string) $row->traveller_pickup_address),
@@ -297,7 +297,7 @@ class Shipping extends MY_Controller
             'courier' => $context->courier ?: '',
             'staff_admin_id' => $context->staff_admin_id ? (int) $context->staff_admin_id : (int) $this->admin_details->id,
             'status' => shipping_status_normalize($context->status ?: 'Awaiting Collection'),
-            'confirmed' => !empty($context->delivered_at),
+            'confirmed' => !empty($context->confirmed_booking_id),
             'status_next_options' => !empty($context->shipping_record_id)
                 ? shipping_status_next_options($context->status)
                 : shipping_status_creation_options(),
@@ -410,6 +410,8 @@ class Shipping extends MY_Controller
         $this->load->helper('sender');
         $this->load->model('parcel_handover_model');
         $data['delivered_at'] = $this->parcel_handover_model->delivery_time($bookingId);
+        $data['confirmed'] = !empty($data['delivered_at']) || ($this->db->table_exists('historical_delivery_confirmations')
+            && $this->db->where('booking_id', (int) $bookingId)->count_all_results('historical_delivery_confirmations') > 0);
         $data['record'] = $record;
         $data['history'] = $this->shipping_read_model->get_shipping_details_by_tracking_id($record->tracking_id);
         $data['staff_options'] = $this->shippingStaffOptions();

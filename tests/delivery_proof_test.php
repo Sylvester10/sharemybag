@@ -56,7 +56,7 @@ foreach (['In Transit', 'Completed'] as $status) {
 }
 $_POST = ['shipping_status' => 'Delivered', 'length' => 10, 'start' => 0];
 support_check(array_column($table->get_records(), 'booking_id') === [1], 'Delivered filter requires proof.');
-support_check(!empty($read->get_booking_shipping_context(1)->delivered_at), 'Confirmed shipping context locks further tracking updates.');
+support_check(!empty($read->get_booking_shipping_context(1)->confirmed_booking_id), 'Confirmed shipping context locks further tracking updates.');
 foreach ([4, 5] as $stage) {
     $error = '';
     $delivered_at = $progress->delivery_time(1);
@@ -87,4 +87,13 @@ $travellers = (new ReflectionClass(Traveller_read_model::class))->newInstanceWit
 $travellers->db = $db;
 $tripRows = array_column($travellers->get_booking_details_by_traveller_id(1), null, 'id');
 support_check(!empty($tripRows[3]->proof_delivered_at) && !isset($tripRows[3]->photo_base64), 'Trip rows use proof timestamps only.');
+$db->query('ALTER TABLE parcel_handovers ADD COLUMN arrived_at TEXT');
+$db->query('CREATE TABLE historical_delivery_confirmations (booking_id INTEGER PRIMARY KEY)');
+$db->query('INSERT INTO historical_delivery_confirmations VALUES (2)');
+$db->data_cache = [];
+support_check($progress->stages([$bookingRead->get_booking_details_by_id(2)])[2] === 5, 'Historical delivery closes tracking.');
+support_check(!$progress->delivery_time(2) && !$model->delivery_photo(2), 'No fake timestamp or photo.');
+support_check(!$model->confirm_delivery(2, 9, $photo)['status'], 'Historical confirmation cannot be overwritten.');
+support_check($read->get_booking_shipping_context(2)->confirmed_booking_id == 2, 'Historical shipping is closed.');
+support_check($arrivals->get_eligible_traveller(1)->arrival_lifecycle === 'Cleared', 'Historical deliveries count in Arrivals.');
 echo "PASS: proof validation, public lookup, confirmation, delivery stage and duplicate prevention.\n";

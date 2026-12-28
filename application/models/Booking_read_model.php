@@ -82,12 +82,14 @@ class Booking_read_model extends \MY_Model
 
     private function filterByDeliveryProof($confirmed)
     {
-        if (!$this->db->table_exists('delivery_proofs')) {
-            if ($confirmed) { $this->db->where('1 = 0', null, false); }
-            return;
+        $checks = [];
+        foreach (['delivery_proofs', 'historical_delivery_confirmations'] as $table) {
+            if ($this->db->table_exists($table)) {
+                $checks[] = "EXISTS (SELECT 1 FROM $table WHERE $table.booking_id = bookings.id)";
+            }
         }
-        $exists = 'EXISTS (SELECT 1 FROM delivery_proofs WHERE delivery_proofs.booking_id = bookings.id)';
-        $this->db->where(($confirmed ? '' : 'NOT ') . $exists, null, false);
+        $exists = $checks ? implode(' OR ', $checks) : '1 = 0';
+        $this->db->where(($confirmed ? '' : 'NOT ') . '(' . $exists . ')', null, false);
     }
 
     private function applyPaidBooking()

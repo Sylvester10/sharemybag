@@ -31,6 +31,9 @@ class Arrivals_ajax extends CI_Model
         $this->db->from('travellers');
         $this->db->join('bookings', 'bookings.traveller_id = travellers.id', 'inner');
         $this->db->join('shipping_records', 'shipping_records.booking_id = bookings.id', 'left');
+        if ($this->db->table_exists('historical_delivery_confirmations')) {
+            $this->db->join('historical_delivery_confirmations', 'historical_delivery_confirmations.booking_id = bookings.id', 'left');
+        }
         if ($this->db->table_exists('delivery_proofs')) {
             $this->db->join('delivery_proofs', 'delivery_proofs.booking_id = bookings.id', 'left');
         }
@@ -71,6 +74,10 @@ class Arrivals_ajax extends CI_Model
             : 'shipping_records.status';
         $arranged = $this->db->table_exists('delivery_proofs')
             ? 'COALESCE(shipping_records.id, delivery_proofs.booking_id)' : 'shipping_records.id';
+        if ($this->db->table_exists('historical_delivery_confirmations')) {
+            $status = "CASE WHEN historical_delivery_confirmations.booking_id IS NOT NULL THEN 'Completed' ELSE $status END";
+            $arranged = "COALESCE($arranged, historical_delivery_confirmations.booking_id)";
+        }
         $shippingCount = "COUNT(DISTINCT CASE WHEN $arranged IS NOT NULL THEN bookings.id END)";
         return "
             COUNT(DISTINCT bookings.id) AS booking_count,

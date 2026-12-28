@@ -31,14 +31,15 @@ class Parcel_handover_model extends MY_Model
                 $stages[(int) $record->booking_id] = shipping_status_normalize($record->status) === 'Awaiting Collection' ? 3 : 4;
             }
         }
-        // Legacy completion can indicate collection, but only proof confirms delivery.
+        // Legacy completion can indicate collection, but only an explicit confirmation closes the parcel.
         foreach ($bookings as $booking) {
             if (delivery_status_normalize($booking->delivery_status ?? '') === 'Completed') {
                 $stages[$booking->id] = 4;
             }
         }
-        if ($this->db->table_exists('delivery_proofs')) {
-            foreach ($this->db->select('booking_id')->where_in('booking_id', $ids)->get('delivery_proofs')->result() as $proof) {
+        foreach (['delivery_proofs', 'historical_delivery_confirmations'] as $table) {
+            if (!$this->db->table_exists($table)) { continue; }
+            foreach ($this->db->select('booking_id')->where_in('booking_id', $ids)->get($table)->result() as $proof) {
                 $stages[(int) $proof->booking_id] = 5;
             }
         }

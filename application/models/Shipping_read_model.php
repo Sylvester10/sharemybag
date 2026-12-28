@@ -115,10 +115,8 @@ class Shipping_read_model extends \MY_Model
 
     private function includeDeliveryProof()
     {
-        if ($this->db->table_exists('delivery_proofs')) {
-            $this->db->select('delivery_proofs.delivered_at')
-                ->join('delivery_proofs', 'delivery_proofs.booking_id = bookings.id', 'left');
-        }
+        $confirmation = join_parcel_confirmations($this->db, 'bookings.id');
+        $this->db->select("$confirmation AS confirmed_booking_id", false);
     }
 
     public function get_booking_shipping_context($bookingId)

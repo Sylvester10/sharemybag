@@ -5,7 +5,7 @@ $messages = [
     'Your parcel has arrived at its destination country.',
     'Your parcel is waiting for courier collection.',
     'Your parcel is with the courier for delivery.',
-    'Delivered on ' . $delivered_at,
+    $delivered_at ? 'Delivered on ' . $delivered_at : 'Delivery recorded without a delivery date.',
 ];
 ?>
     <?php if ($error): ?>
