@@ -1,4 +1,4 @@
-// Verify your ID: intro → ID → (address) → social → selfie → submitted.
+// Verify your ID: intro → ID → address → social → selfie → submitted.
 (function ($) {
     'use strict';
     var root = document.querySelector('[data-kyc]');

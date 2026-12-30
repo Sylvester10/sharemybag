@@ -1,8 +1,6 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
-$steps = $is_nigeria
-    ? ['id' => 'ID', 'address' => 'Address', 'social' => 'Social', 'selfie' => 'Selfie']
-    : ['id' => 'ID', 'social' => 'Social', 'selfie' => 'Selfie'];
+$steps = ['id' => 'ID', 'address' => 'Address', 'social' => 'Social', 'selfie' => 'Selfie'];
 $platforms = [
     'instagram' => ['Instagram', '<i class="ti ti-brand-instagram" aria-hidden="true"></i>'],
     'facebook' => ['Facebook', '<i class="ti ti-brand-facebook" aria-hidden="true"></i>'],
@@ -67,9 +65,7 @@ $drop = function ($name, $id, $accept, $title, $sub) {
                     <?php endif; ?>
                     <ul class="sender-card kyc-needs" role="list">
                         <li><span class="kyc-need-icon"><i class="ti ti-id" aria-hidden="true"></i></span><span><strong>A photo of your ID</strong><span class="kyc-meta"><?= html_escape(implode(', ', array_slice(array_values($id_options), 0, -1)) . ' or ' . end($id_options)) ?></span></span></li>
-                        <?php if ($is_nigeria): ?>
-                            <li><span class="kyc-need-icon"><i class="ti ti-map-pin" aria-hidden="true"></i></span><span><strong>Proof of address</strong><span class="kyc-meta">Utility bill or bank statement from the last 3 months</span></span></li>
-                        <?php endif; ?>
+                        <li><span class="kyc-need-icon"><i class="ti ti-map-pin" aria-hidden="true"></i></span><span><strong>Proof of address</strong><span class="kyc-meta">Utility bill or bank statement from the last 3 months</span></span></li>
                         <li><span class="kyc-need-icon"><i class="ti ti-user-circle" aria-hidden="true"></i></span><span><strong>One social account</strong><span class="kyc-meta">Instagram, Facebook or X</span></span></li>
                         <li><span class="kyc-need-icon"><i class="ti ti-camera" aria-hidden="true"></i></span><span><strong>A selfie</strong><span class="kyc-meta">Taken on this device</span></span></li>
                     </ul>
@@ -77,7 +73,7 @@ $drop = function ($name, $id, $accept, $title, $sub) {
                         <li><?= $check ?>Good light, nothing covering your face or ID</li>
                         <li><?= $check ?>All four corners of your ID in the photo</li>
                         <li><?= $check ?>An ID that hasn’t expired</li>
-                        <li><?= $check ?>JPG or PNG<?= $is_nigeria ? ' (PDF for proof of address)' : '' ?></li>
+                        <li><?= $check ?>JPG or PNG (PDF for proof of address)</li>
                     </ul>
                     <button type="button" class="sender-button kyc-wide" data-kyc-next>Start</button>
                 </section>
@@ -96,16 +92,14 @@ $drop = function ($name, $id, $accept, $title, $sub) {
                     <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
                 </section>
 
-                <?php if ($is_nigeria): ?>
-                    <section class="kyc-step" data-kyc-step="address" aria-labelledby="kyc-address-title" hidden>
-                        <div class="kyc-head">
-                            <h1 id="kyc-address-title">Proof of address</h1>
-                            <p>A utility bill or bank statement from the last 3 months, or a driver’s license.</p>
-                        </div>
-                        <?= $drop('utility', 'kyc-utility', '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf', 'Upload your document', 'JPG, PNG or PDF') ?>
-                        <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
-                    </section>
-                <?php endif; ?>
+                <section class="kyc-step" data-kyc-step="address" aria-labelledby="kyc-address-title" hidden>
+                    <div class="kyc-head">
+                        <h1 id="kyc-address-title">Proof of address</h1>
+                        <p>A utility bill or bank statement from the last 3 months, or a driver’s license.</p>
+                    </div>
+                    <?= $drop('utility', 'kyc-utility', '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf', 'Upload your document', 'JPG, PNG or PDF') ?>
+                    <button type="button" class="sender-button kyc-wide" data-kyc-next disabled>Continue</button>
+                </section>
 
                 <section class="kyc-step" data-kyc-step="social" aria-labelledby="kyc-social-title" hidden>
                     <div class="kyc-head">

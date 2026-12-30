@@ -139,7 +139,7 @@
                             <img src="<?php echo base_url(); ?>assets/website/icons/apply.png" alt="">
                         </div>
                         <h4>Verification</h4>
-                        <p>We verify customers on key routes. Customers sending from Nigeria must submit a proof of ID, a selfie, and a current proof of address.</p>
+                        <p>Customers in every country must provide a photo of their ID, current proof of address and a selfie for verification.</p>
                         <span class="count-big">01</span>
                     </div>
                 </div>

@@ -37,7 +37,7 @@
                         <h3><button type="button" class="smb-safety-trigger" id="smb-safety-trigger-01" aria-expanded="true" aria-controls="smb-safety-panel-01"><span class="smb-safety-number" aria-hidden="true">01</span><span class="smb-safety-icon-badge"><img class="smb-safety-icon" src="<?php echo base_url(); ?>assets/website/icons/apply-transparent.png" width="60" height="60" alt=""></span><span class="smb-safety-title">Verification</span></button></h3>
                         <div class="smb-safety-body" id="smb-safety-panel-01" role="region" aria-labelledby="smb-safety-trigger-01">
                             <div class="smb-safety-body-inner">
-                                <p>We verify customers on key routes. Customers sending from Nigeria must submit a proof of ID, a selfie, and a current proof of address.</p>
+                                <p>Customers in every country must provide a photo of their ID, current proof of address and a selfie for verification.</p>
                             </div>
                         </div>
                     </li>
