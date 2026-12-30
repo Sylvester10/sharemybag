@@ -170,6 +170,7 @@ class Shipping_read_model extends \MY_Model
         $this->applyNotDeleted('bookings');
         $this->applyNotDeleted('users');
         $this->db->where('bookings.payment_status', 'completed');
+        $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
         return $this->db->get()->row();
     }
 
@@ -219,6 +220,7 @@ class Shipping_read_model extends \MY_Model
         $this->applyNotDeleted('bookings');
         $this->applyNotDeleted('users');
         $this->db->where('bookings.payment_status', 'completed');
+        $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
         $this->db->group_start();
         $this->db->like('bookings.tracking_id', $query);
         $this->db->or_like('shipping_records.carrier_tracking_id', $query);

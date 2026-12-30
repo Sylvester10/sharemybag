@@ -2,6 +2,7 @@
 $this->load->view('admin/travellers/modal/collection_address', array('y' => $y));
 if (!empty($is_super_admin)) {
     $this->load->view('admin/travellers/modal/traveller_payout');
+    $this->load->view('admin/travellers/modal/not_received', ['trip_id' => (int) $y->id]);
 }
 $this->load->view('admin/travellers/traveller_profile', array(
     'y' => $y,

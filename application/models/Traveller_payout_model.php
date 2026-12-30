@@ -169,12 +169,16 @@ class Traveller_payout_model extends CI_Model
             $key = $item->booking_id . ':' . $item->traveller_id . ':' . $item->currency;
             $allocations[$key] = ($allocations[$key] ?? 0) + ($this->minorAmount($item->amount) ?? 0);
         }
-        $rows = $this->db->select('id, traveller_id, traveller_commission, currency, payment_method')->where_in('traveller_id', $travellerIds)
+        $rows = $this->db->select('id, traveller_id, traveller_commission, currency, payment_method, delivery_status')->where_in('traveller_id', $travellerIds)
             ->where('payment_status','completed')->where('deleted_at IS NULL',null,false)->get('bookings')->result();
         $states = [];
         foreach ($rows as $booking) {
             $id = (int) $booking->traveller_id;
-            if (!isset($states[$id])) $states[$id] = ['status'=>'paid', 'outstanding'=>[]];
+            if ($booking->delivery_status === 'Not Received') {
+                if (!isset($states[$id])) $states[$id] = ['status'=>'excluded', 'outstanding'=>[]];
+                continue;
+            }
+            if (!isset($states[$id]) || $states[$id]['status'] === 'excluded') $states[$id] = ['status'=>'paid', 'outstanding'=>[]];
             $currency = $this->currency($booking->currency);
             $commission = $this->minorAmount($booking->traveller_commission);
             if (!$currency || $commission === null || ($booking->payment_method !== null && !in_array(strtolower($booking->payment_method), ['paystack','stripe','offline','bank'], true))) {
@@ -261,6 +265,7 @@ class Traveller_payout_model extends CI_Model
 
     private function travellerPayoutState($travellerId, $lock)
     {
+        $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
         $ids = $this->db->select('id')->where('traveller_id', $travellerId)->where('payment_status', 'completed')
             ->where('deleted_at IS NULL', null, false)->order_by('id')->get('bookings')->result();
         $ids = array_map(function ($row) { return (int) $row->id; }, $ids);
@@ -270,6 +275,7 @@ class Traveller_payout_model extends CI_Model
             $shipping = $this->db->query($this->db->get_compiled_select() . ($lock ? $this->lockClause() : ''))->result();
         }
         // Match existing cancellation/move lock order: shipping -> bookings -> traveller.
+        $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
         $this->db->from('bookings')->where('traveller_id', $travellerId)->where('payment_status', 'completed')
             ->where('deleted_at IS NULL', null, false)->order_by('id');
         $bookings = $this->db->query($this->db->get_compiled_select() . ($lock ? $this->lockClause() : ''))->result();
@@ -419,6 +425,7 @@ class Traveller_payout_model extends CI_Model
             bookings.currency, bookings.date_added, travellers.id AS current_traveller_id, travellers.fullname,
             travellers.travel_date, travellers.arrival_date, travellers.deleted_at AS traveller_deleted_at', false);
         $this->db->from('bookings')->join('travellers', 'travellers.id = bookings.traveller_id', 'left');
+        $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
         $this->db->where('bookings.payment_status', 'completed')->where('bookings.deleted_at IS NULL', null, false);
         $this->db->where("(LOWER(COALESCE(bookings.payment_method, '')) IN ('paystack','stripe','offline','bank') OR bookings.payment_method IS NULL)", null, false);
         if ($maximumId !== null) $this->db->where('bookings.id <=', (int) $maximumId);

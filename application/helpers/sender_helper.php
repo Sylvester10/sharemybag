@@ -272,7 +272,11 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
             [$status, $tone] = ['Canceled', 'red'];
         }
 
-        $schedule = sender_schedule((int) $stage, $departure, $arrival, $today);
+        $notReceived = parcel_not_received($booking);
+        if ($notReceived) {
+            [$status, $tone, $group] = ['Parcel Not Received', 'red', 'past'];
+        }
+        $schedule = $notReceived ? '' : sender_schedule((int) $stage, $departure, $arrival, $today);
 
         $rows[] = [
             'id' => $id,
@@ -289,12 +293,13 @@ function sender_bookings(array $bookings, array $routes, array $stages, array $c
             'status' => $status,
             'tone' => $tone,
             'group' => $group,
+            'not_received' => $notReceived,
             'stage' => $stage,
             'paid' => $stage !== null,
             'recovery' => $recovery && empty($recovery['recovery_expired']) ? $recovery : null,
             'hash' => (string) ($booking->hash ?? ''),
             'flight' => $stage !== null ? sender_booking_flight($booking, $trip, $departure, $arrival) : [],
-            'dropoffs' => $stage !== null ? $dropoffs : [],
+            'dropoffs' => !$notReceived && $stage !== null ? $dropoffs : [],
             'items' => $items,
             // First entry is the name, the rest is small print.
             'agent' => sender_contact_lines($booking->agent_name ?? '', [$booking->agent_phone ?? '', $booking->agent_email ?? '',

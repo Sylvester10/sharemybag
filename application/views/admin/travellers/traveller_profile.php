@@ -116,7 +116,8 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                     <?php
                     $id = (int) $booking->id;
                     $reference = html_escape($booking->tracking_id ?: '#' . $id);
-                    $completed = payment_status_normalize($booking->payment_status) === 'completed';
+                    $closed = parcel_not_received($booking);
+                    $completed = !$closed && payment_status_normalize($booking->payment_status) === 'completed';
                     $has_shipping = !empty($booking->shipping_record_id);
                     $delivered = $is_arrival_profile && !empty($booking->confirmed_booking_id);
                     $needs_shipping = $is_arrival_profile && $completed && !$has_shipping && !$delivered;
@@ -136,8 +137,13 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                         $menu .= smb_action('Mark as delivered', '<i class="las la-camera"></i>',
                             'data-booking-id="' . $id . '" data-reference="' . $reference . '"', 'open-arrival-delivery');
                     }
-                    $menu .= smb_action('Add Parcel', '<i class="las la-plus"></i>', 'href="#" onclick="openAddParcelModal(' . $id . ')" data-dismiss="modal"');
-                    if (!empty($is_super_admin)) {
+                    if (!$closed) $menu .= smb_action('Add Parcel', '<i class="las la-plus"></i>', 'href="#" onclick="openAddParcelModal(' . $id . ')" data-dismiss="modal"');
+                    if (!$closed && !empty($is_super_admin)) {
+                        if ($needs_shipping && $handovers_ready && empty($handovers[$id]->received_at)
+                            && empty($handovers[$id]->photo) && parcel_can_report_missing($booking)) {
+                            $menu .= smb_action('Parcel Not Received', '<i class="las la-box-open"></i>',
+                                'data-booking-id="' . $id . '" data-reference="' . $reference . '"', 'open-not-received');
+                        }
                         if (!$has_shipping && !$delivered) {
                             $menu .= smb_action('Move Parcel', '<i class="las la-exchange-alt"></i>',
                                 'data-booking-id="' . $id . '" data-booking-reference="' . html_escape($booking->tracking_id) . '"', 'open-move-parcel');
@@ -171,7 +177,7 @@ $unwanted = array_filter(array_map('trim', explode(',', (string) ($y->unwanted_i
                                 <?php echo parcel_photo_cell_html($booking, $handover, $handover ? $parcel_photos[(int) $handover->id] : array(), $y, $is_support); ?>
                             </td>
                         <?php endif; ?>
-                        <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
+                        <td class="table-pin-<?php echo $handovers_ready ? 2 : 1; ?>"><a class="smb-mono" href="<?php echo base_url('admin_bookings/view_booking/' . $id); ?>"><?php echo $reference; ?></a><?php if ($closed && !$handovers_ready): ?> <span class="smb-pill smb-pill-warn">Parcel Not Received</span><?php elseif ($needs_shipping): ?> <span class="smb-pill smb-pill-warn">Needs shipping</span><?php endif; ?><span class="smb-sub"><?php echo date('jS M, Y g:i A', strtotime($booking->date_added)); ?></span></td>
                         <?php if ($is_arrival_profile): ?>
                             <td><?= $contact($booking->user_fullname ?? '', '', $booking->user_email ?? '', '') ?></td>
                         <?php else: ?>

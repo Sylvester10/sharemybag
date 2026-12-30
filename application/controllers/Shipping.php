@@ -69,7 +69,8 @@ class Shipping extends MY_Controller
         };
         foreach ($list as $traveller) {
             $shipping = $traveller->arrival_lifecycle;
-            $shippingLabels = array('Needs Shipping'=>'Needs shipping', 'Partially Arranged'=>$traveller->shipping_count . ' of ' . $traveller->booking_count . ' arranged', 'Fully Arranged'=>'Fully arranged', 'Cleared'=>'Cleared');
+            $shippingLabels = array('Needs Shipping'=>'Needs shipping', 'Partially Arranged'=>$traveller->shipping_count . ' of ' . $traveller->required_count . ' arranged', 'Fully Arranged'=>'Fully arranged', 'Cleared'=>'Cleared');
+            if (!(int) $traveller->required_count) { $shippingLabels['Cleared'] = 'No shipping required'; }
             $shippingTones = array('Needs Shipping'=>'warn', 'Partially Arranged'=>'info', 'Fully Arranged'=>'ok', 'Cleared'=>'ok');
             $row = array(
                 $this->arrivals_model->action_menu($traveller, $canRecordPayout),
@@ -81,8 +82,8 @@ class Shipping extends MY_Controller
             );
             if ($canRecordPayout) {
                 $state = $payoutStates[(int) $traveller->id] ?? array('status'=>'unavailable');
-                $tones = array('paid'=>'ok', 'unpaid'=>'warn', 'review'=>'warn', 'unavailable'=>'mute');
-                $labels = array('paid'=>'Paid', 'unpaid'=>'Outstanding', 'review'=>'Review', 'unavailable'=>'Unavailable');
+                $tones = array('excluded'=>'mute', 'paid'=>'ok', 'unpaid'=>'warn', 'review'=>'warn', 'unavailable'=>'mute');
+                $labels = array('excluded'=>'No payout due', 'paid'=>'Paid', 'unpaid'=>'Outstanding', 'review'=>'Review', 'unavailable'=>'Unavailable');
                 $status = $state['status'];
                 $payout = '<span class="smb-pill smb-pill-' . $tones[$status] . '">' . $labels[$status] . '</span>';
                 foreach ($state['outstanding'] ?? array() as $currency => $amount) {
@@ -363,6 +364,25 @@ class Shipping extends MY_Controller
             $this->input->post('body', true)
         );
         $this->jsonResponse(!empty($result['status']), $result['msg'] ?? 'Unable to add shipping update.', $result);
+    }
+
+    public function mark_not_received()
+    {
+        if (($this->admin_details->role ?? '') !== 'super_admin') {
+            show_error('Only Super Admin can close a missed handover.', 403);
+            return;
+        }
+        if ($this->input->method(true) !== 'POST') { show_error('POST required.', 405); return; }
+        $trip = (int) $this->input->post('arrival_id');
+        $id = (int) $this->input->post('booking_id');
+        if ($this->input->post('confirm') !== 'yes' || !$this->arrivals_model->get_eligible_traveller($trip)) {
+            show_error('Reopen the booking in Arrivals to confirm this action.', 400);
+            return;
+        }
+        $this->load->model('bookings_model');
+        $result = $this->bookings_model->mark_not_received($id, $trip, (int) $this->admin_details->id);
+        $this->session->set_flashdata($result['status'] ? 'status_msg' : 'status_msg_error', $result['msg']);
+        redirect('shipping/arrival_traveller/' . $trip . '#parcels');
     }
 
     public function mark_delivered($bookingId)

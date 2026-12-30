@@ -10,6 +10,7 @@ class Booking_action_log_model extends CI_Model
 {
     const ACTION_CANCEL = 'cancel';
     const ACTION_MOVE = 'move';
+    const ACTION_NOT_RECEIVED = 'not_received';
 
     private $table = 'booking_action_logs';
 
@@ -26,7 +27,7 @@ class Booking_action_log_model extends CI_Model
         $bookingId = (int) ($event['booking_id'] ?? 0);
         $adminId = (int) ($event['admin_id'] ?? 0);
 
-        if (!in_array($action, array(self::ACTION_CANCEL, self::ACTION_MOVE), true)) {
+        if (!in_array($action, array(self::ACTION_CANCEL, self::ACTION_MOVE, self::ACTION_NOT_RECEIVED), true)) {
             return false;
         }
 

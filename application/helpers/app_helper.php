@@ -3124,12 +3124,15 @@ function traveller_status_normalize($status)
 }
 
 
+require_once __DIR__ . '/parcel_receipt_helper.php';
+
 function delivery_status_normalize($status)
 {
 	$status = strtolower(trim((string) $status));
 
 	$map = array(
 		'' => 'In Transit',
+		'not received' => 'Not Received',
 		'pending' => 'In Transit',
 		'booking pending' => 'In Transit',
 		'shipment created' => 'In Transit',
@@ -3223,7 +3226,7 @@ function shipping_status_to_booking_delivery($status)
 function admin_record_status_pill($status)
 {
     $tones = array(
-        'awaiting collection' => 'warn', 'pending' => 'warn', 'booking pending' => 'warn',
+        'parcel not received' => 'warn', 'awaiting collection' => 'warn', 'pending' => 'warn', 'booking pending' => 'warn',
         'collected by courier' => 'info', 'in transit' => 'info', 'approved' => 'ok', 'booking approved' => 'ok',
         'completed' => 'ok', 'delivered' => 'ok', 'available' => 'ok', 'confirmed' => 'ok',
         'declined' => 'bad', 'unapproved' => 'bad', 'booking declined' => 'bad', 'unavailable' => 'bad',
@@ -3549,6 +3552,7 @@ function parcel_received_text(array $photos)
 /* The Parcel photo column: every photo by item, then the link. Customer Support sees no photos. */
 function parcel_photo_cell_html($booking, $handover, array $photos, $traveller, $is_support)
 {
+    if (parcel_not_received($booking)) { return '<span class="smb-pill smb-pill-warn">Parcel Not Received</span>'; }
 	$reference = $booking->tracking_id ?: '#' . $booking->id;
 	$html = '';
 	if ($photos) {
