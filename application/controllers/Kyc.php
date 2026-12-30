@@ -23,7 +23,6 @@ class Kyc extends MY_Controller
         $this->enforce_complete_profile();
         $this->load->helper('sender');
         $user = $this->user_details;
-        $is_nigeria = $this->is_nigeria_kyc();
         $state = [VERIFY_PENDING => 'pending', VERIFY_APPROVED => 'approved'][(int) $user->is_verified] ?? 'form';
         $rejected = $state === 'form' && !empty($user->verification_rejection_reason);
         $data = [
@@ -32,8 +31,7 @@ class Kyc extends MY_Controller
             'user_details' => $user,
             'support_url' => sender_support_url(),
             'kyc_state' => $state,
-            'is_nigeria' => $is_nigeria,
-            'id_options' => $is_nigeria
+            'id_options' => $this->is_nigeria_kyc()
                 ? ['International Passport' => 'Passport', "Driver's License" => 'Driver’s license', 'NIN Slip' => 'NIN slip']
                 : ['Passport' => 'Passport', "Driver's License" => 'Driver’s license', 'Biometric Card' => 'Biometric card'],
             'rejection' => $rejected ? [
@@ -76,7 +74,6 @@ class Kyc extends MY_Controller
             $this->load->library('upload');
             $id_photo = '';
             $selfie = NULL;
-            $utility = '';
 
             // Upload ID photo
             if (!empty($_FILES['id_photo']['name'])) {
@@ -101,17 +98,12 @@ class Kyc extends MY_Controller
                 $selfie = $upload_data['file_name'];
             }
 
-            // Upload utility
-            if (!empty($_FILES['utility']['name'])) {
-                $upload_error = $this->upload_file('utility', './assets/utility', 'jpg|jpeg|png|pdf');
-                if ($upload_error !== '') {
-                    echo json_encode(array_merge($this->build_kyc_upload_error('utility', 'We could not upload your proof of address. Upload it as a JPG, PNG, or PDF file and try again.'), ['csrf_hash' => $csrf_hash]));
-                    return;
-                }
-
-                $upload_data = $this->upload->data();
-                $utility = $upload_data['file_name'];
+            $upload_error = $this->upload_file('utility', './assets/utility', 'jpg|jpeg|png|pdf');
+            if ($upload_error !== '') {
+                echo json_encode(array_merge($this->build_kyc_upload_error('utility', 'We could not upload your proof of address. Upload it as a JPG, PNG, or PDF file and try again.'), ['csrf_hash' => $csrf_hash]));
+                return;
             }
+            $utility = $this->upload->data()['file_name'];
 
             // Get user details
             $user_id = $this->user_details->id;
@@ -152,6 +144,17 @@ class Kyc extends MY_Controller
 
     private function validate_kyc_uploads()
     {
+        $proof = $_FILES['utility'] ?? [];
+        if (empty($proof['name']) || !is_string($proof['name']) || ($proof['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return $this->build_kyc_upload_error('utility', 'Upload your proof of address to continue.');
+        }
+        if (in_array($proof['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            return $this->build_kyc_upload_error('utility', $this->get_kyc_upload_rules()['utility']['size_message']);
+        }
+        if ($proof['error'] !== UPLOAD_ERR_OK || empty($proof['size'])) {
+            return $this->build_kyc_upload_error('utility', 'Your proof of address did not upload correctly. Please try again.');
+        }
+
         foreach ($this->get_kyc_upload_rules() as $field => $rule) {
             if (empty($_FILES[$field]['name'])) {
                 continue;
@@ -178,8 +181,6 @@ class Kyc extends MY_Controller
 
     private function get_kyc_upload_rules()
     {
-        $is_nigeria = $this->is_nigeria_kyc();
-
         return [
             'id_photo' => [
                 'title' => 'ID Upload Error',
@@ -191,7 +192,7 @@ class Kyc extends MY_Controller
             ],
             'utility' => [
                 'title' => 'Proof of Address Error',
-                'step' => $is_nigeria ? 2 : 1,
+                'step' => 2,
                 'extensions' => ['jpg', 'jpeg', 'png', 'pdf'],
                 'mime_types' => ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'],
                 'type_message' => 'Upload your proof of address as a JPG, PNG, or PDF file.',
@@ -199,7 +200,7 @@ class Kyc extends MY_Controller
             ],
             'selfie' => [
                 'title' => 'Selfie Upload Error',
-                'step' => $is_nigeria ? 4 : 3,
+                'step' => 4,
                 'extensions' => ['jpg', 'jpeg', 'png'],
                 'mime_types' => ['image/jpeg', 'image/jpg', 'image/png'],
                 'type_message' => 'Upload your selfie as a JPG or PNG image.',
@@ -225,14 +226,12 @@ class Kyc extends MY_Controller
 
     private function get_kyc_validation_step_error()
     {
-        $is_nigeria = $this->is_nigeria_kyc();
-
         if (form_error('id_type')) {
             return ['error_fields' => ['id_type'], 'error_steps' => [1]];
         }
 
         if (form_error('platform')) {
-            return ['error_fields' => ['platform'], 'error_steps' => [$is_nigeria ? 3 : 2]];
+            return ['error_fields' => ['platform'], 'error_steps' => [3]];
         }
 
         return [];
