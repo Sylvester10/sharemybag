@@ -84,8 +84,11 @@ class Shipping_model extends \MY_Model
         }
 
         $this->db->trans_start();
-        if ($this->db->dbdriver === 'mysqli') {
-            $this->db->query('SELECT id FROM bookings WHERE id = ? FOR UPDATE', [$bookingId]);
+        $lock = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
+        $locked = $this->db->query('SELECT delivery_status FROM bookings WHERE id = ?' . $lock, [$bookingId])->row();
+        if (!$locked || parcel_not_received($locked)) {
+            $this->db->trans_complete();
+            return ['status' => false, 'msg' => 'This booking was closed as Parcel Not Received.'];
         }
         if ($this->has_delivery_confirmation($bookingId)) {
             $this->db->trans_complete();
@@ -225,7 +228,7 @@ class Shipping_model extends \MY_Model
         $record = $this->db->query('SELECT id FROM shipping_records WHERE booking_id = ?' . $lock, [$bookingId])->row();
         // Only the validated Arrivals flow can confirm a direct handoff without a courier record.
         $matchesTrip = $booking && $arrivalId > 0 && (int) $booking->traveller_id === (int) $arrivalId;
-        if (!$booking || ($arrivalId ? !$matchesTrip : !$record) || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
+        if (!$booking || parcel_not_received($booking) || ($arrivalId ? !$matchesTrip : !$record) || !empty($booking->deleted_at) || !empty($booking->cancelled_at)
             || payment_status_normalize($booking->payment_status) !== 'completed'
             || in_array(strtolower(trim($booking->status ?? '')), ['declined', 'booking declined', 'cancelled', 'canceled'], true)
             || $this->has_delivery_confirmation($bookingId)) {

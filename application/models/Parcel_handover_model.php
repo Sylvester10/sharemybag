@@ -75,7 +75,7 @@ class Parcel_handover_model extends MY_Model
         $added = false;
         foreach ($bookings as $booking) {
             $row = $rows[(int) $booking->id] ?? null;
-            if (payment_status_normalize($booking->payment_status) !== 'completed' || ($row && ($row->token || !(int) $row->photo_required))) { continue; }
+            if (parcel_not_received($booking) || payment_status_normalize($booking->payment_status) !== 'completed' || ($row && ($row->token || !(int) $row->photo_required))) { continue; }
             $token = bin2hex(random_bytes(20));
             // Two admins may open the page together: the first link saved is the one kept.
             $this->db->query('INSERT ' . ($this->db->dbdriver === 'sqlite3' ? 'OR IGNORE' : 'IGNORE') . ' INTO parcel_handovers (booking_id, traveller_id, token) VALUES (?, ?, ?)',
@@ -97,6 +97,7 @@ class Parcel_handover_model extends MY_Model
             ->join('bookings', 'bookings.id = parcel_handovers.booking_id AND bookings.traveller_id = parcel_handovers.traveller_id')
             ->join('travellers', 'travellers.id = parcel_handovers.traveller_id')
             ->where('parcel_handovers.token', $token)
+            ->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false)
             ->where('bookings.deleted_at IS NULL', null, false)
             ->get()->row();
         return $row && payment_status_normalize($row->payment_status) === 'completed' && empty($row->cancelled_at) ? $row : null;
@@ -104,6 +105,22 @@ class Parcel_handover_model extends MY_Model
 
     /** Adds a photo to the parcel. False when this exact photo is already saved. */
     public function receive($handoverId, $photo, $hash, array $items)
+    {
+        // A previously opened upload link must not reopen a closed booking.
+        if (!$this->db->trans_begin()) { return false; }
+        $lock = $this->db->dbdriver === 'sqlite3' ? '' : ' FOR UPDATE';
+        $booking = $this->db->query('SELECT b.delivery_status FROM bookings b
+            JOIN parcel_handovers h ON b.id = h.booking_id AND b.traveller_id = h.traveller_id
+            WHERE h.id = ?' . $lock, [(int) $handoverId])->row();
+        if (!$booking || parcel_not_received($booking) || !$this->save_receipt($handoverId, $photo, $hash, $items)
+            || !$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return false;
+        }
+        return $this->db->trans_commit();
+    }
+
+    private function save_receipt($handoverId, $photo, $hash, array $items)
     {
         $now = date('Y-m-d H:i:s');
         if (!$this->photos_ready()) {
@@ -158,6 +175,7 @@ class Parcel_handover_model extends MY_Model
             ->join('parcel_handovers', 'parcel_handovers.booking_id = bookings.id AND parcel_handovers.traveller_id = bookings.traveller_id', 'left')
             ->where_in('bookings.traveller_id', array_keys($summary))
             ->where('bookings.payment_status', 'completed')
+            ->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false)
             ->where('bookings.deleted_at IS NULL', null, false)
             ->where('bookings.cancelled_at IS NULL', null, false)
             ->get()->result();
@@ -175,7 +193,7 @@ class Parcel_handover_model extends MY_Model
         }
         // A trip can arrive before anyone opens its photo links. Keep any existing tokens and receipts.
         $eligible = "SELECT id FROM bookings WHERE traveller_id = ? AND payment_status = 'completed'
-            AND deleted_at IS NULL AND cancelled_at IS NULL";
+            AND deleted_at IS NULL AND cancelled_at IS NULL AND COALESCE(delivery_status, '') <> 'Not Received'";
         $ignore = $this->db->dbdriver === 'sqlite3' ? 'OR IGNORE' : 'IGNORE';
         $travellerId = (int) $travellerId;
         $this->db->trans_start();

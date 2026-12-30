@@ -96,4 +96,16 @@ support_check(!$progress->delivery_time(2) && !$model->delivery_photo(2), 'No fa
 support_check(!$model->confirm_delivery(2, 9, $photo)['status'], 'Historical confirmation cannot be overwritten.');
 support_check($read->get_booking_shipping_context(2)->confirmed_booking_id == 2, 'Historical shipping is closed.');
 support_check($arrivals->get_eligible_traveller(1)->arrival_lifecycle === 'Cleared', 'Historical deliveries count in Arrivals.');
+
+$db->insert('bookings', ['id'=>44, 'traveller_id'=>1, 'user_id'=>44, 'tracking_id'=>'SMBMISS044',
+    'payment_status'=>'completed', 'delivery_status'=>'Not Received']);
+$not_received = parcel_not_received($lookup->trackable_booking('SMBMISS044'));
+support_check($not_received && !$lookup->count_active_bookings_by_user_id(44) && !$lookup->count_delivered_parcels_by_user_id(44), 'Closed booking is trackable, neither Active nor Delivered.');
+support_check(!$read->search_bookings_for_shipping('SMBMISS044') && !$read->get_booking_shipping_context(44), 'No shipping on a missed handover.');
+$trip = $arrivals->get_eligible_traveller(1);
+support_check($trip->booking_count == 4 && $trip->required_count == 3 && $trip->arrival_lifecycle === 'Cleared', 'Keep booking in trip without blocking shipping.');
+ob_start();
+require APPPATH . 'views/website/tracking_result.php';
+$html = ob_get_clean();
+support_check(strpos($html, 'Parcel Not Received') !== false && strpos($html, 'parcel-progress') === false, 'Public lookup shows closure without delivered bars.');
 echo "PASS: proof validation, public lookup, confirmation, delivery stage and duplicate prevention.\n";

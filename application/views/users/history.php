@@ -84,7 +84,9 @@ $route_label = static function ($row) {
                                 <button type="button" class="bk-close" data-bookings-close aria-label="Close booking details"><i class="ti ti-x" aria-hidden="true"></i></button>
                             </header>
                             <div class="bk-detail-body">
-                                <?php if ($row['paid']): ?>
+                                <?php if (!empty($row['not_received'])): ?>
+                                    <p class="bk-note"><strong>Parcel Not Received</strong><br>The traveller did not receive your parcel. This booking is closed.</p>
+                                <?php elseif ($row['paid']): ?>
                                     <ol class="bk-steps" aria-label="Progress">
                                         <?php foreach ($steps as $index => $step): ?>
                                             <li class="<?= $index < $row['stage'] || $row['stage'] === count($steps) - 1 ? 'is-done' : ($index === $row['stage'] ? 'is-now' : '') ?>" <?= $index === $row['stage'] ? 'aria-current="step"' : '' ?>><?= $step ?></li>

@@ -146,6 +146,7 @@ class Dashboard_read_model extends MY_Model
             $this->db->where('bookings.payment_status', 'completed');
             $this->db->where('travellers.travel_date <', date('Y-m-d'));
             $this->db->where('shipping_records.id IS NULL', null, false);
+            $this->db->where("COALESCE(bookings.delivery_status, '') <> 'Not Received'", null, false);
             $items[] = array('label' => 'Parcels Awaiting Shipping', 'count' => (int) $this->db->count_all_results(), 'url' => 'shipping/arrivals');
         }
         if ($role === 'customer_support') {

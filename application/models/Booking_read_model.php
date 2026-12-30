@@ -77,6 +77,7 @@ class Booking_read_model extends \MY_Model
     {
         // Match legacy payment aliases; completed payment is not completed delivery.
         $this->applyPaidBooking();
+        $this->db->where("COALESCE(delivery_status, '') <> 'Not Received'", null, false);
         $this->filterByDeliveryProof(false);
     }
 

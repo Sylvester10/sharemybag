@@ -78,19 +78,22 @@ class Arrivals_ajax extends CI_Model
             $status = "CASE WHEN historical_delivery_confirmations.booking_id IS NOT NULL THEN 'Completed' ELSE $status END";
             $arranged = "COALESCE($arranged, historical_delivery_confirmations.booking_id)";
         }
+        $required = "COUNT(DISTINCT CASE WHEN COALESCE(bookings.delivery_status, '') <> 'Not Received' THEN bookings.id END)";
         $shippingCount = "COUNT(DISTINCT CASE WHEN $arranged IS NOT NULL THEN bookings.id END)";
         return "
             COUNT(DISTINCT bookings.id) AS booking_count,
+            $required AS required_count,
             SUM(COALESCE(bookings.selected_space, 0)) AS booked_kg,
             $shippingCount AS shipping_count,
             COUNT(DISTINCT CASE WHEN ($status) = 'Awaiting Collection' THEN bookings.id END) AS awaiting_collection_count,
             COUNT(DISTINCT CASE WHEN ($status) = 'In Transit' THEN bookings.id END) AS in_transit_count,
             COUNT(DISTINCT CASE WHEN ($status) = 'Completed' THEN bookings.id END) AS completed_shipping_count,
             CASE
+                WHEN $required = 0 THEN 'Cleared'
                 WHEN $shippingCount = 0 THEN 'Needs Shipping'
-                WHEN $shippingCount < COUNT(DISTINCT bookings.id) THEN 'Partially Arranged'
+                WHEN $shippingCount < $required THEN 'Partially Arranged'
                 WHEN COUNT(DISTINCT CASE WHEN ($status) IN ('In Transit', 'Completed') THEN bookings.id END)
-                    = COUNT(DISTINCT bookings.id) THEN 'Cleared'
+                    = $required THEN 'Cleared'
                 ELSE 'Fully Arranged'
             END AS arrival_lifecycle
         ";
@@ -161,8 +164,8 @@ class Arrivals_ajax extends CI_Model
     {
         $id = (int) $traveller->id;
         $modalId = 'arrivalOptions' . $id;
-        $bookingCount = (int) $traveller->booking_count;
-        $allShippingArranged = $bookingCount > 0 && (int) $traveller->shipping_count === $bookingCount;
+        $bookingCount = (int) ($traveller->required_count ?? $traveller->booking_count);
+        $allShippingArranged = (int) $traveller->shipping_count === $bookingCount;
         $buttonClass = $allShippingArranged ? 'btn-success' : 'btn-danger';
         $buttonLabel = $allShippingArranged ? 'Options: all shipping arranged' : 'Options: shipping still needed';
         $button = '<div class="text-center"><a href="#" class="btn ' . $buttonClass . ' btn-sm modal-toggle-btn clickable" data-toggle="modal" data-target="#' . $modalId . '" title="' . $buttonLabel . '" aria-label="' . $buttonLabel . '"><i class="las la-ellipsis-v" aria-hidden="true"></i></a></div>';

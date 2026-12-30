@@ -1,6 +1,7 @@
 <?php
 defined('BASEPATH') or exit('Direct access to script not allowed');
 require_once APPPATH . 'helpers/booking_capacity_helper.php';
+require_once APPPATH . 'helpers/parcel_receipt_helper.php';
 
 /* ===== Documentation =====
 Name: Bookings_model
@@ -378,7 +379,7 @@ class Bookings_model extends \MY_Model
 		}
 
 		$booking = $this->booking_read_model->get_booking_details_by_id($id);
-		if (!$booking || !empty($booking->deleted_at)) {
+		if (!$booking || parcel_not_received($booking) || !empty($booking->deleted_at)) {
 			$this->db->trans_rollback();
 			return false;
 		}
@@ -437,7 +438,7 @@ class Bookings_model extends \MY_Model
 		if (!$this->db->trans_begin()) { return ['status' => false, 'msg' => 'Unable to update this booking.']; }
 		$lock = $this->db->dbdriver === 'sqlite3' ? '' : ' FOR UPDATE';
 		$booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [(int) $booking_id])->row();
-		if (!$booking || payment_status_normalize($booking->payment_status) !== 'completed') {
+		if (!$booking || parcel_not_received($booking) || payment_status_normalize($booking->payment_status) !== 'completed') {
 			$this->db->trans_rollback();
 			return ['status' => false, 'msg' => 'Booking not found or not in a completed state.'];
 		}
@@ -520,7 +521,7 @@ class Bookings_model extends \MY_Model
 		if (!$this->db->trans_begin()) { return ['status' => false, 'msg' => 'Unable to update this booking.']; }
 		$lock = $this->db->dbdriver === 'sqlite3' ? '' : ' FOR UPDATE';
 		$booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [(int) $booking_id])->row();
-		if (!$booking || payment_status_normalize($booking->payment_status) !== 'completed') {
+		if (!$booking || parcel_not_received($booking) || payment_status_normalize($booking->payment_status) !== 'completed') {
 			$this->db->trans_rollback();
 			return ['status' => false, 'msg' => 'Booking not found or not in a completed state.'];
 		}
@@ -656,6 +657,49 @@ class Bookings_model extends \MY_Model
 	}
 
 
+	/** Close a missed handover without cancelling payment or detaching the trip. */
+	public function mark_not_received($id, $trip, $admin)
+	{
+		$error = ['status' => false, 'msg' => 'Cannot close this booking. Refresh the trip and check receipt, shipping and payout history.'];
+		if ($id <= 0 || $trip <= 0 || $admin <= 0 || !$this->db->trans_begin()) { return $error; }
+		$lock = $this->db->dbdriver === 'sqlite3' ? '' : ' FOR UPDATE';
+		// Use the payout lock order. Recheck the trip in case the menu was opened before a move.
+		$shipping = $this->db->query('SELECT id FROM shipping_records WHERE booking_id = ?' . $lock, [$id])->row();
+		$booking = $this->db->query('SELECT * FROM bookings WHERE id = ?' . $lock, [$id])->row();
+		if ($shipping || !parcel_can_report_missing($booking) || (int) $booking->traveller_id !== $trip) {
+			$this->db->trans_rollback();
+			return $error;
+		}
+		foreach (['delivery_proofs', 'historical_delivery_confirmations', 'traveller_payout_items'] as $table) {
+			if ($table === 'historical_delivery_confirmations' && !$this->db->table_exists($table)) { continue; }
+			if (!$this->db->table_exists($table) || $this->db->query("SELECT booking_id FROM $table WHERE booking_id = ?" . $lock, [$id])->row()) {
+				$this->db->trans_rollback();
+				return $error;
+			}
+		}
+		$handover = $this->db->query('SELECT * FROM parcel_handovers WHERE booking_id = ? AND traveller_id = ?' . $lock, [$id, $trip])->row();
+		if (!empty($handover->received_at) || !empty($handover->photo)) {
+			$this->db->trans_rollback();
+			return $error;
+		}
+		$changes = ['delivery_status' => 'Not Received', 'traveller_commission' => 0];
+		$this->db->where('id', $id)->update('bookings', $changes);
+		$saved = $this->db->select('delivery_status, traveller_commission')->where('id', $id)->get('bookings')->row();
+		if (!parcel_not_received($saved) || (float) $saved->traveller_commission !== 0.0 || !$this->booking_action_log_model->record([
+			'booking_id' => $id, 'booking_reference' => $booking->tracking_id,
+			'action' => Booking_action_log_model::ACTION_NOT_RECEIVED, 'admin_id' => $admin,
+			'from_traveller_id' => $trip, 'currency' => $booking->currency,
+			'reason' => 'Parcel not received by traveller', 'refund_status' => 'not_required',
+			'before_snapshot' => array_intersect_key((array) $booking, $changes), 'after_snapshot' => $changes,
+		]) || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			return $error;
+		}
+		if (!$this->db->trans_commit()) { return $error; }
+		$this->finance_read_model->clearFinanceSummaryCaches();
+		return ['status' => true, 'msg' => 'Parcel Not Received. Booking closed and commission excluded from payout.'];
+	}
+
 	public function cancel_parcel($id, $adminId, array $cancellation)
 	{
 		$id = (int) $id;
@@ -687,7 +731,7 @@ class Bookings_model extends \MY_Model
 			array($id)
 		)->row();
 		$booking = $this->db->query('SELECT * FROM bookings WHERE id = ? FOR UPDATE', array($id))->row();
-		if (!$booking || (!empty($booking->deleted_at))) {
+		if (!$booking || parcel_not_received($booking) || (!empty($booking->deleted_at))) {
 			$this->db->trans_rollback();
 			return array('status' => false, 'msg' => 'Booking not found.');
 		}
@@ -804,7 +848,7 @@ class Bookings_model extends \MY_Model
 	{
 		$bookingId = (int) $bookingId;
 		$booking = $this->booking_read_model->get_booking_details_by_id($bookingId);
-		if (!$booking || payment_status_normalize($booking->payment_status) !== 'completed') {
+		if (!$booking || parcel_not_received($booking) || payment_status_normalize($booking->payment_status) !== 'completed') {
 			return array('status' => false, 'msg' => 'Only completed parcel bookings can be moved.');
 		}
 
@@ -884,7 +928,7 @@ class Bookings_model extends \MY_Model
 		}
 
 		$booking = $this->db->query('SELECT * FROM bookings WHERE id = ? FOR UPDATE', array($bookingId))->row();
-		if (!$booking || !empty($booking->deleted_at)) {
+		if (!$booking || parcel_not_received($booking) || !empty($booking->deleted_at)) {
 			$this->db->trans_rollback();
 			return array('status' => false, 'msg' => 'Booking not found.');
 		}
@@ -1111,7 +1155,7 @@ class Bookings_model extends \MY_Model
 	{
 		// Retrieve the selected_space value from the bookings table
 		$y = $this->booking_read_model->get_booking_details_by_id($id);
-		if (!$y) {
+		if (!$y || parcel_not_received($y)) {
 			return false;
 		}
 		$selected_space = $y->selected_space;

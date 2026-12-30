@@ -112,7 +112,7 @@ class Admin_bookings extends MY_Controller
             $row = array(
                 $role !== 'customer_support' && $list !== 'canceled_bookings' ? checkbox_bulk_action($id) : '',
                 $this->current_model->options($id) . $this->current_model->modals($booking, $role === 'super_admin'),
-                '<a class="smb-mono" href="' . $url . '">' . $reference . '</a>' . $new . '<span class="smb-sub">' . date('jS M, Y g:i A', strtotime($booking->date_added)) . '</span>',
+                '<a class="smb-mono" href="' . $url . '">' . $reference . '</a>' . $new . (parcel_not_received($booking) ? '<span class="smb-pill smb-pill-warn">Parcel Not Received</span>' : '') . '<span class="smb-sub">' . date('jS M, Y g:i A', strtotime($booking->date_added)) . '</span>',
                 html_escape($booking->need_help ?: '—'),
                 $this->bookingContact($booking->traveller_name, array(array('phone', $booking->traveller_contact), array('address', $travellerAddress), array('route', $route), array('date', $this->booking_presenter->format_date($booking->traveller_departure_date)))),
                 $sender,
@@ -324,7 +324,7 @@ class Admin_bookings extends MY_Controller
             && empty($bookings_details->cancelled_at)
             && !in_array(strtolower(trim($bookings_details->status ?? '')), ['cancelled', 'canceled', 'declined', 'booking declined'], true)) {
             $stage = $this->parcel_handover_model->stages([$bookings_details])[(int) $id];
-            $data['parcel_status'] = sender_steps()[$stage];
+            $data['parcel_status'] = parcel_not_received($bookings_details) ? 'Parcel Not Received' : sender_steps()[$stage];
         }
         $data['booking_action_logs'] = $this->booking_action_log_model->getByBookingId((int) $id);
         $this->load->view('admin/bookings/view_booking', $data);

@@ -969,6 +969,8 @@ class Users_model extends MY_Model
             }
 
             if (!empty($data)) {
+                // A zero commission is intentional after a missed handover.
+                $this->db->where("COALESCE(delivery_status, '') <> 'Not Received'", null, false);
                 $this->db->where('id', (int) $booking->id)->update('bookings', $data);
                 $updated++;
             }

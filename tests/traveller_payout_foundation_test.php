@@ -45,7 +45,7 @@ function payout_fixture()
     $engine = $mysql ? ' ENGINE=InnoDB' : '';
     foreach ([
         'travellers'=>'(id INTEGER PRIMARY KEY, fullname VARCHAR(100), travel_date VARCHAR(100), arrival_date VARCHAR(100), deleted_at DATETIME)',
-        'bookings'=>'(id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id VARCHAR(50), traveller_commission DECIMAL(12,2), currency VARCHAR(20), payment_status VARCHAR(20), payment_method VARCHAR(20), date_added DATETIME, deleted_at DATETIME)',
+        'bookings'=>'(id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id VARCHAR(50), delivery_status VARCHAR(50), traveller_commission DECIMAL(12,2), currency VARCHAR(20), payment_status VARCHAR(20), payment_method VARCHAR(20), date_added DATETIME, deleted_at DATETIME)',
     ] as $table=>$columns) payout_check($db->query($create . $table . $columns . $engine), 'Create fixture ' . $table);
     if ($mysql) {
         $sql = preg_replace('/^--.*$/m', '', file_get_contents($root . '/database/028_traveller_payouts.sql'));

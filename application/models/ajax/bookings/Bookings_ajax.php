@@ -100,6 +100,9 @@ class Bookings_ajax extends CI_Model
 
 		$moveAction = '';
 		$cancelAction = '';
+		if (parcel_not_received($booking)) {
+			return $viewAction . $invoiceAction . $seenAction;
+		}
 		if ($isSuperAdmin) {
 			if (empty($booking->shipping_record_id)) {
 				$moveAction = '<p><button type="button" class="btn btn-primary btn-sm btn-block action-btn clickable open-move-parcel"'

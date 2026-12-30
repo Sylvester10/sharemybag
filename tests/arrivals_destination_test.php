@@ -33,7 +33,7 @@ require APPPATH . 'helpers/app_helper.php';
 require APPPATH . 'models/ajax/travellers/Arrivals_ajax.php';
 $db = DB(array('dbdriver' => 'sqlite3', 'database' => ':memory:', 'db_debug' => false), true);
 $db->query('CREATE TABLE travellers (id INTEGER PRIMARY KEY, fullname TEXT, phone TEXT, alt_phone TEXT, email TEXT, location TEXT, current_state TEXT, destination TEXT, arrival_state TEXT, arrival_airport TEXT, travel_date TEXT, arrival_date TEXT, deleted_at TEXT)');
-$db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id TEXT, user_fullname TEXT, selected_space DECIMAL(8,2), payment_status TEXT, deleted_at TEXT)');
+$db->query('CREATE TABLE bookings (id INTEGER PRIMARY KEY, traveller_id INTEGER, tracking_id TEXT, user_fullname TEXT, selected_space DECIMAL(8,2), payment_status TEXT, delivery_status TEXT, deleted_at TEXT)');
 $db->query('CREATE TABLE shipping_records (id INTEGER PRIMARY KEY, booking_id INTEGER, status TEXT)');
 $past = date('Y-m-d', strtotime('-2 days'));
 $future = date('Y-m-d', strtotime('+1 day'));

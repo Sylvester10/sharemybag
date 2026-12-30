@@ -2661,6 +2661,17 @@ jQuery(document).ready(function ($) {
         document.getElementById('delivery-dialog').showModal();
     }
 
+    $(document).on('click', '.open-not-received', function () {
+        var button = $(this);
+        var modal = $('#notReceivedModal');
+        modal.find('[name=booking_id]').val(button.attr('data-booking-id'));
+        modal.find('[data-reference]').text(button.attr('data-reference'));
+        modal.find('[name=confirm]').prop('checked', false);
+        button.closest('.modal').one('hidden.bs.modal', function () {
+            modal.modal('show');
+        }).modal('hide');
+    });
+
     $(document).on('click', '.open-arrival-delivery', function () {
         var button = $(this);
         button.closest('.modal').one('hidden.bs.modal', function () {
