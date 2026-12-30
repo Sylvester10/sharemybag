@@ -48,6 +48,7 @@
 							<img class="admin-sidebar-mark" src="<?php echo base_url('assets/general/logo/icon_logo.svg'); ?>" alt="">
 							<img class="admin-sidebar-wordmark" src="<?php echo base_url('assets/general/logo/name_white_logo.svg'); ?>" alt="ShareMyBag">
 						</a>
+						<button type="button" class="admin-drawer-close" aria-label="Close menu">&times;</button>
 					</div>
 
 					<div class="clearfix"></div>
@@ -186,11 +187,16 @@
 				</div>
 			</div>
 
+			<dialog id="admin-drawer" aria-label="Admin navigation"></dialog>
+
 			<!-- top navigation -->
 			<div class="top_nav">
 				<div class="nav_menu">
 					<nav>
 						<div class="nav toggle">
+							<button type="button" class="admin-drawer-open" aria-controls="admin-drawer" aria-expanded="false">
+								<i class="las la-bars" aria-hidden="true"></i><span class="text-bold f-s-22"> MENU</span>
+							</button>
 							<a id="menu_toggle" title="Toggle Sidebar Menu">
 								<i class="las la-bars"></i><span class="text-bold f-s-22"> MENU</span>
 							</a>
