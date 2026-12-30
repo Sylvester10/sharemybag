@@ -1,3 +1,63 @@
+// Move the existing menu, including its role checks and submenu handlers, into
+// a native modal on phones. The desktop toggle keeps its original behaviour.
+(function () {
+    const drawer = document.getElementById('admin-drawer');
+    if (!drawer || !drawer.showModal) return;
+
+    const mobile = window.matchMedia('(max-width: 991px)');
+    const menu = document.querySelector('.left_col.scroll-view');
+    const home = menu.parentElement;
+    const opener = document.querySelector('.admin-drawer-open');
+    const closer = menu.querySelector('.admin-drawer-close');
+    const desktopToggle = document.getElementById('menu_toggle');
+    let restoreCompact = false;
+
+    function closeMenu() {
+        if (!drawer.open) return;
+        drawer.close();
+        home.appendChild(menu);
+        document.documentElement.classList.remove('admin-drawer-visible');
+        opener.setAttribute('aria-expanded', 'false');
+        if (restoreCompact) desktopToggle.click();
+        (mobile.matches ? opener : desktopToggle).focus({ preventScroll: true });
+    }
+
+    document.documentElement.classList.add('admin-drawer-ready');
+    opener.addEventListener('click', function () {
+        if (!mobile.matches || drawer.open) return;
+        restoreCompact = document.body.classList.contains('nav-sm');
+        if (restoreCompact) desktopToggle.click();
+        drawer.appendChild(menu);
+        document.documentElement.classList.add('admin-drawer-visible');
+        opener.setAttribute('aria-expanded', 'true');
+        drawer.showModal();
+        closer.focus({ preventScroll: true });
+    });
+    closer.addEventListener('click', closeMenu);
+    drawer.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        closeMenu();
+    });
+    drawer.addEventListener('click', function (event) {
+        if (event.target === drawer || event.target.closest('a[href]')) closeMenu();
+    });
+    mobile.addEventListener('change', closeMenu);
+
+    menu.querySelectorAll('.side-menu > li > a:not([href])').forEach(function (link) {
+        link.setAttribute('role', 'button');
+        link.tabIndex = 0;
+        link.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                link.click();
+            }
+        });
+        const sync = () => link.setAttribute('aria-expanded', link.parentElement.classList.contains('active'));
+        new MutationObserver(sync).observe(link.parentElement, { attributeFilter: ['class'] });
+        sync();
+    });
+})();
+
 jQuery(document).ready(function ($) {
     // Traveller forms: the arrival date can't be before the travel date.
     (function () {
